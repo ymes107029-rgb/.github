@@ -157,5 +157,219 @@
       }
     }
   },
-  "contentLanguageNote": "Starter lessons are in Traditional Chinese for now."
+  "contentLanguageNote": "Starter lessons are in Traditional Chinese for now.",
+  "levelLabel": "Lv {level}",
+  "@levelLabel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "xpProgress": "{current} / {needed} XP",
+  "@xpProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDays": "{count}-day streak",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardXp": "+{amount} XP",
+  "@rewardXp": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardCoins": "+{amount} coins",
+  "@rewardCoins": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardDiamonds": "+{amount} diamonds",
+  "@rewardDiamonds": {
+    "placeholders": {
+      "amount": {
+        "type": "int"
+      }
+    }
+  },
+  "levelUp": "Level up! You're now Lv {level}",
+  "@levelUp": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "achievementUnlocked": "Achievement unlocked: {name}",
+  "@achievementUnlocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "achievements": "Achievements",
+  "myProgress": "My growth",
+  "dailyChallenge": "Daily challenge",
+  "dailyChallengeDesc": "Finish 1 lesson and 1 quiz today",
+  "weeklyChallenge": "Weekly challenge",
+  "weeklyChallengeDesc": "Finish 5 lessons this week",
+  "claim": "Claim",
+  "claimed": "Claimed",
+  "progressCount": "{done}/{total}",
+  "@progressCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "locked": "Locked",
+  "buy": "Buy",
+  "owned": "Owned",
+  "equip": "Use",
+  "equipped": "In use",
+  "buyConfirm": "Buy {item} for {price}?",
+  "@buyConfirm": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "notEnough": "Not enough to buy this yet. Keep learning to earn more!",
+  "purchased": "Purchased {item}!",
+  "@purchased": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "catTeacherOutfit": "Teacher outfits",
+  "catTeacherLook": "Teacher looks",
+  "catPet": "Pets",
+  "catPetOutfit": "Pet outfits",
+  "catRoomDecor": "Room decor",
+  "catAvatarBg": "Avatar backgrounds",
+  "myRoom": "My room",
+  "petMoodHappy": "{name} is happy you studied today!",
+  "@petMoodHappy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "petMoodOk": "{name} is waiting for today's lesson.",
+  "@petMoodOk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "petMoodSleepy": "{name} misses you. Study a little to wake it up!",
+  "@petMoodSleepy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "feedPet": "Give a snack ({price} coins)",
+  "@feedPet": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "fedToday": "Already fed today",
+  "affection": "Affection {count}",
+  "@affection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "petStageEgg": "Egg",
+  "petStageBaby": "Baby",
+  "petStageTeen": "Growing",
+  "petStageAdult": "Grown-up",
+  "petGrowthHint": "Your pet grows as your level rises.",
+  "noDecor": "Buy decorations in the shop to fill your room.",
+  "place": "Place",
+  "removeDecor": "Remove",
+  "leaderboardOffline": "The leaderboard opens once online accounts are connected.",
+  "checkInReward": "Checked in! Day {count} in a row",
+  "@checkInReward": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "achFirstLesson": "First step",
+  "achFirstLessonDesc": "Finish your first lesson",
+  "achLessons10": "Bookworm",
+  "achLessons10Desc": "Finish 10 lessons",
+  "achFirstQuiz": "Test taker",
+  "achFirstQuizDesc": "Finish your first quiz",
+  "achPerfect": "Full marks",
+  "achPerfectDesc": "Get every question right in a quiz",
+  "achCourseDone": "Course complete",
+  "achCourseDoneDesc": "Finish every lesson in a course",
+  "achStreak3": "Warming up",
+  "achStreak3Desc": "Study 3 days in a row",
+  "achStreak7": "Habit builder",
+  "achStreak7Desc": "Study 7 days in a row",
+  "achMastered5": "Comeback",
+  "achMastered5Desc": "Clear 5 questions from your mistake book",
+  "achLevel5": "Rising star",
+  "achLevel5Desc": "Reach level 5",
+  "itemOutfitCardigan": "Cozy cardigan",
+  "itemOutfitLabcoat": "Lab coat",
+  "itemOutfitGraduation": "Graduation gown",
+  "itemLookGlasses": "Round glasses",
+  "itemLookStarClip": "Star hair clip",
+  "itemPetCat": "Cat",
+  "itemPetDog": "Puppy",
+  "itemPetBunny": "Bunny",
+  "itemPetDragon": "Little dragon",
+  "itemPetScarf": "Scarf",
+  "itemPetCrown": "Crown",
+  "itemDecorPlant": "Potted plant",
+  "itemDecorLamp": "Desk lamp",
+  "itemDecorBookshelf": "Bookshelf",
+  "itemDecorTelescope": "Telescope",
+  "itemBgMint": "Mint",
+  "itemBgPeach": "Peach",
+  "itemBgLavender": "Lavender",
+  "itemBgSky": "Sky"
 }

@@ -684,6 +684,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starter lessons are in Traditional Chinese for now.'**
   String get contentLanguageNote;
+
+  /// No description provided for @levelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lv {level}'**
+  String levelLabel(int level);
+
+  /// No description provided for @xpProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} / {needed} XP'**
+  String xpProgress(int current, int needed);
+
+  /// No description provided for @streakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-day streak'**
+  String streakDays(int count);
+
+  /// No description provided for @rewardXp.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} XP'**
+  String rewardXp(int amount);
+
+  /// No description provided for @rewardCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} coins'**
+  String rewardCoins(int amount);
+
+  /// No description provided for @rewardDiamonds.
+  ///
+  /// In en, this message translates to:
+  /// **'+{amount} diamonds'**
+  String rewardDiamonds(int amount);
+
+  /// No description provided for @levelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Level up! You\'re now Lv {level}'**
+  String levelUp(int level);
+
+  /// No description provided for @achievementUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievement unlocked: {name}'**
+  String achievementUnlocked(String name);
+
+  /// No description provided for @achievements.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get achievements;
+
+  /// No description provided for @myProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'My growth'**
+  String get myProgress;
+
+  /// No description provided for @dailyChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily challenge'**
+  String get dailyChallenge;
+
+  /// No description provided for @dailyChallengeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 1 lesson and 1 quiz today'**
+  String get dailyChallengeDesc;
+
+  /// No description provided for @weeklyChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly challenge'**
+  String get weeklyChallenge;
+
+  /// No description provided for @weeklyChallengeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 5 lessons this week'**
+  String get weeklyChallengeDesc;
+
+  /// No description provided for @claim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get claim;
+
+  /// No description provided for @claimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get claimed;
+
+  /// No description provided for @progressCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done}/{total}'**
+  String progressCount(int done, int total);
+
+  /// No description provided for @locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get locked;
+
+  /// No description provided for @buy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get buy;
+
+  /// No description provided for @owned.
+  ///
+  /// In en, this message translates to:
+  /// **'Owned'**
+  String get owned;
+
+  /// No description provided for @equip.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get equip;
+
+  /// No description provided for @equipped.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get equipped;
+
+  /// No description provided for @buyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {item} for {price}?'**
+  String buyConfirm(String item, String price);
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @notEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough to buy this yet. Keep learning to earn more!'**
+  String get notEnough;
+
+  /// No description provided for @purchased.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchased {item}!'**
+  String purchased(String item);
+
+  /// No description provided for @catTeacherOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher outfits'**
+  String get catTeacherOutfit;
+
+  /// No description provided for @catTeacherLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher looks'**
+  String get catTeacherLook;
+
+  /// No description provided for @catPet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get catPet;
+
+  /// No description provided for @catPetOutfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Pet outfits'**
+  String get catPetOutfit;
+
+  /// No description provided for @catRoomDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Room decor'**
+  String get catRoomDecor;
+
+  /// No description provided for @catAvatarBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar backgrounds'**
+  String get catAvatarBg;
+
+  /// No description provided for @myRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'My room'**
+  String get myRoom;
+
+  /// No description provided for @petMoodHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is happy you studied today!'**
+  String petMoodHappy(String name);
+
+  /// No description provided for @petMoodOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is waiting for today\'s lesson.'**
+  String petMoodOk(String name);
+
+  /// No description provided for @petMoodSleepy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} misses you. Study a little to wake it up!'**
+  String petMoodSleepy(String name);
+
+  /// No description provided for @feedPet.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a snack ({price} coins)'**
+  String feedPet(int price);
+
+  /// No description provided for @fedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Already fed today'**
+  String get fedToday;
+
+  /// No description provided for @affection.
+  ///
+  /// In en, this message translates to:
+  /// **'Affection {count}'**
+  String affection(int count);
+
+  /// No description provided for @petStageEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg'**
+  String get petStageEgg;
+
+  /// No description provided for @petStageBaby.
+  ///
+  /// In en, this message translates to:
+  /// **'Baby'**
+  String get petStageBaby;
+
+  /// No description provided for @petStageTeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Growing'**
+  String get petStageTeen;
+
+  /// No description provided for @petStageAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Grown-up'**
+  String get petStageAdult;
+
+  /// No description provided for @petGrowthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pet grows as your level rises.'**
+  String get petGrowthHint;
+
+  /// No description provided for @noDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy decorations in the shop to fill your room.'**
+  String get noDecor;
+
+  /// No description provided for @place.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get place;
+
+  /// No description provided for @removeDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeDecor;
+
+  /// No description provided for @leaderboardOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'The leaderboard opens once online accounts are connected.'**
+  String get leaderboardOffline;
+
+  /// No description provided for @checkInReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in! Day {count} in a row'**
+  String checkInReward(int count);
+
+  /// No description provided for @achFirstLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'First step'**
+  String get achFirstLesson;
+
+  /// No description provided for @achFirstLessonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your first lesson'**
+  String get achFirstLessonDesc;
+
+  /// No description provided for @achLessons10.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookworm'**
+  String get achLessons10;
+
+  /// No description provided for @achLessons10Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 10 lessons'**
+  String get achLessons10Desc;
+
+  /// No description provided for @achFirstQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Test taker'**
+  String get achFirstQuiz;
+
+  /// No description provided for @achFirstQuizDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish your first quiz'**
+  String get achFirstQuizDesc;
+
+  /// No description provided for @achPerfect.
+  ///
+  /// In en, this message translates to:
+  /// **'Full marks'**
+  String get achPerfect;
+
+  /// No description provided for @achPerfectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Get every question right in a quiz'**
+  String get achPerfectDesc;
+
+  /// No description provided for @achCourseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Course complete'**
+  String get achCourseDone;
+
+  /// No description provided for @achCourseDoneDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish every lesson in a course'**
+  String get achCourseDoneDesc;
+
+  /// No description provided for @achStreak3.
+  ///
+  /// In en, this message translates to:
+  /// **'Warming up'**
+  String get achStreak3;
+
+  /// No description provided for @achStreak3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Study 3 days in a row'**
+  String get achStreak3Desc;
+
+  /// No description provided for @achStreak7.
+  ///
+  /// In en, this message translates to:
+  /// **'Habit builder'**
+  String get achStreak7;
+
+  /// No description provided for @achStreak7Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Study 7 days in a row'**
+  String get achStreak7Desc;
+
+  /// No description provided for @achMastered5.
+  ///
+  /// In en, this message translates to:
+  /// **'Comeback'**
+  String get achMastered5;
+
+  /// No description provided for @achMastered5Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear 5 questions from your mistake book'**
+  String get achMastered5Desc;
+
+  /// No description provided for @achLevel5.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising star'**
+  String get achLevel5;
+
+  /// No description provided for @achLevel5Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach level 5'**
+  String get achLevel5Desc;
+
+  /// No description provided for @itemOutfitCardigan.
+  ///
+  /// In en, this message translates to:
+  /// **'Cozy cardigan'**
+  String get itemOutfitCardigan;
+
+  /// No description provided for @itemOutfitLabcoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab coat'**
+  String get itemOutfitLabcoat;
+
+  /// No description provided for @itemOutfitGraduation.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation gown'**
+  String get itemOutfitGraduation;
+
+  /// No description provided for @itemLookGlasses.
+  ///
+  /// In en, this message translates to:
+  /// **'Round glasses'**
+  String get itemLookGlasses;
+
+  /// No description provided for @itemLookStarClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Star hair clip'**
+  String get itemLookStarClip;
+
+  /// No description provided for @itemPetCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get itemPetCat;
+
+  /// No description provided for @itemPetDog.
+  ///
+  /// In en, this message translates to:
+  /// **'Puppy'**
+  String get itemPetDog;
+
+  /// No description provided for @itemPetBunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunny'**
+  String get itemPetBunny;
+
+  /// No description provided for @itemPetDragon.
+  ///
+  /// In en, this message translates to:
+  /// **'Little dragon'**
+  String get itemPetDragon;
+
+  /// No description provided for @itemPetScarf.
+  ///
+  /// In en, this message translates to:
+  /// **'Scarf'**
+  String get itemPetScarf;
+
+  /// No description provided for @itemPetCrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Crown'**
+  String get itemPetCrown;
+
+  /// No description provided for @itemDecorPlant.
+  ///
+  /// In en, this message translates to:
+  /// **'Potted plant'**
+  String get itemDecorPlant;
+
+  /// No description provided for @itemDecorLamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Desk lamp'**
+  String get itemDecorLamp;
+
+  /// No description provided for @itemDecorBookshelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookshelf'**
+  String get itemDecorBookshelf;
+
+  /// No description provided for @itemDecorTelescope.
+  ///
+  /// In en, this message translates to:
+  /// **'Telescope'**
+  String get itemDecorTelescope;
+
+  /// No description provided for @itemBgMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get itemBgMint;
+
+  /// No description provided for @itemBgPeach.
+  ///
+  /// In en, this message translates to:
+  /// **'Peach'**
+  String get itemBgPeach;
+
+  /// No description provided for @itemBgLavender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get itemBgLavender;
+
+  /// No description provided for @itemBgSky.
+  ///
+  /// In en, this message translates to:
+  /// **'Sky'**
+  String get itemBgSky;
 }
 
 class _AppLocalizationsDelegate

@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../courses/course_widgets.dart';
+import '../game/game_widgets.dart';
+import '../game/growth_screen.dart';
+import '../quiz/quiz_screen.dart';
 
-/// Home tab (plan section 7.2). Data is placeholder until Phase 3.
-class HomeScreen extends StatefulWidget {
+/// Home tab (plan section 7.2).
+class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.displayName,
@@ -15,35 +18,44 @@ class HomeScreen extends StatefulWidget {
   final String displayName;
   final VoidCallback onOpenTutor;
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  // Check-in will be validated by a trusted backend in Phase 5.
-  bool _checkedIn = false;
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final learning = AppScope.of(context).learning;
+    final scope = AppScope.of(context);
+    final learning = scope.learning;
+    final game = scope.game;
     return Scaffold(
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: learning,
+          listenable: Listenable.merge([learning, game]),
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                l.greeting(widget.displayName),
+                l.greeting(displayName),
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 16),
+              LevelCard(onTap: () => _push(context, const GrowthScreen())),
+              const SizedBox(height: 12),
               _SectionCard(
                 icon: Icons.today_rounded,
                 title: l.dailyLearning,
-                child: Text(l.dailyLearningDesc),
+                trailing: game.dailyDone
+                    ? Icon(
+                        Icons.check_circle_rounded,
+                        color: theme.colorScheme.primary,
+                      )
+                    : null,
+                child: Text(
+                  '${l.dailyChallengeDesc}  '
+                  '${l.progressCount((game.todayLessons >= 1 ? 1 : 0) + (game.todayQuizzes >= 1 ? 1 : 0), 2)}',
+                ),
               ),
               const SizedBox(height: 12),
               Card(
@@ -59,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   title: Text(l.aiTutorEntry),
                   subtitle: Text(l.aiTutorEntryDesc),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: widget.onOpenTutor,
+                  onTap: onOpenTutor,
                 ),
               ),
               const SizedBox(height: 12),
@@ -68,10 +80,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: l.dailyCheckIn,
                 trailing: FilledButton.tonal(
                   key: const Key('checkInButton'),
-                  onPressed: _checkedIn
-                      ? null
-                      : () => setState(() => _checkedIn = true),
-                  child: Text(_checkedIn ? l.checkInDone : l.checkInAction),
+                  onPressed: game.checkedInToday ? null : game.checkIn,
+                  child: Text(
+                    game.checkedInToday ? l.checkInDone : l.checkInAction,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -124,13 +136,27 @@ class _HomeScreenState extends State<HomeScreen> {
               _SectionCard(
                 icon: Icons.quiz_rounded,
                 title: l.popularQuizzes,
-                child: Text(l.comingSoon),
+                child: Column(
+                  children: [
+                    for (final c in learning.courses.all.take(3))
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.edit_note_rounded,
+                          color: c.domain.color,
+                        ),
+                        title: Text(c.title),
+                        subtitle: Text('${l.quiz} · ${c.quiz.length}'),
+                        onTap: () => _push(context, QuizScreen(course: c)),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               _SectionCard(
                 icon: Icons.leaderboard_rounded,
                 title: l.leaderboard,
-                child: Text(l.comingSoon),
+                child: Text(l.leaderboardOffline),
               ),
             ],
           ),

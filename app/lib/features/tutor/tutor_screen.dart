@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../game/game_controller.dart';
+import '../game/game_models.dart';
 
 /// AI tutor chat shell. Real answers arrive in Phase 4, through a
 /// Cloud Functions proxy so that no AI API key ever ships in the app.
@@ -45,7 +48,15 @@ class _TutorScreenState extends State<TutorScreen> {
     final scheme = Theme.of(context).colorScheme;
     final all = [_ChatMessage(l.tutorWelcome, fromUser: false), ..._messages];
     return Scaffold(
-      appBar: AppBar(title: Text(l.navTutor)),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            _TeacherAvatar(game: AppScope.of(context).game),
+            const SizedBox(width: 12),
+            Text(l.navTutor),
+          ],
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -109,6 +120,40 @@ class _TutorScreenState extends State<TutorScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The AI teacher, dressed in whatever the learner picked in the shop.
+class _TeacherAvatar extends StatelessWidget {
+  const _TeacherAvatar({required this.game});
+
+  final GameController game;
+
+  @override
+  Widget build(BuildContext context) {
+    final outfit = game.equipped(ItemCategory.teacherOutfit);
+    final look = game.equipped(ItemCategory.teacherLook);
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: Stack(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor:
+                (outfit?.color ?? Theme.of(context).colorScheme.primary)
+                    .withValues(alpha: 0.3),
+            child: Icon(outfit?.icon ?? Icons.psychology_rounded, size: 22),
+          ),
+          if (look != null)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: Icon(look.icon, size: 14, color: look.color),
+            ),
         ],
       ),
     );

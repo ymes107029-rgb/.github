@@ -5,7 +5,9 @@ import 'package:ai_learning_app/features/auth/auth_repository.dart';
 import 'package:ai_learning_app/features/learning/learning_controller.dart';
 import 'package:ai_learning_app/features/learning/learning_record_repository.dart';
 import 'package:ai_learning_app/features/profile/profile_screen.dart';
-import 'package:ai_learning_app/main.dart' show bindLearningToAuth;
+import 'package:ai_learning_app/features/game/game_controller.dart';
+import 'package:ai_learning_app/features/game/game_repository.dart';
+import 'package:ai_learning_app/main.dart' show bindToAuth;
 
 import 'helpers.dart';
 
@@ -18,6 +20,10 @@ Future<(SettingsController, AuthController)> _pump(
   Map<String, Object> prefs = const {},
   Locale locale = const Locale('en'),
 }) async {
+  // A phone-sized portrait screen.
+  tester.view.physicalSize = const Size(412, 915);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues(prefs);
   final p = await SharedPreferences.getInstance();
   final settings = SettingsController(p);
@@ -27,9 +33,10 @@ Future<(SettingsController, AuthController)> _pump(
     LocalLearningRecordRepository(p),
     starterCourses(),
   );
-  await bindLearningToAuth(auth, learning);
+  final game = GameController(LocalGameRepository(p));
+  await bindToAuth(auth, learning, game);
   await tester.pumpWidget(
-    LearningApp(settings: settings, auth: auth, learning: learning),
+    LearningApp(settings: settings, auth: auth, learning: learning, game: game),
   );
   await tester.pumpAndSettle();
   return (settings, auth);
@@ -274,6 +281,74 @@ void main() {
         find.text('Courses for this subject are coming soon.'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('game', () {
+    testWidgets('check-in rewards and shows a message', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('checkInButton')),
+        100,
+      );
+      await tester.tap(find.byKey(const Key('checkInButton')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('rewardSnack')), findsOneWidget);
+      expect(find.textContaining('+10 coins'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      final button = tester.widget<FilledButton>(
+        find.byKey(const Key('checkInButton')),
+      );
+      expect(button.onPressed, isNull);
+      expect(find.text('Checked in today'), findsOneWidget);
+    });
+
+    testWidgets('earn coins in a lesson, then buy and use an item', (
+      tester,
+    ) async {
+      await _pump(tester, prefs: {..._signedIn, 'game.dev-1': '{"coins": 45}'});
+      await tester.tap(find.text('Shop').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Room decor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Room decor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('buy-decor-plant')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmBuy')));
+      await tester.pumpAndSettle();
+      expect(find.text('Purchased Potted plant!'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('coinBalance')),
+          matching: find.text('5'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('equip-decor-plant')));
+      await tester.pumpAndSettle();
+
+      // Too expensive: no purchase.
+      await tester.tap(find.byKey(const Key('buy-decor-bookshelf')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmBuy')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Not enough'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('openRoom')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('place-decor-plant')), findsOneWidget);
+      expect(find.text('Remove'), findsOneWidget);
+    });
+
+    testWidgets('growth screen shows level and achievements', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.byKey(const Key('levelCard')));
+      await tester.pumpAndSettle();
+      expect(find.text('Lv 1'), findsWidgets);
+      expect(find.text('Daily challenge'), findsOneWidget);
+      expect(find.text('Achievements  0/9'), findsOneWidget);
     });
   });
 

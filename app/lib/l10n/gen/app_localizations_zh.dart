@@ -313,6 +313,298 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get contentLanguageNote => '初始教材目前為繁體中文。';
+
+  @override
+  String levelLabel(int level) {
+    return 'Lv $level';
+  }
+
+  @override
+  String xpProgress(int current, int needed) {
+    return '$current / $needed 經驗值';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '連續學習 $count 天';
+  }
+
+  @override
+  String rewardXp(int amount) {
+    return '+$amount 經驗值';
+  }
+
+  @override
+  String rewardCoins(int amount) {
+    return '+$amount 金幣';
+  }
+
+  @override
+  String rewardDiamonds(int amount) {
+    return '+$amount 鑽石';
+  }
+
+  @override
+  String levelUp(int level) {
+    return '升級了！現在是 Lv $level';
+  }
+
+  @override
+  String achievementUnlocked(String name) {
+    return '解鎖成就：$name';
+  }
+
+  @override
+  String get achievements => '成就與徽章';
+
+  @override
+  String get myProgress => '我的成長';
+
+  @override
+  String get dailyChallenge => '每日挑戰';
+
+  @override
+  String get dailyChallengeDesc => '今天完成 1 個單元和 1 次小考';
+
+  @override
+  String get weeklyChallenge => '每週挑戰';
+
+  @override
+  String get weeklyChallengeDesc => '本週完成 5 個單元';
+
+  @override
+  String get claim => '領取';
+
+  @override
+  String get claimed => '已領取';
+
+  @override
+  String progressCount(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get locked => '未解鎖';
+
+  @override
+  String get buy => '購買';
+
+  @override
+  String get owned => '已擁有';
+
+  @override
+  String get equip => '使用';
+
+  @override
+  String get equipped => '使用中';
+
+  @override
+  String buyConfirm(String item, String price) {
+    return '要花 $price 購買「$item」嗎？';
+  }
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get notEnough => '餘額不足，繼續學習就能賺到更多！';
+
+  @override
+  String purchased(String item) {
+    return '已購買「$item」！';
+  }
+
+  @override
+  String get catTeacherOutfit => '老師服裝';
+
+  @override
+  String get catTeacherLook => '老師外觀';
+
+  @override
+  String get catPet => '虛擬寵物';
+
+  @override
+  String get catPetOutfit => '寵物服裝';
+
+  @override
+  String get catRoomDecor => '空間裝飾';
+
+  @override
+  String get catAvatarBg => '頭像背景';
+
+  @override
+  String get myRoom => '我的房間';
+
+  @override
+  String petMoodHappy(String name) {
+    return '$name 很開心你今天有學習！';
+  }
+
+  @override
+  String petMoodOk(String name) {
+    return '$name 在等你今天的學習。';
+  }
+
+  @override
+  String petMoodSleepy(String name) {
+    return '$name 想你了，學一點東西叫醒牠吧！';
+  }
+
+  @override
+  String feedPet(int price) {
+    return '餵點心（$price 金幣）';
+  }
+
+  @override
+  String get fedToday => '今天已經餵過了';
+
+  @override
+  String affection(int count) {
+    return '親密度 $count';
+  }
+
+  @override
+  String get petStageEgg => '蛋';
+
+  @override
+  String get petStageBaby => '幼年';
+
+  @override
+  String get petStageTeen => '成長期';
+
+  @override
+  String get petStageAdult => '成年';
+
+  @override
+  String get petGrowthHint => '寵物會隨著你的等級成長。';
+
+  @override
+  String get noDecor => '到商城購買裝飾，布置你的房間。';
+
+  @override
+  String get place => '擺放';
+
+  @override
+  String get removeDecor => '收起';
+
+  @override
+  String get leaderboardOffline => '排行榜會在連接線上帳號後開放。';
+
+  @override
+  String checkInReward(int count) {
+    return '簽到成功！已連續 $count 天';
+  }
+
+  @override
+  String get achFirstLesson => '踏出第一步';
+
+  @override
+  String get achFirstLessonDesc => '完成第一個單元';
+
+  @override
+  String get achLessons10 => '小書蟲';
+
+  @override
+  String get achLessons10Desc => '完成 10 個單元';
+
+  @override
+  String get achFirstQuiz => '初試身手';
+
+  @override
+  String get achFirstQuizDesc => '完成第一次小考';
+
+  @override
+  String get achPerfect => '滿分達人';
+
+  @override
+  String get achPerfectDesc => '小考全部答對';
+
+  @override
+  String get achCourseDone => '完成課程';
+
+  @override
+  String get achCourseDoneDesc => '完成一門課程的所有單元';
+
+  @override
+  String get achStreak3 => '漸入佳境';
+
+  @override
+  String get achStreak3Desc => '連續學習 3 天';
+
+  @override
+  String get achStreak7 => '學習好習慣';
+
+  @override
+  String get achStreak7Desc => '連續學習 7 天';
+
+  @override
+  String get achMastered5 => '知錯能改';
+
+  @override
+  String get achMastered5Desc => '從錯題本清除 5 題';
+
+  @override
+  String get achLevel5 => '明日之星';
+
+  @override
+  String get achLevel5Desc => '達到 Lv 5';
+
+  @override
+  String get itemOutfitCardigan => '溫暖毛衣';
+
+  @override
+  String get itemOutfitLabcoat => '實驗袍';
+
+  @override
+  String get itemOutfitGraduation => '學士服';
+
+  @override
+  String get itemLookGlasses => '圓框眼鏡';
+
+  @override
+  String get itemLookStarClip => '星星髮夾';
+
+  @override
+  String get itemPetCat => '小貓';
+
+  @override
+  String get itemPetDog => '小狗';
+
+  @override
+  String get itemPetBunny => '小兔';
+
+  @override
+  String get itemPetDragon => '小龍';
+
+  @override
+  String get itemPetScarf => '小圍巾';
+
+  @override
+  String get itemPetCrown => '小皇冠';
+
+  @override
+  String get itemDecorPlant => '盆栽';
+
+  @override
+  String get itemDecorLamp => '檯燈';
+
+  @override
+  String get itemDecorBookshelf => '書櫃';
+
+  @override
+  String get itemDecorTelescope => '望遠鏡';
+
+  @override
+  String get itemBgMint => '薄荷綠';
+
+  @override
+  String get itemBgPeach => '蜜桃橘';
+
+  @override
+  String get itemBgLavender => '薰衣草紫';
+
+  @override
+  String get itemBgSky => '天空藍';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -623,4 +915,296 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get contentLanguageNote => '初始教材目前为繁体中文。';
+
+  @override
+  String levelLabel(int level) {
+    return 'Lv $level';
+  }
+
+  @override
+  String xpProgress(int current, int needed) {
+    return '$current / $needed 经验值';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '连续学习 $count 天';
+  }
+
+  @override
+  String rewardXp(int amount) {
+    return '+$amount 经验值';
+  }
+
+  @override
+  String rewardCoins(int amount) {
+    return '+$amount 金币';
+  }
+
+  @override
+  String rewardDiamonds(int amount) {
+    return '+$amount 钻石';
+  }
+
+  @override
+  String levelUp(int level) {
+    return '升级了！现在是 Lv $level';
+  }
+
+  @override
+  String achievementUnlocked(String name) {
+    return '解锁成就：$name';
+  }
+
+  @override
+  String get achievements => '成就与徽章';
+
+  @override
+  String get myProgress => '我的成长';
+
+  @override
+  String get dailyChallenge => '每日挑战';
+
+  @override
+  String get dailyChallengeDesc => '今天完成 1 个单元和 1 次小测验';
+
+  @override
+  String get weeklyChallenge => '每周挑战';
+
+  @override
+  String get weeklyChallengeDesc => '本周完成 5 个单元';
+
+  @override
+  String get claim => '领取';
+
+  @override
+  String get claimed => '已领取';
+
+  @override
+  String progressCount(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get locked => '未解锁';
+
+  @override
+  String get buy => '购买';
+
+  @override
+  String get owned => '已拥有';
+
+  @override
+  String get equip => '使用';
+
+  @override
+  String get equipped => '使用中';
+
+  @override
+  String buyConfirm(String item, String price) {
+    return '要花 $price 购买「$item」吗？';
+  }
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get notEnough => '余额不足，继续学习就能赚到更多！';
+
+  @override
+  String purchased(String item) {
+    return '已购买「$item」！';
+  }
+
+  @override
+  String get catTeacherOutfit => '老师服装';
+
+  @override
+  String get catTeacherLook => '老师外观';
+
+  @override
+  String get catPet => '虚拟宠物';
+
+  @override
+  String get catPetOutfit => '宠物服装';
+
+  @override
+  String get catRoomDecor => '空间装饰';
+
+  @override
+  String get catAvatarBg => '头像背景';
+
+  @override
+  String get myRoom => '我的房间';
+
+  @override
+  String petMoodHappy(String name) {
+    return '$name 很开心你今天有学习！';
+  }
+
+  @override
+  String petMoodOk(String name) {
+    return '$name 在等你今天的学习。';
+  }
+
+  @override
+  String petMoodSleepy(String name) {
+    return '$name 想你了，学一点东西叫醒它吧！';
+  }
+
+  @override
+  String feedPet(int price) {
+    return '喂点心（$price 金币）';
+  }
+
+  @override
+  String get fedToday => '今天已经喂过了';
+
+  @override
+  String affection(int count) {
+    return '亲密度 $count';
+  }
+
+  @override
+  String get petStageEgg => '蛋';
+
+  @override
+  String get petStageBaby => '幼年';
+
+  @override
+  String get petStageTeen => '成长期';
+
+  @override
+  String get petStageAdult => '成年';
+
+  @override
+  String get petGrowthHint => '宠物会随着你的等级成长。';
+
+  @override
+  String get noDecor => '到商城购买装饰，布置你的房间。';
+
+  @override
+  String get place => '摆放';
+
+  @override
+  String get removeDecor => '收起';
+
+  @override
+  String get leaderboardOffline => '排行榜会在连接线上账号后开放。';
+
+  @override
+  String checkInReward(int count) {
+    return '签到成功！已连续 $count 天';
+  }
+
+  @override
+  String get achFirstLesson => '迈出第一步';
+
+  @override
+  String get achFirstLessonDesc => '完成第一个单元';
+
+  @override
+  String get achLessons10 => '小书虫';
+
+  @override
+  String get achLessons10Desc => '完成 10 个单元';
+
+  @override
+  String get achFirstQuiz => '初试身手';
+
+  @override
+  String get achFirstQuizDesc => '完成第一次小测验';
+
+  @override
+  String get achPerfect => '满分达人';
+
+  @override
+  String get achPerfectDesc => '小测验全部答对';
+
+  @override
+  String get achCourseDone => '完成课程';
+
+  @override
+  String get achCourseDoneDesc => '完成一门课程的所有单元';
+
+  @override
+  String get achStreak3 => '渐入佳境';
+
+  @override
+  String get achStreak3Desc => '连续学习 3 天';
+
+  @override
+  String get achStreak7 => '学习好习惯';
+
+  @override
+  String get achStreak7Desc => '连续学习 7 天';
+
+  @override
+  String get achMastered5 => '知错能改';
+
+  @override
+  String get achMastered5Desc => '从错题本清除 5 题';
+
+  @override
+  String get achLevel5 => '明日之星';
+
+  @override
+  String get achLevel5Desc => '达到 Lv 5';
+
+  @override
+  String get itemOutfitCardigan => '温暖毛衣';
+
+  @override
+  String get itemOutfitLabcoat => '实验袍';
+
+  @override
+  String get itemOutfitGraduation => '学士服';
+
+  @override
+  String get itemLookGlasses => '圆框眼镜';
+
+  @override
+  String get itemLookStarClip => '星星发夹';
+
+  @override
+  String get itemPetCat => '小猫';
+
+  @override
+  String get itemPetDog => '小狗';
+
+  @override
+  String get itemPetBunny => '小兔';
+
+  @override
+  String get itemPetDragon => '小龙';
+
+  @override
+  String get itemPetScarf => '小围巾';
+
+  @override
+  String get itemPetCrown => '小皇冠';
+
+  @override
+  String get itemDecorPlant => '盆栽';
+
+  @override
+  String get itemDecorLamp => '台灯';
+
+  @override
+  String get itemDecorBookshelf => '书柜';
+
+  @override
+  String get itemDecorTelescope => '望远镜';
+
+  @override
+  String get itemBgMint => '薄荷绿';
+
+  @override
+  String get itemBgPeach => '蜜桃橘';
+
+  @override
+  String get itemBgLavender => '薰衣草紫';
+
+  @override
+  String get itemBgSky => '天空蓝';
 }

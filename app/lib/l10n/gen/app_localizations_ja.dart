@@ -314,4 +314,296 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get contentLanguageNote => '最初の教材は現在、繁体字中国語のみです。';
+
+  @override
+  String levelLabel(int level) {
+    return 'Lv $level';
+  }
+
+  @override
+  String xpProgress(int current, int needed) {
+    return '$current / $needed XP';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '$count 日連続';
+  }
+
+  @override
+  String rewardXp(int amount) {
+    return '+$amount XP';
+  }
+
+  @override
+  String rewardCoins(int amount) {
+    return '+$amount コイン';
+  }
+
+  @override
+  String rewardDiamonds(int amount) {
+    return '+$amount ダイヤ';
+  }
+
+  @override
+  String levelUp(int level) {
+    return 'レベルアップ！Lv $level になりました';
+  }
+
+  @override
+  String achievementUnlocked(String name) {
+    return '実績解除：$name';
+  }
+
+  @override
+  String get achievements => '実績とバッジ';
+
+  @override
+  String get myProgress => '成長の記録';
+
+  @override
+  String get dailyChallenge => 'デイリーチャレンジ';
+
+  @override
+  String get dailyChallengeDesc => '今日 1 レッスンと 1 回の小テストを完了';
+
+  @override
+  String get weeklyChallenge => 'ウィークリーチャレンジ';
+
+  @override
+  String get weeklyChallengeDesc => '今週 5 レッスンを完了';
+
+  @override
+  String get claim => '受け取る';
+
+  @override
+  String get claimed => '受け取り済み';
+
+  @override
+  String progressCount(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get locked => '未解除';
+
+  @override
+  String get buy => '購入';
+
+  @override
+  String get owned => '所持';
+
+  @override
+  String get equip => '使う';
+
+  @override
+  String get equipped => '使用中';
+
+  @override
+  String buyConfirm(String item, String price) {
+    return '$price で「$item」を購入しますか？';
+  }
+
+  @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get notEnough => 'まだ足りません。学習を続けて集めましょう！';
+
+  @override
+  String purchased(String item) {
+    return '「$item」を購入しました！';
+  }
+
+  @override
+  String get catTeacherOutfit => '先生の服';
+
+  @override
+  String get catTeacherLook => '先生の見た目';
+
+  @override
+  String get catPet => 'ペット';
+
+  @override
+  String get catPetOutfit => 'ペットの服';
+
+  @override
+  String get catRoomDecor => '部屋の飾り';
+
+  @override
+  String get catAvatarBg => 'アイコン背景';
+
+  @override
+  String get myRoom => 'マイルーム';
+
+  @override
+  String petMoodHappy(String name) {
+    return '今日も勉強したので $name はご機嫌です！';
+  }
+
+  @override
+  String petMoodOk(String name) {
+    return '$name は今日のレッスンを待っています。';
+  }
+
+  @override
+  String petMoodSleepy(String name) {
+    return '$name はさみしそう。少し勉強して起こしてあげよう！';
+  }
+
+  @override
+  String feedPet(int price) {
+    return 'おやつをあげる（$price コイン）';
+  }
+
+  @override
+  String get fedToday => '今日はもうあげました';
+
+  @override
+  String affection(int count) {
+    return 'なかよし度 $count';
+  }
+
+  @override
+  String get petStageEgg => 'たまご';
+
+  @override
+  String get petStageBaby => 'こども';
+
+  @override
+  String get petStageTeen => '成長期';
+
+  @override
+  String get petStageAdult => 'おとな';
+
+  @override
+  String get petGrowthHint => 'レベルが上がるとペットも成長します。';
+
+  @override
+  String get noDecor => 'ショップで飾りを買って部屋を飾ろう。';
+
+  @override
+  String get place => '置く';
+
+  @override
+  String get removeDecor => 'しまう';
+
+  @override
+  String get leaderboardOffline => 'ランキングはオンラインアカウント接続後に公開されます。';
+
+  @override
+  String checkInReward(int count) {
+    return 'チェックイン完了！$count 日連続';
+  }
+
+  @override
+  String get achFirstLesson => 'はじめの一歩';
+
+  @override
+  String get achFirstLessonDesc => '最初のレッスンを完了';
+
+  @override
+  String get achLessons10 => '本の虫';
+
+  @override
+  String get achLessons10Desc => '10 レッスンを完了';
+
+  @override
+  String get achFirstQuiz => '初挑戦';
+
+  @override
+  String get achFirstQuizDesc => '最初の小テストを完了';
+
+  @override
+  String get achPerfect => '満点';
+
+  @override
+  String get achPerfectDesc => '小テストで全問正解';
+
+  @override
+  String get achCourseDone => 'コース修了';
+
+  @override
+  String get achCourseDoneDesc => '1 コースのレッスンをすべて完了';
+
+  @override
+  String get achStreak3 => '調子が出てきた';
+
+  @override
+  String get achStreak3Desc => '3 日連続で学習';
+
+  @override
+  String get achStreak7 => '習慣の達人';
+
+  @override
+  String get achStreak7Desc => '7 日連続で学習';
+
+  @override
+  String get achMastered5 => 'リベンジ';
+
+  @override
+  String get achMastered5Desc => '間違いノートから 5 問クリア';
+
+  @override
+  String get achLevel5 => '期待の星';
+
+  @override
+  String get achLevel5Desc => 'Lv 5 に到達';
+
+  @override
+  String get itemOutfitCardigan => 'あったかカーディガン';
+
+  @override
+  String get itemOutfitLabcoat => '白衣';
+
+  @override
+  String get itemOutfitGraduation => '卒業ガウン';
+
+  @override
+  String get itemLookGlasses => '丸メガネ';
+
+  @override
+  String get itemLookStarClip => '星のヘアピン';
+
+  @override
+  String get itemPetCat => 'ねこ';
+
+  @override
+  String get itemPetDog => 'こいぬ';
+
+  @override
+  String get itemPetBunny => 'うさぎ';
+
+  @override
+  String get itemPetDragon => 'ちびドラゴン';
+
+  @override
+  String get itemPetScarf => 'マフラー';
+
+  @override
+  String get itemPetCrown => 'おうかん';
+
+  @override
+  String get itemDecorPlant => '観葉植物';
+
+  @override
+  String get itemDecorLamp => 'デスクライト';
+
+  @override
+  String get itemDecorBookshelf => '本棚';
+
+  @override
+  String get itemDecorTelescope => '望遠鏡';
+
+  @override
+  String get itemBgMint => 'ミント';
+
+  @override
+  String get itemBgPeach => 'ピーチ';
+
+  @override
+  String get itemBgLavender => 'ラベンダー';
+
+  @override
+  String get itemBgSky => 'スカイ';
 }

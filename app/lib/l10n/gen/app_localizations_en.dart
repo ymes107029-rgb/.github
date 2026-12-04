@@ -325,4 +325,298 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get contentLanguageNote =>
       'Starter lessons are in Traditional Chinese for now.';
+
+  @override
+  String levelLabel(int level) {
+    return 'Lv $level';
+  }
+
+  @override
+  String xpProgress(int current, int needed) {
+    return '$current / $needed XP';
+  }
+
+  @override
+  String streakDays(int count) {
+    return '$count-day streak';
+  }
+
+  @override
+  String rewardXp(int amount) {
+    return '+$amount XP';
+  }
+
+  @override
+  String rewardCoins(int amount) {
+    return '+$amount coins';
+  }
+
+  @override
+  String rewardDiamonds(int amount) {
+    return '+$amount diamonds';
+  }
+
+  @override
+  String levelUp(int level) {
+    return 'Level up! You\'re now Lv $level';
+  }
+
+  @override
+  String achievementUnlocked(String name) {
+    return 'Achievement unlocked: $name';
+  }
+
+  @override
+  String get achievements => 'Achievements';
+
+  @override
+  String get myProgress => 'My growth';
+
+  @override
+  String get dailyChallenge => 'Daily challenge';
+
+  @override
+  String get dailyChallengeDesc => 'Finish 1 lesson and 1 quiz today';
+
+  @override
+  String get weeklyChallenge => 'Weekly challenge';
+
+  @override
+  String get weeklyChallengeDesc => 'Finish 5 lessons this week';
+
+  @override
+  String get claim => 'Claim';
+
+  @override
+  String get claimed => 'Claimed';
+
+  @override
+  String progressCount(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String get locked => 'Locked';
+
+  @override
+  String get buy => 'Buy';
+
+  @override
+  String get owned => 'Owned';
+
+  @override
+  String get equip => 'Use';
+
+  @override
+  String get equipped => 'In use';
+
+  @override
+  String buyConfirm(String item, String price) {
+    return 'Buy $item for $price?';
+  }
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get notEnough =>
+      'Not enough to buy this yet. Keep learning to earn more!';
+
+  @override
+  String purchased(String item) {
+    return 'Purchased $item!';
+  }
+
+  @override
+  String get catTeacherOutfit => 'Teacher outfits';
+
+  @override
+  String get catTeacherLook => 'Teacher looks';
+
+  @override
+  String get catPet => 'Pets';
+
+  @override
+  String get catPetOutfit => 'Pet outfits';
+
+  @override
+  String get catRoomDecor => 'Room decor';
+
+  @override
+  String get catAvatarBg => 'Avatar backgrounds';
+
+  @override
+  String get myRoom => 'My room';
+
+  @override
+  String petMoodHappy(String name) {
+    return '$name is happy you studied today!';
+  }
+
+  @override
+  String petMoodOk(String name) {
+    return '$name is waiting for today\'s lesson.';
+  }
+
+  @override
+  String petMoodSleepy(String name) {
+    return '$name misses you. Study a little to wake it up!';
+  }
+
+  @override
+  String feedPet(int price) {
+    return 'Give a snack ($price coins)';
+  }
+
+  @override
+  String get fedToday => 'Already fed today';
+
+  @override
+  String affection(int count) {
+    return 'Affection $count';
+  }
+
+  @override
+  String get petStageEgg => 'Egg';
+
+  @override
+  String get petStageBaby => 'Baby';
+
+  @override
+  String get petStageTeen => 'Growing';
+
+  @override
+  String get petStageAdult => 'Grown-up';
+
+  @override
+  String get petGrowthHint => 'Your pet grows as your level rises.';
+
+  @override
+  String get noDecor => 'Buy decorations in the shop to fill your room.';
+
+  @override
+  String get place => 'Place';
+
+  @override
+  String get removeDecor => 'Remove';
+
+  @override
+  String get leaderboardOffline =>
+      'The leaderboard opens once online accounts are connected.';
+
+  @override
+  String checkInReward(int count) {
+    return 'Checked in! Day $count in a row';
+  }
+
+  @override
+  String get achFirstLesson => 'First step';
+
+  @override
+  String get achFirstLessonDesc => 'Finish your first lesson';
+
+  @override
+  String get achLessons10 => 'Bookworm';
+
+  @override
+  String get achLessons10Desc => 'Finish 10 lessons';
+
+  @override
+  String get achFirstQuiz => 'Test taker';
+
+  @override
+  String get achFirstQuizDesc => 'Finish your first quiz';
+
+  @override
+  String get achPerfect => 'Full marks';
+
+  @override
+  String get achPerfectDesc => 'Get every question right in a quiz';
+
+  @override
+  String get achCourseDone => 'Course complete';
+
+  @override
+  String get achCourseDoneDesc => 'Finish every lesson in a course';
+
+  @override
+  String get achStreak3 => 'Warming up';
+
+  @override
+  String get achStreak3Desc => 'Study 3 days in a row';
+
+  @override
+  String get achStreak7 => 'Habit builder';
+
+  @override
+  String get achStreak7Desc => 'Study 7 days in a row';
+
+  @override
+  String get achMastered5 => 'Comeback';
+
+  @override
+  String get achMastered5Desc => 'Clear 5 questions from your mistake book';
+
+  @override
+  String get achLevel5 => 'Rising star';
+
+  @override
+  String get achLevel5Desc => 'Reach level 5';
+
+  @override
+  String get itemOutfitCardigan => 'Cozy cardigan';
+
+  @override
+  String get itemOutfitLabcoat => 'Lab coat';
+
+  @override
+  String get itemOutfitGraduation => 'Graduation gown';
+
+  @override
+  String get itemLookGlasses => 'Round glasses';
+
+  @override
+  String get itemLookStarClip => 'Star hair clip';
+
+  @override
+  String get itemPetCat => 'Cat';
+
+  @override
+  String get itemPetDog => 'Puppy';
+
+  @override
+  String get itemPetBunny => 'Bunny';
+
+  @override
+  String get itemPetDragon => 'Little dragon';
+
+  @override
+  String get itemPetScarf => 'Scarf';
+
+  @override
+  String get itemPetCrown => 'Crown';
+
+  @override
+  String get itemDecorPlant => 'Potted plant';
+
+  @override
+  String get itemDecorLamp => 'Desk lamp';
+
+  @override
+  String get itemDecorBookshelf => 'Bookshelf';
+
+  @override
+  String get itemDecorTelescope => 'Telescope';
+
+  @override
+  String get itemBgMint => 'Mint';
+
+  @override
+  String get itemBgPeach => 'Peach';
+
+  @override
+  String get itemBgLavender => 'Lavender';
+
+  @override
+  String get itemBgSky => 'Sky';
 }

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../courses/courses_screen.dart';
+import '../game/game_controller.dart';
+import '../game/game_l10n.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
 import '../shop/shop_screen.dart';
@@ -19,6 +23,34 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   static const tutorTab = 2;
   int _index = 0;
+  StreamSubscription<RewardNotice>? _sub;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sub?.cancel();
+    // Reward messages ("+10 XP · +5 coins") wherever the learner is.
+    _sub = AppScope.of(context).game.notices.listen((n) {
+      if (!mounted) return;
+      final l = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const Key('rewardSnack'),
+            content: Text(l.rewardSummary(n)),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

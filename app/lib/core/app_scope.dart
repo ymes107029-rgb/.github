@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/auth_controller.dart';
+import '../features/game/game_controller.dart';
 import '../features/learning/learning_controller.dart';
 import 'settings/settings_controller.dart';
 
@@ -11,17 +12,22 @@ class AppScope extends InheritedWidget {
     required this.settings,
     required this.auth,
     required this.learning,
+    required this.game,
     required super.child,
   });
 
   final SettingsController settings;
   final AuthController auth;
   final LearningController learning;
+  final GameController game;
 
   static AppScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!;
 
   @override
   bool updateShouldNotify(AppScope old) =>
-      settings != old.settings || auth != old.auth || learning != old.learning;
+      settings != old.settings ||
+      auth != old.auth ||
+      learning != old.learning ||
+      game != old.game;
 }

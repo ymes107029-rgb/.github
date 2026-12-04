@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../game/game_models.dart';
+import '../game/growth_screen.dart';
+import '../game/room_screen.dart';
 import '../learning/learning_controller.dart';
 import '../quiz/mistakes_screen.dart';
 import '../quiz/quiz_history_screen.dart';
@@ -20,19 +23,38 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.profileTitle)),
       body: ListenableBuilder(
-        listenable: Listenable.merge([settings, scope.learning]),
+        listenable: Listenable.merge([settings, scope.learning, scope.game]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             if (user != null)
               ListTile(
                 leading: CircleAvatar(
+                  backgroundColor: scope.game
+                      .equipped(ItemCategory.avatarBg)
+                      ?.color,
                   child: Text(user.displayName.characters.first.toUpperCase()),
                 ),
                 title: Text(user.displayName),
                 subtitle: Text(user.email),
               ),
             _Stats(learning: scope.learning),
+            ListTile(
+              key: const Key('growthTile'),
+              leading: const Icon(Icons.emoji_events_rounded),
+              title: Text(l.achievements),
+              trailing: Text(
+                '${scope.game.achievements.length}/${Achievement.values.length}',
+              ),
+              onTap: () => _push(context, const GrowthScreen()),
+            ),
+            ListTile(
+              key: const Key('roomTile'),
+              leading: const Icon(Icons.cottage_rounded),
+              title: Text(l.myRoom),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _push(context, const RoomScreen()),
+            ),
             ListTile(
               key: const Key('mistakeBookTile'),
               leading: const Icon(Icons.menu_book_rounded),

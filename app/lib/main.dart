@@ -6,6 +6,8 @@ import 'app.dart';
 import 'core/settings/settings_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/game/game_controller.dart';
+import 'features/game/game_repository.dart';
 import 'features/learning/course_repository.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/learning_record_repository.dart';
@@ -21,21 +23,30 @@ Future<void> main() async {
     LocalLearningRecordRepository(prefs),
     courses,
   );
-  await bindLearningToAuth(auth, learning);
+  final game = GameController(LocalGameRepository(prefs));
+  await bindToAuth(auth, learning, game);
   runApp(
     LearningApp(
       settings: SettingsController(prefs),
       auth: auth,
       learning: learning,
+      game: game,
     ),
   );
 }
 
-/// Keeps the learning records in step with whoever is signed in.
-Future<void> bindLearningToAuth(
+/// Keeps per-user progress in step with whoever is signed in, and turns
+/// learning events into game rewards.
+Future<void> bindToAuth(
   AuthController auth,
   LearningController learning,
+  GameController game,
 ) async {
-  auth.addListener(() => learning.bindUser(auth.user?.uid));
-  await learning.bindUser(auth.user?.uid);
+  learning.addEventListener(game.handle);
+  Future<void> bind() => Future.wait([
+    learning.bindUser(auth.user?.uid),
+    game.bindUser(auth.user?.uid),
+  ]);
+  auth.addListener(bind);
+  await bind();
 }
