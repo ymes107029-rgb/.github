@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/settings/settings_controller.dart';
+import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../auth/auth_controller.dart';
 import '../courses/courses_screen.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_screen.dart';
@@ -11,10 +10,7 @@ import '../tutor/tutor_screen.dart';
 
 /// Fixed five-tab bottom navigation (plan section 7.3).
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.settings, required this.auth});
-
-  final SettingsController settings;
-  final AuthController auth;
+  const HomeShell({super.key});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -27,18 +23,19 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final auth = AppScope.of(context).auth;
     return Scaffold(
       body: IndexedStack(
         index: _index,
         children: [
           HomeScreen(
-            displayName: widget.auth.user?.displayName ?? '',
+            displayName: auth.user?.displayName ?? '',
             onOpenTutor: () => setState(() => _index = tutorTab),
           ),
           const CoursesScreen(),
           const TutorScreen(),
           const ShopScreen(),
-          ProfileScreen(settings: widget.settings, auth: widget.auth),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

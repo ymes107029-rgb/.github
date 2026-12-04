@@ -2,6 +2,13 @@ import 'package:ai_learning_app/app.dart';
 import 'package:ai_learning_app/core/settings/settings_controller.dart';
 import 'package:ai_learning_app/features/auth/auth_controller.dart';
 import 'package:ai_learning_app/features/auth/auth_repository.dart';
+import 'package:ai_learning_app/features/learning/learning_controller.dart';
+import 'package:ai_learning_app/features/learning/learning_record_repository.dart';
+import 'package:ai_learning_app/features/profile/profile_screen.dart';
+import 'package:ai_learning_app/main.dart' show bindLearningToAuth;
+
+import 'helpers.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +23,14 @@ Future<(SettingsController, AuthController)> _pump(
   final settings = SettingsController(p);
   if (settings.locale == null) await settings.setLocale(locale);
   final auth = AuthController(DevAuthRepository(p));
-  await tester.pumpWidget(LearningApp(settings: settings, auth: auth));
+  final learning = LearningController(
+    LocalLearningRecordRepository(p),
+    starterCourses(),
+  );
+  await bindLearningToAuth(auth, learning);
+  await tester.pumpWidget(
+    LearningApp(settings: settings, auth: auth, learning: learning),
+  );
   await tester.pumpAndSettle();
   return (settings, auth);
 }
@@ -116,10 +130,12 @@ void main() {
       await tester.tap(find.text('Profile').last);
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Dark'));
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(settings.themeMode, ThemeMode.dark);
 
+      await tester.ensureVisible(find.byKey(const Key('languageTile')));
       await tester.tap(find.byKey(const Key('languageTile')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('繁體中文'));
@@ -136,9 +152,128 @@ void main() {
       await _pump(tester, prefs: _signedIn);
       await tester.tap(find.text('Profile').last);
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('signOut')),
+        100,
+        scrollable: find.descendant(
+          of: find.byType(ProfileScreen),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.ensureVisible(find.byKey(const Key('signOut')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('signOut')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('submitButton')), findsOneWidget);
+    });
+  });
+
+  group('learning flow', () {
+    testWidgets('study lessons, take quiz, review mistakes', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+
+      await tester.tap(find.text('Courses').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('domain-math')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('course-math-fractions')));
+      await tester.pumpAndSettle();
+      expect(find.text('Lessons · Lessons 0/3'), findsOneWidget);
+
+      // Read all three lessons in a row.
+      await tester.tap(find.byKey(const Key('lesson-what-is-fraction')));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        await tester.ensureVisible(find.byKey(const Key('completeLesson')));
+        await tester.tap(find.byKey(const Key('completeLesson')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Lessons · Lessons 3/3'), findsOneWidget);
+
+      // Quiz: q1 right, q2 wrong, q3 right, q4 wrong, q5 self-checked right.
+      await tester.tap(find.byKey(const Key('startQuiz')));
+      await tester.pumpAndSettle();
+      Future<void> action() async {
+        await tester.ensureVisible(find.byKey(const Key('quizAction')));
+        await tester.tap(find.byKey(const Key('quizAction')));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.byKey(const Key('option-1')));
+      await tester.pumpAndSettle();
+      await action(); // check
+      expect(find.text('Correct!'), findsOneWidget);
+      await action(); // next
+
+      await tester.enterText(find.byKey(const Key('answerField')), '2/5');
+      await tester.pumpAndSettle();
+      await action();
+      expect(find.text('Not quite'), findsOneWidget);
+      expect(find.textContaining('5/6'), findsWidgets);
+      await action();
+
+      await tester.enterText(find.byKey(const Key('answerField')), '２／５');
+      await tester.pumpAndSettle();
+      await action();
+      expect(find.text('Correct!'), findsOneWidget);
+      await action();
+
+      await tester.tap(find.byKey(const Key('option-0')));
+      await tester.pumpAndSettle();
+      await action();
+      await action();
+
+      await tester.enterText(find.byKey(const Key('answerField')), '每份大小不同');
+      await tester.pumpAndSettle();
+      await action(); // reveal reference
+      expect(find.text('Reference answer'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('selfGotIt')));
+      await tester.tap(find.byKey(const Key('selfGotIt')));
+      await tester.pumpAndSettle();
+      await action(); // finish
+
+      expect(find.text('3 / 5 correct'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('backToCourse')));
+      await tester.tap(find.byKey(const Key('backToCourse')));
+      await tester.pumpAndSettle();
+
+      // Profile shows stats and the two mistakes.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      expect(find.text('60%'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('mistakeBookTile')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1/2 + 1/3'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('mastered-math-fractions-q2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mastered-math-fractions-q4')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('mistakesEmpty')), findsOneWidget);
+    });
+
+    testWidgets('home shows real progress', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('progressSummary')),
+        100,
+      );
+      expect(find.text('0 of 11 lessons completed'), findsOneWidget);
+    });
+
+    testWidgets('empty domain shows coming soon', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.text('Courses').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('domain-arts')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Courses for this subject are coming soon.'),
+        findsOneWidget,
+      );
     });
   });
 

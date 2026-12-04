@@ -438,6 +438,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Development mode: accounts are kept on this device only until Firebase is connected.'**
   String get devAuthNotice;
+
+  /// No description provided for @lessons.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get lessons;
+
+  /// No description provided for @quiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get quiz;
+
+  /// No description provided for @startQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Start quiz'**
+  String get startQuiz;
+
+  /// No description provided for @lessonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 lesson} other{{count} lessons}}'**
+  String lessonCount(int count);
+
+  /// No description provided for @minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String minutes(int count);
+
+  /// No description provided for @markComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as complete'**
+  String get markComplete;
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
+
+  /// No description provided for @nextLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Next lesson'**
+  String get nextLesson;
+
+  /// No description provided for @questionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current} of {total}'**
+  String questionProgress(int current, int total);
+
+  /// No description provided for @submit.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get submit;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @finish.
+  ///
+  /// In en, this message translates to:
+  /// **'See results'**
+  String get finish;
+
+  /// No description provided for @correct.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct!'**
+  String get correct;
+
+  /// No description provided for @incorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get incorrect;
+
+  /// No description provided for @correctAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get correctAnswer;
+
+  /// No description provided for @explanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation'**
+  String get explanation;
+
+  /// No description provided for @referenceAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference answer'**
+  String get referenceAnswer;
+
+  /// No description provided for @selfCheckPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with the reference answer. Did you get it?'**
+  String get selfCheckPrompt;
+
+  /// No description provided for @iGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I got it'**
+  String get iGotIt;
+
+  /// No description provided for @notYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get notYet;
+
+  /// No description provided for @answerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your answer'**
+  String get answerHint;
+
+  /// No description provided for @quizResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz results'**
+  String get quizResult;
+
+  /// No description provided for @scoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} / {total} correct'**
+  String scoreLabel(int correct, int total);
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @backToCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to course'**
+  String get backToCourse;
+
+  /// No description provided for @mistakeBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistake book'**
+  String get mistakeBook;
+
+  /// No description provided for @mistakeBookEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No mistakes to review. Great job!'**
+  String get mistakeBookEmpty;
+
+  /// No description provided for @mastered.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve got it now'**
+  String get mastered;
+
+  /// No description provided for @noCoursesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses for this subject are coming soon.'**
+  String get noCoursesYet;
+
+  /// No description provided for @statsLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons done'**
+  String get statsLessons;
+
+  /// No description provided for @statsQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes taken'**
+  String get statsQuizzes;
+
+  /// No description provided for @statsAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average score'**
+  String get statsAverage;
+
+  /// No description provided for @quizHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz history'**
+  String get quizHistory;
+
+  /// No description provided for @quizHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No quizzes yet.'**
+  String get quizHistoryEmpty;
+
+  /// No description provided for @levelElementary.
+  ///
+  /// In en, this message translates to:
+  /// **'Elementary'**
+  String get levelElementary;
+
+  /// No description provided for @levelJunior.
+  ///
+  /// In en, this message translates to:
+  /// **'Junior high'**
+  String get levelJunior;
+
+  /// No description provided for @levelSenior.
+  ///
+  /// In en, this message translates to:
+  /// **'Senior high'**
+  String get levelSenior;
+
+  /// No description provided for @levelAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult'**
+  String get levelAdult;
+
+  /// No description provided for @courseProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons {done}/{total}'**
+  String courseProgress(int done, int total);
+
+  /// No description provided for @progressSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} lessons completed'**
+  String progressSummary(int done, int total);
+
+  /// No description provided for @contentLanguageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter lessons are in Traditional Chinese for now.'**
+  String get contentLanguageNote;
 }
 
 class _AppLocalizationsDelegate

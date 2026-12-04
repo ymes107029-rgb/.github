@@ -179,4 +179,139 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get devAuthNotice => '開発モード：Firebase に接続するまで、アカウントはこの端末にのみ保存されます。';
+
+  @override
+  String get lessons => 'レッスン';
+
+  @override
+  String get quiz => '小テスト';
+
+  @override
+  String get startQuiz => '小テストを始める';
+
+  @override
+  String lessonCount(int count) {
+    return '$count レッスン';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count 分';
+  }
+
+  @override
+  String get markComplete => 'このレッスンを完了';
+
+  @override
+  String get completed => '完了';
+
+  @override
+  String get nextLesson => '次のレッスン';
+
+  @override
+  String questionProgress(int current, int total) {
+    return '$total 問中 $current 問目';
+  }
+
+  @override
+  String get submit => '答え合わせ';
+
+  @override
+  String get next => '次へ';
+
+  @override
+  String get finish => '結果を見る';
+
+  @override
+  String get correct => '正解！';
+
+  @override
+  String get incorrect => '不正解';
+
+  @override
+  String get correctAnswer => '正解';
+
+  @override
+  String get explanation => '解説';
+
+  @override
+  String get referenceAnswer => '参考解答';
+
+  @override
+  String get selfCheckPrompt => '参考解答と比べて、正しく答えられましたか？';
+
+  @override
+  String get iGotIt => 'できた';
+
+  @override
+  String get notYet => 'まだ';
+
+  @override
+  String get answerHint => '答えを入力';
+
+  @override
+  String get quizResult => '小テストの結果';
+
+  @override
+  String scoreLabel(int correct, int total) {
+    return '$total 問中 $correct 問正解';
+  }
+
+  @override
+  String get retry => 'もう一度';
+
+  @override
+  String get backToCourse => 'コースに戻る';
+
+  @override
+  String get mistakeBook => '間違いノート';
+
+  @override
+  String get mistakeBookEmpty => '復習する間違いはありません。よくできました！';
+
+  @override
+  String get mastered => '理解できた';
+
+  @override
+  String get noCoursesYet => 'この分野のコースは近日公開です。';
+
+  @override
+  String get statsLessons => '完了レッスン';
+
+  @override
+  String get statsQuizzes => '受けた小テスト';
+
+  @override
+  String get statsAverage => '平均正答率';
+
+  @override
+  String get quizHistory => 'テスト履歴';
+
+  @override
+  String get quizHistoryEmpty => 'まだテストの記録はありません。';
+
+  @override
+  String get levelElementary => '小学生';
+
+  @override
+  String get levelJunior => '中学生';
+
+  @override
+  String get levelSenior => '高校生';
+
+  @override
+  String get levelAdult => '大人';
+
+  @override
+  String courseProgress(int done, int total) {
+    return 'レッスン $done/$total';
+  }
+
+  @override
+  String progressSummary(int done, int total) {
+    return '$total レッスン中 $done 完了';
+  }
+
+  @override
+  String get contentLanguageNote => '最初の教材は現在、繁体字中国語のみです。';
 }

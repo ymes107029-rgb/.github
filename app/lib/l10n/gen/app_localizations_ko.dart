@@ -179,4 +179,139 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devAuthNotice => '개발 모드: Firebase 연결 전까지 계정은 이 기기에만 저장됩니다.';
+
+  @override
+  String get lessons => '단원';
+
+  @override
+  String get quiz => '퀴즈';
+
+  @override
+  String get startQuiz => '퀴즈 시작';
+
+  @override
+  String lessonCount(int count) {
+    return '$count개 단원';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count분';
+  }
+
+  @override
+  String get markComplete => '단원 완료';
+
+  @override
+  String get completed => '완료';
+
+  @override
+  String get nextLesson => '다음 단원';
+
+  @override
+  String questionProgress(int current, int total) {
+    return '$total문제 중 $current번';
+  }
+
+  @override
+  String get submit => '정답 확인';
+
+  @override
+  String get next => '다음';
+
+  @override
+  String get finish => '결과 보기';
+
+  @override
+  String get correct => '정답!';
+
+  @override
+  String get incorrect => '오답';
+
+  @override
+  String get correctAnswer => '정답';
+
+  @override
+  String get explanation => '해설';
+
+  @override
+  String get referenceAnswer => '참고 답안';
+
+  @override
+  String get selfCheckPrompt => '참고 답안과 비교해 보세요. 맞혔나요?';
+
+  @override
+  String get iGotIt => '맞혔어요';
+
+  @override
+  String get notYet => '아직이요';
+
+  @override
+  String get answerHint => '답을 입력하세요';
+
+  @override
+  String get quizResult => '퀴즈 결과';
+
+  @override
+  String scoreLabel(int correct, int total) {
+    return '$total문제 중 $correct문제 정답';
+  }
+
+  @override
+  String get retry => '다시 풀기';
+
+  @override
+  String get backToCourse => '강좌로 돌아가기';
+
+  @override
+  String get mistakeBook => '오답 노트';
+
+  @override
+  String get mistakeBookEmpty => '복습할 오답이 없어요. 잘했어요!';
+
+  @override
+  String get mastered => '이제 알아요';
+
+  @override
+  String get noCoursesYet => '이 분야의 강좌는 곧 제공됩니다.';
+
+  @override
+  String get statsLessons => '완료한 단원';
+
+  @override
+  String get statsQuizzes => '응시한 퀴즈';
+
+  @override
+  String get statsAverage => '평균 정답률';
+
+  @override
+  String get quizHistory => '시험 기록';
+
+  @override
+  String get quizHistoryEmpty => '아직 시험 기록이 없어요.';
+
+  @override
+  String get levelElementary => '초등';
+
+  @override
+  String get levelJunior => '중등';
+
+  @override
+  String get levelSenior => '고등';
+
+  @override
+  String get levelAdult => '성인';
+
+  @override
+  String courseProgress(int done, int total) {
+    return '단원 $done/$total';
+  }
+
+  @override
+  String progressSummary(int done, int total) {
+    return '$total개 단원 중 $done개 완료';
+  }
+
+  @override
+  String get contentLanguageNote => '초기 교재는 현재 번체 중국어로만 제공됩니다.';
 }

@@ -178,6 +178,141 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devAuthNotice => '開發模式：在連接 Firebase 之前，帳號只保存在這台裝置上。';
+
+  @override
+  String get lessons => '課程單元';
+
+  @override
+  String get quiz => '小考';
+
+  @override
+  String get startQuiz => '開始小考';
+
+  @override
+  String lessonCount(int count) {
+    return '$count 個單元';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count 分鐘';
+  }
+
+  @override
+  String get markComplete => '完成本單元';
+
+  @override
+  String get completed => '已完成';
+
+  @override
+  String get nextLesson => '下一個單元';
+
+  @override
+  String questionProgress(int current, int total) {
+    return '第 $current 題／共 $total 題';
+  }
+
+  @override
+  String get submit => '確認答案';
+
+  @override
+  String get next => '下一題';
+
+  @override
+  String get finish => '查看成績';
+
+  @override
+  String get correct => '答對了！';
+
+  @override
+  String get incorrect => '答錯了';
+
+  @override
+  String get correctAnswer => '正確答案';
+
+  @override
+  String get explanation => '解析';
+
+  @override
+  String get referenceAnswer => '參考答案';
+
+  @override
+  String get selfCheckPrompt => '請對照參考答案，你答對了嗎？';
+
+  @override
+  String get iGotIt => '我答對了';
+
+  @override
+  String get notYet => '還不會';
+
+  @override
+  String get answerHint => '輸入你的答案';
+
+  @override
+  String get quizResult => '小考成績';
+
+  @override
+  String scoreLabel(int correct, int total) {
+    return '答對 $correct / $total 題';
+  }
+
+  @override
+  String get retry => '再考一次';
+
+  @override
+  String get backToCourse => '回到課程';
+
+  @override
+  String get mistakeBook => '錯題本';
+
+  @override
+  String get mistakeBookEmpty => '目前沒有錯題，做得好！';
+
+  @override
+  String get mastered => '我已經會了';
+
+  @override
+  String get noCoursesYet => '這個領域的課程即將推出。';
+
+  @override
+  String get statsLessons => '完成單元';
+
+  @override
+  String get statsQuizzes => '小考次數';
+
+  @override
+  String get statsAverage => '平均答對率';
+
+  @override
+  String get quizHistory => '考試紀錄';
+
+  @override
+  String get quizHistoryEmpty => '還沒有考試紀錄。';
+
+  @override
+  String get levelElementary => '國小';
+
+  @override
+  String get levelJunior => '國中';
+
+  @override
+  String get levelSenior => '高中';
+
+  @override
+  String get levelAdult => '成人';
+
+  @override
+  String courseProgress(int done, int total) {
+    return '單元進度 $done/$total';
+  }
+
+  @override
+  String progressSummary(int done, int total) {
+    return '已完成 $done / $total 個單元';
+  }
+
+  @override
+  String get contentLanguageNote => '初始教材目前為繁體中文。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -353,4 +488,139 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get devAuthNotice => '开发模式：在连接 Firebase 之前，账号只保存在这台设备上。';
+
+  @override
+  String get lessons => '课程单元';
+
+  @override
+  String get quiz => '小测验';
+
+  @override
+  String get startQuiz => '开始小测验';
+
+  @override
+  String lessonCount(int count) {
+    return '$count 个单元';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get markComplete => '完成本单元';
+
+  @override
+  String get completed => '已完成';
+
+  @override
+  String get nextLesson => '下一个单元';
+
+  @override
+  String questionProgress(int current, int total) {
+    return '第 $current 题／共 $total 题';
+  }
+
+  @override
+  String get submit => '确认答案';
+
+  @override
+  String get next => '下一题';
+
+  @override
+  String get finish => '查看成绩';
+
+  @override
+  String get correct => '答对了！';
+
+  @override
+  String get incorrect => '答错了';
+
+  @override
+  String get correctAnswer => '正确答案';
+
+  @override
+  String get explanation => '解析';
+
+  @override
+  String get referenceAnswer => '参考答案';
+
+  @override
+  String get selfCheckPrompt => '请对照参考答案，你答对了吗？';
+
+  @override
+  String get iGotIt => '我答对了';
+
+  @override
+  String get notYet => '还不会';
+
+  @override
+  String get answerHint => '输入你的答案';
+
+  @override
+  String get quizResult => '小测验成绩';
+
+  @override
+  String scoreLabel(int correct, int total) {
+    return '答对 $correct / $total 题';
+  }
+
+  @override
+  String get retry => '再考一次';
+
+  @override
+  String get backToCourse => '回到课程';
+
+  @override
+  String get mistakeBook => '错题本';
+
+  @override
+  String get mistakeBookEmpty => '目前没有错题，做得好！';
+
+  @override
+  String get mastered => '我已经会了';
+
+  @override
+  String get noCoursesYet => '这个领域的课程即将推出。';
+
+  @override
+  String get statsLessons => '完成单元';
+
+  @override
+  String get statsQuizzes => '小测验次数';
+
+  @override
+  String get statsAverage => '平均答对率';
+
+  @override
+  String get quizHistory => '考试记录';
+
+  @override
+  String get quizHistoryEmpty => '还没有考试记录。';
+
+  @override
+  String get levelElementary => '小学';
+
+  @override
+  String get levelJunior => '初中';
+
+  @override
+  String get levelSenior => '高中';
+
+  @override
+  String get levelAdult => '成人';
+
+  @override
+  String courseProgress(int done, int total) {
+    return '单元进度 $done/$total';
+  }
+
+  @override
+  String progressSummary(int done, int total) {
+    return '已完成 $done / $total 个单元';
+  }
+
+  @override
+  String get contentLanguageNote => '初始教材目前为繁体中文。';
 }

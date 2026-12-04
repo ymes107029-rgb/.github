@@ -1,23 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_scope.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../auth/auth_controller.dart';
+import '../learning/learning_controller.dart';
+import '../quiz/mistakes_screen.dart';
+import '../quiz/quiz_history_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key, required this.settings, required this.auth});
-
-  final SettingsController settings;
-  final AuthController auth;
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    final settings = scope.settings;
+    final auth = scope.auth;
     final user = auth.user;
     return Scaffold(
       appBar: AppBar(title: Text(l.profileTitle)),
       body: ListenableBuilder(
-        listenable: settings,
+        listenable: Listenable.merge([settings, scope.learning]),
         builder: (context, _) => ListView(
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
@@ -29,6 +32,21 @@ class ProfileScreen extends StatelessWidget {
                 title: Text(user.displayName),
                 subtitle: Text(user.email),
               ),
+            _Stats(learning: scope.learning),
+            ListTile(
+              key: const Key('mistakeBookTile'),
+              leading: const Icon(Icons.menu_book_rounded),
+              title: Text(l.mistakeBook),
+              trailing: Text('${scope.learning.mistakes.length}'),
+              onTap: () => _push(context, const MistakesScreen()),
+            ),
+            ListTile(
+              key: const Key('quizHistoryTile'),
+              leading: const Icon(Icons.history_rounded),
+              title: Text(l.quizHistory),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _push(context, const QuizHistoryScreen()),
+            ),
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -72,7 +90,7 @@ class ProfileScreen extends StatelessWidget {
                     ? l.languageSystem
                     : localeDisplayName(settings.locale!),
               ),
-              onTap: () => _pickLanguage(context, l),
+              onTap: () => _pickLanguage(context, l, settings),
             ),
             const Divider(),
             ListTile(
@@ -87,7 +105,15 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _pickLanguage(BuildContext context, AppLocalizations l) async {
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  Future<void> _pickLanguage(
+    BuildContext context,
+    AppLocalizations l,
+    SettingsController settings,
+  ) async {
     // Wrapped in a record so "follow system" (null) differs from "cancelled".
     final picked = await showDialog<({Locale? locale})>(
       context: context,
@@ -107,5 +133,50 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
     if (picked != null) await settings.setLocale(picked.locale);
+  }
+}
+
+class _Stats extends StatelessWidget {
+  const _Stats({required this.learning});
+
+  final LearningController learning;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final avg = learning.averagePercent;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          _stat(context, l.statsLessons, '${learning.totalLessonsDone}'),
+          _stat(context, l.statsQuizzes, '${learning.attempts.length}'),
+          _stat(context, l.statsAverage, avg == null ? '–' : '$avg%'),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(BuildContext context, String label, String value) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+          child: Column(
+            children: [
+              Text(value, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

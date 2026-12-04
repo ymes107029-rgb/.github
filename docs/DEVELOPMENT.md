@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 開發環境 | Flutter 專案、Git | ✅ 完成（`app/`） |
 | 2 APP 基礎 | 首頁、五大底部導覽、登入／註冊、淺色／深色主題、五種語言 | ✅ 介面完成；Firebase 尚待連接 |
-| 3 核心學習 | 課程、教材、題庫、考試、學習紀錄 | ⏳ 已有七大領域課程頁骨架 |
+| 3 核心學習 | 課程、教材、題庫、考試、學習紀錄 | ✅ 本機版完成：5 門初始課程、選擇／填充／問答題、成績、錯題本、考試紀錄；尚待搬到 Firestore |
 | 4 AI 家教 | AI 聊天、拍照、語音、出題 | ⏳ 已有聊天介面，尚未串接 AI |
 | 5 遊戲化 | 經驗值、金幣鑽石、成就、寵物、商城 | ⏳ 已有商城頁骨架 |
 | 6 社群與管理 | 好友、討論區、教師、管理員、檢舉 | — |
@@ -39,8 +39,13 @@ app/lib/
   core/theme/               柔和療癒風配色
   features/auth/            登入、註冊（AuthRepository 介面）
   features/shell/           底部五大導覽
-  features/home|courses|tutor|shop|profile/
+  core/app_scope.dart       讓各頁面取得設定、登入、學習進度
+  features/learning/        課程與題目模型、計分、學習紀錄（Repository 介面）
+  features/courses/         領域 → 課程列表 → 課程 → 單元
+  features/quiz/            小考、成績、錯題本、考試紀錄
+  features/home|tutor|shop|profile/
   l10n/app_*.arb            繁中（app_zh）、簡中（app_zh_Hans）、英、日、韓
+app/assets/content/courses.json  初始教材與題庫
 firebase/firestore.rules    Firestore 安全規則草稿
 ```
 
@@ -62,8 +67,26 @@ firebase/firestore.rules    Firestore 安全規則草稿
 - 使用者不能修改自己的 `role`。
 - 學習紀錄、錯題、AI 對話只有本人能讀寫。
 
+## 教材與題庫格式
+
+初始內容在 `app/assets/content/courses.json`，每門課程包含：
+
+- `domain`：`math`、`language`、`science`、`social`、`it`、`arts`、`professional`
+- `level`：`elementary`（國小）、`junior`（國中）、`senior`（高中）、`adult`（成人）
+- `lessons`：單元，內文以空行分段，`## ` 開頭為小標題
+- `quiz`：題目，`type` 為
+  - `single` 選擇題：`options`、`answer`（正確選項的索引，從 0 開始）
+  - `fill` 填充題：`answers`（可接受的答案；比對時忽略空白、大小寫與全形半形）
+  - `short` 問答題：`reference` 參考答案，目前由學習者自行對照，第四階段改由 AI 批改
+
+`test/learning_test.dart` 會自動檢查每題都有正確答案、選項索引在範圍內、ID 不重複。
+依企劃書第九章，新增教材正式上線前仍需人工審核內容正確性。
+
+學習紀錄目前存在裝置上、依使用者分開（`LocalLearningRecordRepository`），
+連上 Firebase 後改存 `users/{uid}/progress`。答錯的題目會自動進入錯題本，之後答對就會移出。
+
 ## 下一步建議
 
 1. 決定 Firebase 專案並完成上方「連接 Firebase」。
-2. 第三階段：設計課程與題目的 Firestore 資料結構，做出第一個可完成的課程與小考。
+2. 把課程、學習紀錄搬到 Firestore，並增加課程收藏與評價。
 3. 第四階段前：比較 AI 供應商（繁中品質、價格、隱私），並設定每人每日 AI 使用額度。

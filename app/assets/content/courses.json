@@ -1,0 +1,263 @@
+{
+  "courses": [
+    {
+      "id": "math-fractions",
+      "domain": "math",
+      "level": "elementary",
+      "title": "分數的加法與減法",
+      "summary": "認識分數，學會同分母與異分母分數的加減。",
+      "minutes": 20,
+      "lessons": [
+        {
+          "id": "what-is-fraction",
+          "title": "什麼是分數",
+          "body": "把一個東西平均分成幾份，取其中的幾份，就可以用分數表示。\n\n例如把一個披薩平均切成 4 片，拿走 3 片，就是拿走了 3/4 個披薩。\n\n## 分子與分母\n分數線下面的數叫做「分母」，表示平均分成幾份；分數線上面的數叫做「分子」，表示取了幾份。在 3/4 裡，分母是 4，分子是 3。\n\n## 等值分數\n分子和分母同時乘以（或除以）同一個不是 0 的數，分數的大小不變。例如 1/2 = 2/4 = 3/6。"
+        },
+        {
+          "id": "same-denominator",
+          "title": "同分母分數加減",
+          "body": "分母相同時，分母不變，只把分子相加或相減。\n\n例：1/5 + 2/5 = 3/5\n\n例：5/7 − 2/7 = 3/7\n\n## 記得約分\n算完後，如果分子和分母有相同的因數，要約成最簡分數。例如 1/4 + 1/4 = 2/4 = 1/2。"
+        },
+        {
+          "id": "different-denominator",
+          "title": "異分母分數加減",
+          "body": "分母不同時，代表每一份的大小不同，不能直接相加。要先「通分」，把分母變成相同。\n\n## 步驟\n1. 找出兩個分母的最小公倍數，當作新的分母。\n2. 把每個分數換成以新分母表示的等值分數。\n3. 用同分母的方法相加或相減，最後約分。\n\n例：1/2 + 1/3\n2 和 3 的最小公倍數是 6，所以 1/2 = 3/6，1/3 = 2/6。\n3/6 + 2/6 = 5/6。"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "q1",
+          "type": "single",
+          "prompt": "1/4 + 2/4 = ？",
+          "options": ["3/8", "3/4", "2/4", "1/2"],
+          "answer": 1,
+          "explanation": "分母相同，分母不變，分子相加：1 + 2 = 3，所以是 3/4。"
+        },
+        {
+          "id": "q2",
+          "type": "fill",
+          "prompt": "1/2 + 1/3 = ？（請寫成最簡分數，例如 a/b）",
+          "answers": ["5/6"],
+          "explanation": "通分成 3/6 + 2/6 = 5/6。"
+        },
+        {
+          "id": "q3",
+          "type": "fill",
+          "prompt": "3/5 − 1/5 = ？",
+          "answers": ["2/5"],
+          "explanation": "分母不變，分子相減：3 − 1 = 2。"
+        },
+        {
+          "id": "q4",
+          "type": "single",
+          "prompt": "下列哪一個分數和 1/2 一樣大？",
+          "options": ["2/3", "3/4", "4/8", "1/4"],
+          "answer": 2,
+          "explanation": "4/8 的分子、分母同除以 4，得到 1/2。"
+        },
+        {
+          "id": "q5",
+          "type": "short",
+          "prompt": "為什麼異分母的分數不能直接把分子相加？請用自己的話說明。",
+          "reference": "因為分母不同時，每一份的大小不一樣，不能直接相加。要先通分，讓每一份的大小相同，才能把份數（分子）相加。",
+          "explanation": "例如 1/2 和 1/3，「一半」和「三分之一」大小不同，通分成 3/6 和 2/6 後，每份都是 1/6，就可以相加。"
+        }
+      ]
+    },
+    {
+      "id": "english-be-verbs",
+      "domain": "language",
+      "level": "elementary",
+      "title": "英文入門：be 動詞",
+      "summary": "學會 am、is、are 的用法，說出簡單的英文句子。",
+      "minutes": 15,
+      "lessons": [
+        {
+          "id": "be-intro",
+          "title": "認識 am、is、are",
+          "body": "be 動詞用來說明「是」或「在」，會依照主詞改變形式。\n\n## 用法\nI → am：I am a student.（我是學生。）\nhe / she / it 和單數名詞 → is：She is my teacher.（她是我的老師。）\nyou / we / they 和複數名詞 → are：They are happy.（他們很開心。）"
+        },
+        {
+          "id": "be-negative",
+          "title": "否定句與問句",
+          "body": "## 否定句\n在 be 動詞後面加上 not。\nI am not tired.（我不累。）\nHe is not (isn't) at home.（他不在家。）\n\n## 問句\n把 be 動詞移到句子最前面。\nAre you ready?（你準備好了嗎？）\nIs it a cat?（那是一隻貓嗎？）"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "q1",
+          "type": "fill",
+          "prompt": "I ___ a student.（填入 be 動詞）",
+          "answers": ["am"],
+          "explanation": "主詞是 I 時，be 動詞用 am。"
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "prompt": "They ___ my friends.",
+          "options": ["am", "is", "are"],
+          "answer": 2,
+          "explanation": "They 是複數，be 動詞用 are。"
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "prompt": "My dog ___ very cute.",
+          "options": ["am", "is", "are"],
+          "answer": 1,
+          "explanation": "My dog 是單數名詞，be 動詞用 is。"
+        },
+        {
+          "id": "q4",
+          "type": "single",
+          "prompt": "「他不在家。」的英文是？",
+          "options": ["He not is at home.", "He is not at home.", "He are not at home.", "Is he not at home."],
+          "answer": 1,
+          "explanation": "否定句是在 be 動詞後面加 not：He is not at home."
+        }
+      ]
+    },
+    {
+      "id": "science-water-states",
+      "domain": "science",
+      "level": "elementary",
+      "title": "水的三態變化",
+      "summary": "認識固態、液態、氣態，以及熔化、凝固、蒸發、凝結。",
+      "minutes": 15,
+      "lessons": [
+        {
+          "id": "three-states",
+          "title": "固態、液態、氣態",
+          "body": "水在自然界有三種狀態：\n\n固態：冰，有固定的形狀。\n液態：水，沒有固定形狀，會隨容器改變形狀。\n氣態：水蒸氣，看不見，會散布到整個空間。\n\n在一大氣壓下，純水在 0 °C 結冰，在 100 °C 沸騰。"
+        },
+        {
+          "id": "state-changes",
+          "title": "狀態的改變",
+          "body": "## 四種變化\n熔化：固態 → 液態，例如冰塊融化成水。\n凝固：液態 → 固態，例如水放進冷凍庫結成冰。\n蒸發：液態 → 氣態，例如曬乾的衣服。\n凝結：氣態 → 液態，例如冰飲料杯外出現的水珠。\n\n吸收熱量會發生熔化和蒸發；放出熱量會發生凝固和凝結。"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "q1",
+          "type": "single",
+          "prompt": "冰塊放在桌上變成水，這叫做什麼？",
+          "options": ["凝固", "熔化", "蒸發", "凝結"],
+          "answer": 1,
+          "explanation": "由固態變成液態叫做熔化。"
+        },
+        {
+          "id": "q2",
+          "type": "fill",
+          "prompt": "在一大氣壓下，純水的沸點是幾 °C？（只填數字）",
+          "answers": ["100"],
+          "explanation": "在一大氣壓下，純水在 100 °C 沸騰。"
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "prompt": "冰飲料的杯子外面出現水珠，是空氣中的水蒸氣發生了什麼變化？",
+          "options": ["熔化", "蒸發", "凝結", "凝固"],
+          "answer": 2,
+          "explanation": "水蒸氣遇冷由氣態變成液態，叫做凝結。"
+        },
+        {
+          "id": "q4",
+          "type": "short",
+          "prompt": "為什麼濕衣服曬在太陽下會變乾？",
+          "reference": "衣服裡的水吸收了熱量，從液態蒸發成水蒸氣，散到空氣中，所以衣服就乾了。",
+          "explanation": "陽光提供熱量，溫度越高、通風越好，蒸發得越快。"
+        }
+      ]
+    },
+    {
+      "id": "social-latitude-longitude",
+      "domain": "social",
+      "level": "junior",
+      "title": "認識經緯度",
+      "summary": "用經度和緯度找出地球上任何地點的位置。",
+      "minutes": 20,
+      "lessons": [
+        {
+          "id": "latitude",
+          "title": "緯線與緯度",
+          "body": "緯線是與赤道平行的圓圈，用來表示南北的位置。\n\n赤道是 0° 緯線，把地球分成北半球和南半球。從赤道往北到北極是 0° 到 90°N，往南到南極是 0° 到 90°S。\n\n台灣大約位於北緯 22° 到 25° 之間，北回歸線（約 23.5°N）通過台灣。"
+        },
+        {
+          "id": "longitude",
+          "title": "經線與經度",
+          "body": "經線是連接北極和南極的半圓，用來表示東西的位置。\n\n通過英國格林威治天文台的經線是 0°，稱為本初子午線。往東是 0° 到 180°E，往西是 0° 到 180°W。\n\n## 用經緯度表示位置\n一個地點的位置可以寫成「緯度, 經度」。例如台北市大約在 25°N, 121.5°E。"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "q1",
+          "type": "single",
+          "prompt": "0° 緯線叫做什麼？",
+          "options": ["本初子午線", "赤道", "北回歸線", "國際換日線"],
+          "answer": 1,
+          "explanation": "赤道是 0° 緯線，把地球分成南、北半球。"
+        },
+        {
+          "id": "q2",
+          "type": "fill",
+          "prompt": "0° 經線又稱為什麼？",
+          "answers": ["本初子午線", "格林威治子午線", "格林威治經線"],
+          "explanation": "通過英國格林威治的 0° 經線稱為本初子午線。"
+        },
+        {
+          "id": "q3",
+          "type": "single",
+          "prompt": "台灣位於哪個半球？",
+          "options": ["北半球、東半球", "南半球、東半球", "北半球、西半球", "南半球、西半球"],
+          "answer": 0,
+          "explanation": "台灣在赤道以北（北半球），經度約 120°E–122°E（東半球）。"
+        }
+      ]
+    },
+    {
+      "id": "it-algorithms",
+      "domain": "it",
+      "level": "junior",
+      "title": "認識演算法",
+      "summary": "了解什麼是演算法，以及順序、選擇、重複三種基本結構。",
+      "minutes": 20,
+      "lessons": [
+        {
+          "id": "what-is-algorithm",
+          "title": "什麼是演算法",
+          "body": "演算法是「解決問題的明確步驟」。每一步都要清楚、沒有模糊的地方，而且要能在有限的步驟內完成。\n\n生活中的例子：泡麵的步驟、從家裡走到學校的路線，都可以寫成演算法。\n\n電腦程式就是用程式語言把演算法寫下來，讓電腦照著執行。"
+        },
+        {
+          "id": "three-structures",
+          "title": "三種基本結構",
+          "body": "## 順序結構\n依照先後順序，一步一步執行。\n\n## 選擇結構\n依照條件決定要做哪件事，例如：「如果下雨，就帶傘；否則不帶傘。」\n\n## 重複結構\n在條件成立時重複做同一件事，例如：「重複刷牙動作，直到刷滿兩分鐘。」\n\n任何演算法都可以由這三種結構組合而成。"
+        }
+      ],
+      "quiz": [
+        {
+          "id": "q1",
+          "type": "single",
+          "prompt": "「如果溫度高於 30 °C，就開冷氣」屬於哪一種結構？",
+          "options": ["順序結構", "選擇結構", "重複結構"],
+          "answer": 1,
+          "explanation": "依照條件決定要不要做某件事，是選擇結構。"
+        },
+        {
+          "id": "q2",
+          "type": "single",
+          "prompt": "下列哪一項「不是」好的演算法應有的特性？",
+          "options": ["每一步都很明確", "能在有限步驟內結束", "步驟可以模糊，讓執行者自己猜", "能解決要處理的問題"],
+          "answer": 2,
+          "explanation": "演算法的每一步都必須明確，不能讓執行者猜測。"
+        },
+        {
+          "id": "q3",
+          "type": "short",
+          "prompt": "請用「重複結構」寫出一個生活中的例子。",
+          "reference": "例如：當水杯還沒裝滿時，持續倒水；裝滿就停止。",
+          "explanation": "重複結構會在條件成立時一再執行同樣的動作，條件不成立時停止。"
+        }
+      ]
+    }
+  ]
+}

@@ -62,5 +62,100 @@
         "type": "String"
       }
     }
-  }
+  },
+  "lessons": "Lessons",
+  "quiz": "Quiz",
+  "startQuiz": "Start quiz",
+  "lessonCount": "{count, plural, =1{1 lesson} other{{count} lessons}}",
+  "@lessonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutes": "{count} min",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markComplete": "Mark as complete",
+  "completed": "Completed",
+  "nextLesson": "Next lesson",
+  "questionProgress": "Question {current} of {total}",
+  "@questionProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "submit": "Check",
+  "next": "Next",
+  "finish": "See results",
+  "correct": "Correct!",
+  "incorrect": "Not quite",
+  "correctAnswer": "Answer",
+  "explanation": "Explanation",
+  "referenceAnswer": "Reference answer",
+  "selfCheckPrompt": "Compare with the reference answer. Did you get it?",
+  "iGotIt": "Yes, I got it",
+  "notYet": "Not yet",
+  "answerHint": "Type your answer",
+  "quizResult": "Quiz results",
+  "scoreLabel": "{correct} / {total} correct",
+  "@scoreLabel": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "retry": "Try again",
+  "backToCourse": "Back to course",
+  "mistakeBook": "Mistake book",
+  "mistakeBookEmpty": "No mistakes to review. Great job!",
+  "mastered": "I've got it now",
+  "noCoursesYet": "Courses for this subject are coming soon.",
+  "statsLessons": "Lessons done",
+  "statsQuizzes": "Quizzes taken",
+  "statsAverage": "Average score",
+  "quizHistory": "Quiz history",
+  "quizHistoryEmpty": "No quizzes yet.",
+  "levelElementary": "Elementary",
+  "levelJunior": "Junior high",
+  "levelSenior": "Senior high",
+  "levelAdult": "Adult",
+  "courseProgress": "Lessons {done}/{total}",
+  "@courseProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressSummary": "{done} of {total} lessons completed",
+  "@progressSummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contentLanguageNote": "Starter lessons are in Traditional Chinese for now."
 }

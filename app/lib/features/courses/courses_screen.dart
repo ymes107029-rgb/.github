@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import 'domain_courses_screen.dart';
 import 'learning_domain.dart';
 
 class CoursesScreen extends StatelessWidget {
@@ -25,8 +26,11 @@ class CoursesScreen extends StatelessWidget {
               color: d.color.withValues(alpha: 0.28),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${d.label(l)} · ${l.comingSoon}')),
+                key: Key('domain-${d.name}'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DomainCoursesScreen(domain: d),
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),

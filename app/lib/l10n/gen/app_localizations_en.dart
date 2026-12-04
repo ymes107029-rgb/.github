@@ -182,4 +182,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get devAuthNotice =>
       'Development mode: accounts are kept on this device only until Firebase is connected.';
+
+  @override
+  String get lessons => 'Lessons';
+
+  @override
+  String get quiz => 'Quiz';
+
+  @override
+  String get startQuiz => 'Start quiz';
+
+  @override
+  String lessonCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lessons',
+      one: '1 lesson',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get markComplete => 'Mark as complete';
+
+  @override
+  String get completed => 'Completed';
+
+  @override
+  String get nextLesson => 'Next lesson';
+
+  @override
+  String questionProgress(int current, int total) {
+    return 'Question $current of $total';
+  }
+
+  @override
+  String get submit => 'Check';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get finish => 'See results';
+
+  @override
+  String get correct => 'Correct!';
+
+  @override
+  String get incorrect => 'Not quite';
+
+  @override
+  String get correctAnswer => 'Answer';
+
+  @override
+  String get explanation => 'Explanation';
+
+  @override
+  String get referenceAnswer => 'Reference answer';
+
+  @override
+  String get selfCheckPrompt =>
+      'Compare with the reference answer. Did you get it?';
+
+  @override
+  String get iGotIt => 'Yes, I got it';
+
+  @override
+  String get notYet => 'Not yet';
+
+  @override
+  String get answerHint => 'Type your answer';
+
+  @override
+  String get quizResult => 'Quiz results';
+
+  @override
+  String scoreLabel(int correct, int total) {
+    return '$correct / $total correct';
+  }
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get backToCourse => 'Back to course';
+
+  @override
+  String get mistakeBook => 'Mistake book';
+
+  @override
+  String get mistakeBookEmpty => 'No mistakes to review. Great job!';
+
+  @override
+  String get mastered => 'I\'ve got it now';
+
+  @override
+  String get noCoursesYet => 'Courses for this subject are coming soon.';
+
+  @override
+  String get statsLessons => 'Lessons done';
+
+  @override
+  String get statsQuizzes => 'Quizzes taken';
+
+  @override
+  String get statsAverage => 'Average score';
+
+  @override
+  String get quizHistory => 'Quiz history';
+
+  @override
+  String get quizHistoryEmpty => 'No quizzes yet.';
+
+  @override
+  String get levelElementary => 'Elementary';
+
+  @override
+  String get levelJunior => 'Junior high';
+
+  @override
+  String get levelSenior => 'Senior high';
+
+  @override
+  String get levelAdult => 'Adult';
+
+  @override
+  String courseProgress(int done, int total) {
+    return 'Lessons $done/$total';
+  }
+
+  @override
+  String progressSummary(int done, int total) {
+    return '$done of $total lessons completed';
+  }
+
+  @override
+  String get contentLanguageNote =>
+      'Starter lessons are in Traditional Chinese for now.';
 }
