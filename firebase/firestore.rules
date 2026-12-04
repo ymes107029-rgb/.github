@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// DRAFT for plan section 12.3. Not deployed yet: review and test with the
+// Firebase emulator before use. Default is deny.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isTeacher() { return signedIn() && role() in ['teacher', 'admin']; }
+
+    // Profiles: owner may edit, but never their own role or wallet.
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if isSelf(uid)
+        && !('role' in request.resource.data)
+        && !('wallet' in request.resource.data);
+      allow update: if isSelf(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['role', 'wallet', 'xp', 'level', 'parentUid']);
+      allow delete: if false;
+
+      // Learning records, mistakes, AI chats: private to the owner.
+      match /{collection}/{docId} {
+        allow read, write: if isSelf(uid)
+          && collection in ['progress', 'mistakes', 'tutorChats', 'preferences'];
+      }
+    }
+
+    // Coins and diamonds: written only by Cloud Functions (Admin SDK).
+    match /wallets/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+
+    // Published courses are public; drafts only for author and admins.
+    match /courses/{courseId} {
+      allow read: if resource.data.status == 'published'
+        || (signedIn() && resource.data.authorUid == request.auth.uid)
+        || isAdmin();
+      allow create: if isTeacher()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status == 'draft';
+      allow update: if isAdmin()
+        || (isTeacher() && resource.data.authorUid == request.auth.uid
+            && request.resource.data.status in ['draft', 'pending_review']);
+      allow delete: if isAdmin();
+    }
+
+    // Reports: anyone signed in can file; only admins can read.
+    match /reports/{reportId} {
+      allow create: if signedIn() && request.resource.data.reporterUid == request.auth.uid;
+      allow read, update: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
