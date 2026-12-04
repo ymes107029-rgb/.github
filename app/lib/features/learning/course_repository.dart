@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../courses/learning_domain.dart';
 import 'models.dart';
@@ -12,12 +12,23 @@ abstract interface class CourseRepository {
   List<Course> byDomain(LearningDomain domain);
 }
 
-class InMemoryCourseRepository implements CourseRepository {
+/// Starter courses plus teacher courses approved by an administrator.
+/// Notifies listeners when the approved set changes.
+class InMemoryCourseRepository extends ChangeNotifier
+    implements CourseRepository {
   InMemoryCourseRepository(List<Course> courses)
-    : all = List.unmodifiable(courses);
+    : _starter = List.unmodifiable(courses);
+
+  final List<Course> _starter;
+  List<Course> _published = const [];
 
   @override
-  final List<Course> all;
+  List<Course> get all => [..._starter, ..._published];
+
+  void setPublished(List<Course> courses) {
+    _published = List.unmodifiable(courses);
+    notifyListeners();
+  }
 
   @override
   Course? byId(String id) => all.where((c) => c.id == id).firstOrNull;
@@ -36,7 +47,7 @@ List<Course> parseCourses(String json) => [
 ];
 
 /// Loads the starter courses bundled with the app.
-Future<CourseRepository> loadStarterCourses(AssetBundle bundle) async =>
+Future<InMemoryCourseRepository> loadStarterCourses(AssetBundle bundle) async =>
     InMemoryCourseRepository(
       parseCourses(await bundle.loadString(starterCoursesAsset)),
     );

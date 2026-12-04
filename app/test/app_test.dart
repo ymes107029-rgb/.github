@@ -2,6 +2,8 @@ import 'package:ai_learning_app/app.dart';
 import 'package:ai_learning_app/core/settings/settings_controller.dart';
 import 'package:ai_learning_app/features/auth/auth_controller.dart';
 import 'package:ai_learning_app/features/auth/auth_repository.dart';
+import 'package:ai_learning_app/features/community/community_controller.dart';
+import 'package:ai_learning_app/features/studio/studio_controller.dart';
 import 'package:ai_learning_app/features/learning/learning_controller.dart';
 import 'package:ai_learning_app/features/learning/learning_record_repository.dart';
 import 'package:ai_learning_app/features/profile/profile_screen.dart';
@@ -32,23 +34,48 @@ Future<(SettingsController, AuthController)> _pump(
   final settings = SettingsController(p);
   if (settings.locale == null) await settings.setLocale(locale);
   final auth = AuthController(DevAuthRepository(p));
-  final learning = LearningController(
-    LocalLearningRecordRepository(p),
-    starterCourses(),
-  );
+  final records = LocalLearningRecordRepository(p);
+  final courses = starterCourses();
+  final learning = LearningController(records, courses);
   final game = GameController(LocalGameRepository(p));
-  await bindToAuth(auth, learning, game);
+  final community = CommunityController(
+    LocalCommunityStore(p),
+    loadRecord: records.load,
+  );
+  final studio = StudioController(LocalStudioStore(p), courses);
+  await bindToAuth(auth, learning, game, community, studio);
   await tester.pumpWidget(
     LearningApp(
       settings: settings,
       auth: auth,
       learning: learning,
       game: game,
-      tutor: tutor ?? OfflineTutorService(starterCourses()),
+      tutor: tutor ?? OfflineTutorService(courses),
+      community: community,
+      studio: studio,
     ),
   );
   await tester.pumpAndSettle();
   return (settings, auth);
+}
+
+/// Scrolls [finder] to the middle of its list, clear of bars. Lazily
+/// built lists (the profile page) are scrolled until it exists.
+Future<void> _center(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ProfileScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+  }
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
 }
 
 class FakeTutor implements TutorService {
@@ -195,12 +222,12 @@ void main() {
       await tester.tap(find.text('Profile').last);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Dark'));
+      await _center(tester, find.text('Dark'));
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(settings.themeMode, ThemeMode.dark);
 
-      await tester.ensureVisible(find.byKey(const Key('languageTile')));
+      await _center(tester, find.byKey(const Key('languageTile')));
       await tester.tap(find.byKey(const Key('languageTile')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('繁體中文'));
@@ -225,7 +252,7 @@ void main() {
           matching: find.byType(Scrollable),
         ),
       );
-      await tester.ensureVisible(find.byKey(const Key('signOut')));
+      await _center(tester, find.byKey(const Key('signOut')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('signOut')));
       await tester.pumpAndSettle();
@@ -249,7 +276,7 @@ void main() {
       await tester.tap(find.byKey(const Key('lesson-what-is-fraction')));
       await tester.pumpAndSettle();
       for (var i = 0; i < 3; i++) {
-        await tester.ensureVisible(find.byKey(const Key('completeLesson')));
+        await _center(tester, find.byKey(const Key('completeLesson')));
         await tester.tap(find.byKey(const Key('completeLesson')));
         await tester.pumpAndSettle();
       }
@@ -259,7 +286,7 @@ void main() {
       await tester.tap(find.byKey(const Key('startQuiz')));
       await tester.pumpAndSettle();
       Future<void> action() async {
-        await tester.ensureVisible(find.byKey(const Key('quizAction')));
+        await _center(tester, find.byKey(const Key('quizAction')));
         await tester.tap(find.byKey(const Key('quizAction')));
         await tester.pumpAndSettle();
       }
@@ -292,13 +319,13 @@ void main() {
       await tester.pumpAndSettle();
       await action(); // reveal reference
       expect(find.text('Reference answer'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('selfGotIt')));
+      await _center(tester, find.byKey(const Key('selfGotIt')));
       await tester.tap(find.byKey(const Key('selfGotIt')));
       await tester.pumpAndSettle();
       await action(); // finish
 
       expect(find.text('3 / 5 correct'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('backToCourse')));
+      await _center(tester, find.byKey(const Key('backToCourse')));
       await tester.tap(find.byKey(const Key('backToCourse')));
       await tester.pumpAndSettle();
 
@@ -368,7 +395,7 @@ void main() {
       await _pump(tester, prefs: {..._signedIn, 'game.dev-1': '{"coins": 45}'});
       await tester.tap(find.text('Shop').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Room decor'));
+      await _center(tester, find.text('Room decor'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Room decor'));
       await tester.pumpAndSettle();
@@ -458,7 +485,7 @@ void main() {
       await _pump(tester, prefs: _signedIn, tutor: fake);
       await tester.tap(find.text('Profile').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('stageDropdown')));
+      await _center(tester, find.byKey(const Key('stageDropdown')));
       await tester.tap(find.byKey(const Key('stageDropdown')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Senior high').last);
@@ -541,6 +568,248 @@ void main() {
       expect(fake.lastTurns.single.text, contains('1/2 + 1/3'));
       expect(fake.lastTurns.single.text, contains('5/6'));
       expect(find.text('Reply 1'), findsOneWidget);
+    });
+  });
+
+  group('community and roles', () {
+    /// Opens the Profile tab scrolled to the top.
+    Future<void> openProfile(WidgetTester tester) async {
+      // Earlier notices would cover the bottom of the page.
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      final list = find
+          .descendant(
+            of: find.byType(ProfileScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      tester.state<ScrollableState>(list).position.jumpTo(0);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openProfileItem(WidgetTester tester, String key) async {
+      await openProfile(tester);
+      await _center(tester, find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> setRole(WidgetTester tester, String label) async {
+      await openProfile(tester);
+      await _center(tester, find.byKey(const Key('roleDropdown')));
+      await tester.tap(find.byKey(const Key('roleDropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).hitTestable().last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> register(WidgetTester tester, String name) async {
+      await tester.tap(find.text('No account yet? Create one'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('nameField')), name);
+      await tester.enterText(
+        find.byKey(const Key('emailField')),
+        '${name.toLowerCase()}@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('passwordField')),
+        'password123',
+      );
+      await tester.tap(find.byKey(const Key('submitButton')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> signInAs(WidgetTester tester, String name) async {
+      await openProfile(tester);
+      await _center(tester, find.byKey(const Key('signOut')));
+      await tester.tap(find.byKey(const Key('signOut')));
+      await tester.pumpAndSettle();
+      await register(tester, name);
+    }
+
+    testWidgets('post, reply and like in the forum', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.byKey(const Key('communityEntry')));
+      await tester.pumpAndSettle();
+      expect(find.text('No posts yet. Start the conversation!'), findsOne);
+
+      await tester.tap(find.byKey(const Key('newPost')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('postTitle')), 'Fractions');
+      await tester.enterText(
+        find.byKey(const Key('postBody')),
+        'Call me 0912345678',
+      );
+      await tester.tap(find.byKey(const Key('postSubmit')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('For your safety'), findsOne);
+
+      await tester.enterText(
+        find.byKey(const Key('postBody')),
+        'How do I add 1/2 and 1/3?',
+      );
+      await tester.tap(find.byKey(const Key('postSubmit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Fractions'), findsOne);
+
+      await tester.tap(find.text('Fractions'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('replyField')), 'Use 6!');
+      await tester.tap(find.byKey(const Key('replySend')));
+      await tester.pumpAndSettle();
+      expect(find.text('Use 6!'), findsOne);
+      expect(find.text('1 reply'), findsOne);
+      await tester.tap(find.byKey(const Key('likeButton')));
+      await tester.pumpAndSettle();
+      final chip = tester.widget<FilterChip>(
+        find.byKey(const Key('likeButton')),
+      );
+      expect(chip.selected, isTrue);
+    });
+
+    testWidgets('teacher course goes live after admin approval', (
+      tester,
+    ) async {
+      await _pump(tester, prefs: _signedIn);
+      expect(find.byKey(const Key('studioTile')), findsNothing);
+      await setRole(tester, 'Teacher');
+      await openProfileItem(tester, 'studioTile');
+
+      await tester.tap(find.byKey(const Key('newCourse')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('courseTitle')),
+        'Solar terms',
+      );
+      await tester.enterText(
+        find.byKey(const Key('courseSummary')),
+        'The 24 solar terms',
+      );
+      await tester.tap(find.byKey(const Key('addLesson')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('lessonTitle')), 'Spring');
+      await tester.enterText(
+        find.byKey(const Key('lessonBody')),
+        'Spring begins the year.',
+      );
+      await tester.tap(find.byKey(const Key('lessonSave')));
+      await tester.pumpAndSettle();
+      await _center(tester, find.byKey(const Key('addQuestion')));
+      await tester.tap(find.byKey(const Key('addQuestion')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fill in'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('qPrompt')), '1 + 1 = ?');
+      await tester.enterText(find.byKey(const Key('qAnswers')), '2, two');
+      await tester.tap(find.byKey(const Key('qSave')));
+      await tester.pumpAndSettle();
+      await _center(tester, find.byKey(const Key('submitCourse')));
+      await tester.tap(find.byKey(const Key('submitCourse')));
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for review'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await setRole(tester, 'Administrator');
+      await openProfileItem(tester, 'adminTile');
+      await tester.tap(find.byKey(const Key('tabReview')));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar terms'), findsOne);
+      await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No courses waiting for review.'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Courses').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('domain-math')));
+      await tester.pumpAndSettle();
+      expect(find.text('Solar terms'), findsOne);
+    });
+
+    testWidgets('friends can chat after accepting a request', (tester) async {
+      await _pump(tester);
+      await register(tester, 'Amy');
+      await openProfileItem(tester, 'communityTile');
+      await tester.tap(find.byKey(const Key('tabFriends')));
+      await tester.pumpAndSettle();
+      final amyCode = tester
+          .widget<SelectableText>(find.byKey(const Key('myCode')))
+          .data!;
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await signInAs(tester, 'Ben');
+      await openProfileItem(tester, 'communityTile');
+      await tester.tap(find.byKey(const Key('tabFriends')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('addFriend')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('codeField')), amyCode);
+      await tester.tap(find.byKey(const Key('codeConfirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Friend request sent.'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Back to Amy, who accepts and writes.
+      await signInAs(tester, 'Amy');
+      await openProfileItem(tester, 'communityTile');
+      await tester.tap(find.byKey(const Key('tabFriends')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ben'), findsOne);
+      await tester.tap(find.byIcon(Icons.check_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ben'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('chatField')), 'Study?');
+      await tester.tap(find.byKey(const Key('chatSend')));
+      await tester.pumpAndSettle();
+      expect(find.text('Study?'), findsOne);
+    });
+
+    testWidgets('parent sees a linked child after approval', (tester) async {
+      await _pump(tester);
+      await register(tester, 'Amy');
+      await openProfileItem(tester, 'familyTile');
+      final code = tester
+          .widget<SelectableText>(find.byKey(const Key('myCode')))
+          .data!;
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await signInAs(tester, 'Mom');
+      await setRole(tester, 'Parent');
+      await openProfileItem(tester, 'familyTile');
+      await tester.tap(find.byKey(const Key('linkChild')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('codeField')), code);
+      await tester.tap(find.byKey(const Key('codeConfirm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for your child to approve.'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await signInAs(tester, 'Amy');
+      await openProfileItem(tester, 'familyTile');
+      await tester.tap(find.byKey(const Key('approveParent')));
+      await tester.pumpAndSettle();
+      expect(find.text('Linked parent'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await signInAs(tester, 'Mom');
+      await openProfileItem(tester, 'familyTile');
+      expect(find.byKey(const Key('childSummary')), findsOne);
+      expect(find.byKey(const Key('childChat')), findsOne);
     });
   });
 

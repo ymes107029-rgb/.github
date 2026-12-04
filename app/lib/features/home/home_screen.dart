@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../community/community_screen.dart';
 import '../courses/course_widgets.dart';
 import '../game/game_widgets.dart';
 import '../game/growth_screen.dart';
@@ -72,6 +73,18 @@ class HomeScreen extends StatelessWidget {
                   subtitle: Text(l.aiTutorEntryDesc),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: onOpenTutor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  key: const Key('communityEntry'),
+                  leading: const Icon(Icons.forum_rounded, size: 32),
+                  title: Text(l.community),
+                  subtitle: Text(l.communityEntryDesc),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _push(context, const CommunityScreen()),
                 ),
               ),
               const SizedBox(height: 12),

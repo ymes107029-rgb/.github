@@ -683,4 +683,581 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceComingSoon => 'Voice chat is coming soon';
+
+  @override
+  String get community => 'Community';
+
+  @override
+  String get communityEntryDesc =>
+      'Discuss, share notes and study with friends';
+
+  @override
+  String get communityRules =>
+      'Be kind. Never share your phone number, address, school or passwords. Report anything that makes you uncomfortable.';
+
+  @override
+  String get forum => 'Forum';
+
+  @override
+  String get friends => 'Friends';
+
+  @override
+  String get groups => 'Groups';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get friendsFeed => 'Friends';
+
+  @override
+  String get newPost => 'New post';
+
+  @override
+  String get noPosts => 'No posts yet. Start the conversation!';
+
+  @override
+  String get kindDiscussion => 'Question';
+
+  @override
+  String get kindNote => 'Study note';
+
+  @override
+  String get subject => 'Subject';
+
+  @override
+  String get noSubject => 'No subject';
+
+  @override
+  String get postTitle => 'Title';
+
+  @override
+  String get postBody => 'Content';
+
+  @override
+  String get safetyReminder =>
+      'Posts with phone numbers, emails, links or rude words are blocked automatically.';
+
+  @override
+  String get publish => 'Publish';
+
+  @override
+  String get postUnavailable => 'This post is no longer available.';
+
+  @override
+  String get report => 'Report';
+
+  @override
+  String blockMember(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String get blockedNotice =>
+      'Blocked. You will no longer see their posts or messages.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String repliesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+      zero: 'No replies',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get writeReply => 'Write a reply…';
+
+  @override
+  String get reportTitle => 'Why are you reporting this?';
+
+  @override
+  String get reportHint =>
+      'A moderator will review it. The person will not know who reported.';
+
+  @override
+  String get reasonSpam => 'Spam or advertising';
+
+  @override
+  String get reasonBullying => 'Bullying or harassment';
+
+  @override
+  String get reasonInappropriate => 'Inappropriate content';
+
+  @override
+  String get reasonPersonalInfo => 'Shares personal information';
+
+  @override
+  String get reasonOther => 'Something else';
+
+  @override
+  String get reportThanks => 'Thanks for reporting. We will take a look.';
+
+  @override
+  String get refuseEmpty => 'Please write something first.';
+
+  @override
+  String get refuseTooLong => 'That is too long. Please shorten it.';
+
+  @override
+  String get refusePersonalInfo =>
+      'For your safety, phone numbers, emails, addresses and contact IDs cannot be shared.';
+
+  @override
+  String get refuseLink => 'Links cannot be posted.';
+
+  @override
+  String get refuseInappropriate => 'Please use kind words.';
+
+  @override
+  String get refuseSuspended =>
+      'Your community access is paused by a moderator.';
+
+  @override
+  String get refuseNotFound => 'No match for that code.';
+
+  @override
+  String get refuseSelf => 'That is your own code.';
+
+  @override
+  String get refuseAlready => 'Already done.';
+
+  @override
+  String get refuseNotFriends => 'You can chat only with friends.';
+
+  @override
+  String get refuseChatOff => 'Private chat is turned off by a parent.';
+
+  @override
+  String get refuseBlocked => 'Not available because of a block.';
+
+  @override
+  String get refuseNotAllowed => 'You do not have permission for this.';
+
+  @override
+  String get myMemberCode => 'My member code';
+
+  @override
+  String get memberCodeHint =>
+      'Share it only with people you know in real life.';
+
+  @override
+  String get memberCodeLabel => 'Code';
+
+  @override
+  String get confirm => 'OK';
+
+  @override
+  String get addFriend => 'Add friend';
+
+  @override
+  String get friendRequestSent => 'Friend request sent.';
+
+  @override
+  String get friendRequests => 'Friend requests';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get noFriends => 'No friends yet. Add one with their member code.';
+
+  @override
+  String get requestPending => 'Waiting for reply';
+
+  @override
+  String get blockedMembers => 'Blocked';
+
+  @override
+  String get unblock => 'Unblock';
+
+  @override
+  String get removeFriend => 'Remove friend';
+
+  @override
+  String get chatSafety =>
+      'Never share passwords or meet strangers. Long-press a message to report it.';
+
+  @override
+  String get typeMessage => 'Message';
+
+  @override
+  String get createGroup => 'Create group';
+
+  @override
+  String get joinGroup => 'Join with code';
+
+  @override
+  String get joinedGroup => 'Joined the group.';
+
+  @override
+  String get groupName => 'Group name';
+
+  @override
+  String get groupsHint =>
+      'Study together: share questions and notes with your group.';
+
+  @override
+  String get groupsTeacherHint =>
+      'Create a class, share its code with students, then assign courses as homework.';
+
+  @override
+  String get noGroups => 'You are not in any group yet.';
+
+  @override
+  String memberCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeworkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count assignments',
+      one: '1 assignment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupCode => 'Group code';
+
+  @override
+  String get groupCodeHint => 'Members join with this code.';
+
+  @override
+  String get homework => 'Homework';
+
+  @override
+  String get assignHomework => 'Assign';
+
+  @override
+  String get noHomework => 'No homework assigned.';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get groupDiscussion => 'Group discussion';
+
+  @override
+  String get leaveGroup => 'Leave group';
+
+  @override
+  String get deleteGroup => 'Delete group';
+
+  @override
+  String get tapForProgress => 'Tap to see each student';
+
+  @override
+  String get noStudentsYet => 'No students have joined yet.';
+
+  @override
+  String classCompletion(int done, int total) {
+    return '$done of $total students finished';
+  }
+
+  @override
+  String get family => 'Family';
+
+  @override
+  String get familyParentHint =>
+      'Ask your child for their member code (Profile › Family). They must approve the link.';
+
+  @override
+  String get familyChildHint =>
+      'Give this code to your parent so they can follow your learning.';
+
+  @override
+  String get linkChild => 'Link a child';
+
+  @override
+  String get linkRequested =>
+      'Request sent. Waiting for your child to approve.';
+
+  @override
+  String get noChildren => 'No linked children yet.';
+
+  @override
+  String get noParents => 'No parent linked.';
+
+  @override
+  String get linkedParent => 'Linked parent';
+
+  @override
+  String get parentWantsLink => 'Wants to link as your parent';
+
+  @override
+  String get unlink => 'Unlink';
+
+  @override
+  String get waitingForChild => 'Waiting for your child to approve.';
+
+  @override
+  String childSummary(int lessons, int quizzes, String average, int mistakes) {
+    return '$lessons lessons · $quizzes quizzes · average $average · $mistakes to review';
+  }
+
+  @override
+  String get allowChat => 'Allow private chat';
+
+  @override
+  String get allowChatHint => 'Forum and groups stay available.';
+
+  @override
+  String get teacherStudio => 'Teacher studio';
+
+  @override
+  String get studioHint =>
+      'Write courses and send them for review. Approved courses appear for every learner.';
+
+  @override
+  String get newCourse => 'New course';
+
+  @override
+  String get noCourses => 'No courses yet.';
+
+  @override
+  String get untitled => 'Untitled';
+
+  @override
+  String questionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statusDraft => 'Draft';
+
+  @override
+  String get statusPending => 'Waiting for review';
+
+  @override
+  String get statusPublished => 'Published';
+
+  @override
+  String get statusRejected => 'Needs changes';
+
+  @override
+  String get reviewerNote => 'Reviewer note';
+
+  @override
+  String get pendingLocked =>
+      'This course is waiting for review and cannot be edited.';
+
+  @override
+  String get publishedLocked =>
+      'This course is published. Ask an administrator to take it down before editing.';
+
+  @override
+  String get courseTitle => 'Course title';
+
+  @override
+  String get courseSummary => 'Summary';
+
+  @override
+  String get minutesShort => 'Min.';
+
+  @override
+  String get addLesson => 'Add lesson';
+
+  @override
+  String get editLesson => 'Edit lesson';
+
+  @override
+  String get lessonTitle => 'Lesson title';
+
+  @override
+  String get lessonBody => 'Lesson text';
+
+  @override
+  String get lessonBodyHint =>
+      'Separate paragraphs with a blank line. Start a line with \"## \" for a heading.';
+
+  @override
+  String get noLessonsYet => 'No lessons yet.';
+
+  @override
+  String get addQuestion => 'Add question';
+
+  @override
+  String get noQuestionsYet => 'No questions yet.';
+
+  @override
+  String get typeSingle => 'Multiple choice';
+
+  @override
+  String get typeFill => 'Fill in';
+
+  @override
+  String get questionPrompt => 'Question';
+
+  @override
+  String optionN(int n) {
+    return 'Option $n';
+  }
+
+  @override
+  String get markCorrectHint => 'Select the circle next to the correct option.';
+
+  @override
+  String get acceptedAnswers => 'Accepted answers';
+
+  @override
+  String get acceptedAnswersHint =>
+      'Separate several accepted answers with commas.';
+
+  @override
+  String get explanationOptional => 'Explanation (optional)';
+
+  @override
+  String get questionIncomplete =>
+      'Please fill in the question and its answer.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saved => 'Saved.';
+
+  @override
+  String get saveDraft => 'Save draft';
+
+  @override
+  String get submitForReview => 'Submit for review';
+
+  @override
+  String get submittedForReview => 'Sent for review.';
+
+  @override
+  String get cannotSubmit => 'Not ready yet';
+
+  @override
+  String get problemNoTitle => 'Add a course title.';
+
+  @override
+  String get problemNoSummary => 'Add a summary.';
+
+  @override
+  String get problemNoLessons => 'Add at least one lesson.';
+
+  @override
+  String get problemNoQuiz => 'Add at least one question.';
+
+  @override
+  String get problemContent =>
+      'Some text contains links, contact details or inappropriate words.';
+
+  @override
+  String get reviewPolicy =>
+      'A person reviews every course before it is published, including AI-assisted material.';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get adminConsole => 'Admin console';
+
+  @override
+  String get overview => 'Overview';
+
+  @override
+  String get reports => 'Reports';
+
+  @override
+  String get courseReview => 'Course review';
+
+  @override
+  String get members => 'Members';
+
+  @override
+  String get forumPosts => 'Posts';
+
+  @override
+  String get openReports => 'Open reports';
+
+  @override
+  String get pendingCourses => 'Courses to review';
+
+  @override
+  String get teacherCourses => 'Teacher courses';
+
+  @override
+  String get noReports => 'No open reports.';
+
+  @override
+  String reportedBy(String reporter, String author) {
+    return '$reporter reported $author';
+  }
+
+  @override
+  String get dismissReport => 'Keep';
+
+  @override
+  String get removeContent => 'Remove';
+
+  @override
+  String get suspendAuthor => 'Suspend author';
+
+  @override
+  String get reviewChecklist =>
+      'Check accuracy, age fit, sources and safety before approving.';
+
+  @override
+  String get noPendingCourses => 'No courses waiting for review.';
+
+  @override
+  String get approveCourse => 'Approve';
+
+  @override
+  String get rejectCourse => 'Send back';
+
+  @override
+  String get rejectReason => 'What should the teacher change?';
+
+  @override
+  String get rejectReasonRequired => 'Please give a reason.';
+
+  @override
+  String get suspended => 'Suspended';
+
+  @override
+  String get roleLearner => 'Learner';
+
+  @override
+  String get roleParent => 'Parent';
+
+  @override
+  String get roleTeacher => 'Teacher';
+
+  @override
+  String get roleAdmin => 'Administrator';
+
+  @override
+  String get devRole => 'Account type (testing)';
+
+  @override
+  String get devRoleHint =>
+      'Only in the development build. Real roles are set by administrators.';
 }

@@ -187,7 +187,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String lessonCount(int count) {
-    return '$count개 단원';
+    return '단원 $count개';
   }
 
   @override
@@ -664,4 +664,534 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voiceComingSoon => '음성 대화는 곧 제공됩니다';
+
+  @override
+  String get community => '학습 커뮤니티';
+
+  @override
+  String get communityEntryDesc => '질문하고, 노트를 나누고, 친구와 함께 공부해요';
+
+  @override
+  String get communityRules =>
+      '친절하게 말해요. 전화번호, 주소, 학교, 비밀번호는 공개하지 마세요. 불편한 내용은 신고해 주세요.';
+
+  @override
+  String get forum => '토론 게시판';
+
+  @override
+  String get friends => '친구';
+
+  @override
+  String get groups => '스터디 그룹';
+
+  @override
+  String get all => '전체';
+
+  @override
+  String get friendsFeed => '친구 소식';
+
+  @override
+  String get newPost => '글쓰기';
+
+  @override
+  String get noPosts => '아직 글이 없어요. 첫 글을 남겨 보세요!';
+
+  @override
+  String get kindDiscussion => '질문·토론';
+
+  @override
+  String get kindNote => '노트 공유';
+
+  @override
+  String get subject => '과목';
+
+  @override
+  String get noSubject => '분류 없음';
+
+  @override
+  String get postTitle => '제목';
+
+  @override
+  String get postBody => '내용';
+
+  @override
+  String get safetyReminder => '전화번호, 이메일, 링크, 부적절한 표현이 있으면 자동으로 차단돼요.';
+
+  @override
+  String get publish => '게시';
+
+  @override
+  String get postUnavailable => '이 글은 더 이상 볼 수 없어요.';
+
+  @override
+  String get report => '신고';
+
+  @override
+  String blockMember(String name) {
+    return '$name 차단';
+  }
+
+  @override
+  String get blockedNotice => '차단했어요. 이제 이 사람의 글과 메시지가 보이지 않아요.';
+
+  @override
+  String get delete => '삭제';
+
+  @override
+  String repliesCount(int count) {
+    return '댓글 $count개';
+  }
+
+  @override
+  String get writeReply => '댓글 쓰기…';
+
+  @override
+  String get reportTitle => '신고 사유';
+
+  @override
+  String get reportHint => '관리자가 확인해요. 누가 신고했는지 상대방은 알 수 없어요.';
+
+  @override
+  String get reasonSpam => '스팸·광고';
+
+  @override
+  String get reasonBullying => '괴롭힘·희롱';
+
+  @override
+  String get reasonInappropriate => '부적절한 내용';
+
+  @override
+  String get reasonPersonalInfo => '개인정보 노출';
+
+  @override
+  String get reasonOther => '기타';
+
+  @override
+  String get reportThanks => '신고해 주셔서 감사해요. 확인할게요.';
+
+  @override
+  String get refuseEmpty => '먼저 내용을 입력해 주세요.';
+
+  @override
+  String get refuseTooLong => '너무 길어요. 조금 줄여 주세요.';
+
+  @override
+  String get refusePersonalInfo => '안전을 위해 전화번호, 이메일, 주소, 메신저 ID는 공유할 수 없어요.';
+
+  @override
+  String get refuseLink => '링크는 올릴 수 없어요.';
+
+  @override
+  String get refuseInappropriate => '친절한 말을 사용해 주세요.';
+
+  @override
+  String get refuseSuspended => '관리자가 커뮤니티 이용을 일시 정지했어요.';
+
+  @override
+  String get refuseNotFound => '해당 코드를 찾을 수 없어요.';
+
+  @override
+  String get refuseSelf => '내 코드예요.';
+
+  @override
+  String get refuseAlready => '이미 처리됐어요.';
+
+  @override
+  String get refuseNotFriends => '친구와만 채팅할 수 있어요.';
+
+  @override
+  String get refuseChatOff => '보호자가 개인 채팅을 꺼 두었어요.';
+
+  @override
+  String get refuseBlocked => '차단 설정 때문에 할 수 없어요.';
+
+  @override
+  String get refuseNotAllowed => '권한이 없어요.';
+
+  @override
+  String get myMemberCode => '내 회원 코드';
+
+  @override
+  String get memberCodeHint => '실제로 아는 사람에게만 알려 주세요.';
+
+  @override
+  String get memberCodeLabel => '코드';
+
+  @override
+  String get confirm => '확인';
+
+  @override
+  String get addFriend => '친구 추가';
+
+  @override
+  String get friendRequestSent => '친구 요청을 보냈어요.';
+
+  @override
+  String get friendRequests => '친구 요청';
+
+  @override
+  String get accept => '수락';
+
+  @override
+  String get decline => '거절';
+
+  @override
+  String get noFriends => '아직 친구가 없어요. 회원 코드로 추가해 보세요.';
+
+  @override
+  String get requestPending => '응답 대기 중';
+
+  @override
+  String get blockedMembers => '차단 목록';
+
+  @override
+  String get unblock => '차단 해제';
+
+  @override
+  String get removeFriend => '친구 삭제';
+
+  @override
+  String get chatSafety =>
+      '비밀번호를 알려 주거나 모르는 사람을 만나지 마세요. 메시지를 길게 누르면 신고할 수 있어요.';
+
+  @override
+  String get typeMessage => '메시지 입력';
+
+  @override
+  String get createGroup => '그룹 만들기';
+
+  @override
+  String get joinGroup => '코드로 참여';
+
+  @override
+  String get joinedGroup => '그룹에 참여했어요.';
+
+  @override
+  String get groupName => '그룹 이름';
+
+  @override
+  String get groupsHint => '함께 공부해요: 그룹에서 질문과 노트를 나눠요.';
+
+  @override
+  String get groupsTeacherHint => '반을 만들고 코드를 학생과 공유한 뒤 강좌를 과제로 내 주세요.';
+
+  @override
+  String get noGroups => '아직 참여한 그룹이 없어요.';
+
+  @override
+  String memberCount(int count) {
+    return '멤버 $count명';
+  }
+
+  @override
+  String homeworkCount(int count) {
+    return '과제 $count개';
+  }
+
+  @override
+  String get groupCode => '그룹 코드';
+
+  @override
+  String get groupCodeHint => '멤버는 이 코드로 참여해요.';
+
+  @override
+  String get homework => '과제';
+
+  @override
+  String get assignHomework => '과제 내기';
+
+  @override
+  String get noHomework => '과제가 없어요.';
+
+  @override
+  String get done => '완료';
+
+  @override
+  String get groupDiscussion => '그룹 토론';
+
+  @override
+  String get leaveGroup => '그룹 나가기';
+
+  @override
+  String get deleteGroup => '그룹 삭제';
+
+  @override
+  String get tapForProgress => '눌러서 학생별 진도 보기';
+
+  @override
+  String get noStudentsYet => '아직 참여한 학생이 없어요.';
+
+  @override
+  String classCompletion(int done, int total) {
+    return '$total명 중 $done명 완료';
+  }
+
+  @override
+  String get family => '가족';
+
+  @override
+  String get familyParentHint => '자녀에게 회원 코드(프로필 › 가족)를 받아 주세요. 자녀가 승인하면 연결돼요.';
+
+  @override
+  String get familyChildHint => '이 코드를 보호자에게 알려 주면 학습 상황을 볼 수 있어요.';
+
+  @override
+  String get linkChild => '자녀 연결';
+
+  @override
+  String get linkRequested => '요청을 보냈어요. 자녀의 승인을 기다려요.';
+
+  @override
+  String get noChildren => '연결된 자녀가 없어요.';
+
+  @override
+  String get noParents => '연결된 보호자가 없어요.';
+
+  @override
+  String get linkedParent => '연결된 보호자';
+
+  @override
+  String get parentWantsLink => '보호자로 연결을 요청했어요';
+
+  @override
+  String get unlink => '연결 해제';
+
+  @override
+  String get waitingForChild => '자녀의 승인을 기다리는 중이에요.';
+
+  @override
+  String childSummary(int lessons, int quizzes, String average, int mistakes) {
+    return '단원 $lessons개 · 퀴즈 $quizzes회 · 평균 $average · 복습 $mistakes문제';
+  }
+
+  @override
+  String get allowChat => '개인 채팅 허용';
+
+  @override
+  String get allowChatHint => '게시판과 그룹은 계속 이용할 수 있어요.';
+
+  @override
+  String get teacherStudio => '교사 스튜디오';
+
+  @override
+  String get studioHint => '강좌를 만들어 심사를 요청하세요. 승인되면 모든 학습자에게 공개돼요.';
+
+  @override
+  String get newCourse => '새 강좌';
+
+  @override
+  String get noCourses => '아직 강좌가 없어요.';
+
+  @override
+  String get untitled => '제목 없음';
+
+  @override
+  String questionCount(int count) {
+    return '$count문제';
+  }
+
+  @override
+  String get statusDraft => '초안';
+
+  @override
+  String get statusPending => '심사 중';
+
+  @override
+  String get statusPublished => '공개됨';
+
+  @override
+  String get statusRejected => '수정 필요';
+
+  @override
+  String get reviewerNote => '심사 의견';
+
+  @override
+  String get pendingLocked => '심사 중이라 수정할 수 없어요.';
+
+  @override
+  String get publishedLocked => '공개된 강좌예요. 수정하려면 관리자에게 비공개를 요청하세요.';
+
+  @override
+  String get courseTitle => '강좌 이름';
+
+  @override
+  String get courseSummary => '소개';
+
+  @override
+  String get minutesShort => '분';
+
+  @override
+  String get addLesson => '단원 추가';
+
+  @override
+  String get editLesson => '단원 수정';
+
+  @override
+  String get lessonTitle => '단원 이름';
+
+  @override
+  String get lessonBody => '교재 내용';
+
+  @override
+  String get lessonBodyHint => '문단 사이는 한 줄 띄워요. \"## \"로 시작하면 소제목이 돼요.';
+
+  @override
+  String get noLessonsYet => '단원이 없어요.';
+
+  @override
+  String get addQuestion => '문제 추가';
+
+  @override
+  String get noQuestionsYet => '문제가 없어요.';
+
+  @override
+  String get typeSingle => '객관식';
+
+  @override
+  String get typeFill => '빈칸 채우기';
+
+  @override
+  String get questionPrompt => '문제';
+
+  @override
+  String optionN(int n) {
+    return '보기 $n';
+  }
+
+  @override
+  String get markCorrectHint => '정답 보기 앞의 동그라미를 선택하세요.';
+
+  @override
+  String get acceptedAnswers => '정답';
+
+  @override
+  String get acceptedAnswersHint => '여러 정답은 쉼표로 구분해요.';
+
+  @override
+  String get explanationOptional => '해설 (선택)';
+
+  @override
+  String get questionIncomplete => '문제와 정답을 입력해 주세요.';
+
+  @override
+  String get save => '저장';
+
+  @override
+  String get saved => '저장했어요.';
+
+  @override
+  String get saveDraft => '초안 저장';
+
+  @override
+  String get submitForReview => '심사 요청';
+
+  @override
+  String get submittedForReview => '심사를 요청했어요.';
+
+  @override
+  String get cannotSubmit => '아직 제출할 수 없어요';
+
+  @override
+  String get problemNoTitle => '강좌 이름을 입력하세요.';
+
+  @override
+  String get problemNoSummary => '소개를 입력하세요.';
+
+  @override
+  String get problemNoLessons => '단원을 하나 이상 추가하세요.';
+
+  @override
+  String get problemNoQuiz => '문제를 하나 이상 추가하세요.';
+
+  @override
+  String get problemContent => '링크, 연락처 또는 부적절한 표현이 포함돼 있어요.';
+
+  @override
+  String get reviewPolicy => 'AI로 만든 자료를 포함해 모든 강좌는 사람이 심사한 뒤 공개돼요.';
+
+  @override
+  String get preview => '미리보기';
+
+  @override
+  String get adminConsole => '관리자 콘솔';
+
+  @override
+  String get overview => '개요';
+
+  @override
+  String get reports => '신고';
+
+  @override
+  String get courseReview => '강좌 심사';
+
+  @override
+  String get members => '회원';
+
+  @override
+  String get forumPosts => '게시글';
+
+  @override
+  String get openReports => '처리 대기 신고';
+
+  @override
+  String get pendingCourses => '심사 대기 강좌';
+
+  @override
+  String get teacherCourses => '교사 강좌';
+
+  @override
+  String get noReports => '처리할 신고가 없어요.';
+
+  @override
+  String reportedBy(String reporter, String author) {
+    return '$reporter 님이 $author 님을 신고';
+  }
+
+  @override
+  String get dismissReport => '유지';
+
+  @override
+  String get removeContent => '삭제';
+
+  @override
+  String get suspendAuthor => '작성자 정지';
+
+  @override
+  String get reviewChecklist => '승인 전에 정확성, 연령 적합성, 출처, 안전성을 확인하세요.';
+
+  @override
+  String get noPendingCourses => '심사 대기 강좌가 없어요.';
+
+  @override
+  String get approveCourse => '승인';
+
+  @override
+  String get rejectCourse => '반려';
+
+  @override
+  String get rejectReason => '수정할 부분을 알려 주세요';
+
+  @override
+  String get rejectReasonRequired => '사유를 입력해 주세요.';
+
+  @override
+  String get suspended => '정지됨';
+
+  @override
+  String get roleLearner => '학습자';
+
+  @override
+  String get roleParent => '보호자';
+
+  @override
+  String get roleTeacher => '교사';
+
+  @override
+  String get roleAdmin => '관리자';
+
+  @override
+  String get devRole => '계정 유형 (테스트용)';
+
+  @override
+  String get devRoleHint => '개발 버전에서만 보여요. 실제 역할은 관리자가 정해요.';
 }

@@ -6,11 +6,13 @@ import 'app.dart';
 import 'core/settings/settings_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_repository.dart';
+import 'features/community/community_controller.dart';
 import 'features/game/game_controller.dart';
 import 'features/game/game_repository.dart';
 import 'features/learning/course_repository.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/learning_record_repository.dart';
+import 'features/studio/studio_controller.dart';
 import 'features/tutor/tutor_service.dart';
 
 Future<void> main() async {
@@ -20,10 +22,13 @@ Future<void> main() async {
   // Swap the Dev/Local repositories for Firebase-backed ones after
   // `flutterfire configure` (see docs/DEVELOPMENT.md).
   final auth = AuthController(DevAuthRepository(prefs));
-  final learning = LearningController(
-    LocalLearningRecordRepository(prefs),
-    courses,
+  final records = LocalLearningRecordRepository(prefs);
+  final learning = LearningController(records, courses);
+  final community = CommunityController(
+    LocalCommunityStore(prefs),
+    loadRecord: records.load,
   );
+  final studio = StudioController(LocalStudioStore(prefs), courses);
   final game = GameController(LocalGameRepository(prefs));
   // Real AI answers need the deployed Cloud Functions and Firebase sign-in:
   // flutter run --dart-define=TUTOR_ENDPOINT=https://asia-east1-<project>.cloudfunctions.net
@@ -31,7 +36,7 @@ Future<void> main() async {
   final TutorService tutor = endpoint.isEmpty
       ? OfflineTutorService(courses)
       : CloudTutorService(baseUrl: endpoint, idToken: auth.idToken);
-  await bindToAuth(auth, learning, game);
+  await bindToAuth(auth, learning, game, community, studio);
   runApp(
     LearningApp(
       settings: SettingsController(prefs),
@@ -39,6 +44,8 @@ Future<void> main() async {
       learning: learning,
       game: game,
       tutor: tutor,
+      community: community,
+      studio: studio,
     ),
   );
 }
@@ -49,11 +56,15 @@ Future<void> bindToAuth(
   AuthController auth,
   LearningController learning,
   GameController game,
+  CommunityController community,
+  StudioController studio,
 ) async {
   learning.addEventListener(game.handle);
   Future<void> bind() => Future.wait([
     learning.bindUser(auth.user?.uid),
     game.bindUser(auth.user?.uid),
+    community.bindUser(auth.user),
+    studio.bindUser(auth.user),
   ]);
   auth.addListener(bind);
   await bind();

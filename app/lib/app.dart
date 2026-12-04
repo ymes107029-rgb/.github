@@ -5,9 +5,11 @@ import 'core/settings/settings_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
+import 'features/community/community_controller.dart';
 import 'features/game/game_controller.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/shell/home_shell.dart';
+import 'features/studio/studio_controller.dart';
 import 'features/tutor/tutor_service.dart';
 import 'l10n/gen/app_localizations.dart';
 
@@ -19,6 +21,8 @@ class LearningApp extends StatelessWidget {
     required this.learning,
     required this.game,
     required this.tutor,
+    required this.community,
+    required this.studio,
   });
 
   final SettingsController settings;
@@ -26,6 +30,8 @@ class LearningApp extends StatelessWidget {
   final LearningController learning;
   final GameController game;
   final TutorService tutor;
+  final CommunityController community;
+  final StudioController studio;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +41,8 @@ class LearningApp extends StatelessWidget {
       learning: learning,
       game: game,
       tutor: tutor,
+      community: community,
+      studio: studio,
       child: ListenableBuilder(
         listenable: Listenable.merge([settings, auth]),
         builder: (context, _) => MaterialApp(

@@ -187,7 +187,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String lessonCount(int count) {
-    return '$count レッスン';
+    return 'レッスン $count';
   }
 
   @override
@@ -664,4 +664,534 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceComingSoon => '音声会話は近日公開';
+
+  @override
+  String get community => '学習コミュニティ';
+
+  @override
+  String get communityEntryDesc => '質問・ノート共有・友だちと学習';
+
+  @override
+  String get communityRules =>
+      'やさしい言葉で。電話番号・住所・学校名・パスワードは書かないでね。嫌な内容は通報してください。';
+
+  @override
+  String get forum => '掲示板';
+
+  @override
+  String get friends => '友だち';
+
+  @override
+  String get groups => '学習グループ';
+
+  @override
+  String get all => 'すべて';
+
+  @override
+  String get friendsFeed => '友だちの投稿';
+
+  @override
+  String get newPost => '投稿する';
+
+  @override
+  String get noPosts => 'まだ投稿がありません。最初の投稿をしよう！';
+
+  @override
+  String get kindDiscussion => '質問・議論';
+
+  @override
+  String get kindNote => 'ノート共有';
+
+  @override
+  String get subject => '教科';
+
+  @override
+  String get noSubject => '指定なし';
+
+  @override
+  String get postTitle => 'タイトル';
+
+  @override
+  String get postBody => '本文';
+
+  @override
+  String get safetyReminder => '電話番号・メール・リンク・不適切な言葉を含む投稿は自動的にブロックされます。';
+
+  @override
+  String get publish => '投稿';
+
+  @override
+  String get postUnavailable => 'この投稿は表示できません。';
+
+  @override
+  String get report => '通報';
+
+  @override
+  String blockMember(String name) {
+    return '$name をブロック';
+  }
+
+  @override
+  String get blockedNotice => 'ブロックしました。今後この人の投稿やメッセージは表示されません。';
+
+  @override
+  String get delete => '削除';
+
+  @override
+  String repliesCount(int count) {
+    return '返信 $count 件';
+  }
+
+  @override
+  String get writeReply => '返信を書く…';
+
+  @override
+  String get reportTitle => '通報の理由';
+
+  @override
+  String get reportHint => '管理者が確認します。通報者が誰かは相手に伝わりません。';
+
+  @override
+  String get reasonSpam => 'スパム・広告';
+
+  @override
+  String get reasonBullying => 'いじめ・嫌がらせ';
+
+  @override
+  String get reasonInappropriate => '不適切な内容';
+
+  @override
+  String get reasonPersonalInfo => '個人情報の公開';
+
+  @override
+  String get reasonOther => 'その他';
+
+  @override
+  String get reportThanks => '通報ありがとうございます。確認します。';
+
+  @override
+  String get refuseEmpty => '内容を入力してください。';
+
+  @override
+  String get refuseTooLong => '長すぎます。短くしてください。';
+
+  @override
+  String get refusePersonalInfo => '安全のため、電話番号・メール・住所・連絡先IDは共有できません。';
+
+  @override
+  String get refuseLink => 'リンクは投稿できません。';
+
+  @override
+  String get refuseInappropriate => 'やさしい言葉を使ってください。';
+
+  @override
+  String get refuseSuspended => '管理者によりコミュニティ機能が停止されています。';
+
+  @override
+  String get refuseNotFound => 'そのコードは見つかりません。';
+
+  @override
+  String get refuseSelf => 'それはあなた自身のコードです。';
+
+  @override
+  String get refuseAlready => 'すでに完了しています。';
+
+  @override
+  String get refuseNotFriends => '友だちとだけチャットできます。';
+
+  @override
+  String get refuseChatOff => '保護者がチャットをオフにしています。';
+
+  @override
+  String get refuseBlocked => 'ブロック設定のため利用できません。';
+
+  @override
+  String get refuseNotAllowed => 'この操作の権限がありません。';
+
+  @override
+  String get myMemberCode => 'わたしの会員コード';
+
+  @override
+  String get memberCodeHint => '実際に知っている人にだけ教えてね。';
+
+  @override
+  String get memberCodeLabel => 'コード';
+
+  @override
+  String get confirm => 'OK';
+
+  @override
+  String get addFriend => '友だち追加';
+
+  @override
+  String get friendRequestSent => '友だち申請を送りました。';
+
+  @override
+  String get friendRequests => '友だち申請';
+
+  @override
+  String get accept => '承認';
+
+  @override
+  String get decline => '拒否';
+
+  @override
+  String get noFriends => 'まだ友だちがいません。会員コードで追加しよう。';
+
+  @override
+  String get requestPending => '返事待ち';
+
+  @override
+  String get blockedMembers => 'ブロック中';
+
+  @override
+  String get unblock => 'ブロック解除';
+
+  @override
+  String get removeFriend => '友だちから削除';
+
+  @override
+  String get chatSafety => 'パスワードを教えたり、知らない人と会ったりしないで。メッセージを長押しで通報できます。';
+
+  @override
+  String get typeMessage => 'メッセージ';
+
+  @override
+  String get createGroup => 'グループ作成';
+
+  @override
+  String get joinGroup => 'コードで参加';
+
+  @override
+  String get joinedGroup => 'グループに参加しました。';
+
+  @override
+  String get groupName => 'グループ名';
+
+  @override
+  String get groupsHint => '仲間と一緒に学ぼう：グループで質問やノートを共有。';
+
+  @override
+  String get groupsTeacherHint => 'クラスを作り、コードを生徒に共有して、コースを宿題に出しましょう。';
+
+  @override
+  String get noGroups => 'まだグループに参加していません。';
+
+  @override
+  String memberCount(int count) {
+    return 'メンバー $count 人';
+  }
+
+  @override
+  String homeworkCount(int count) {
+    return '宿題 $count 件';
+  }
+
+  @override
+  String get groupCode => 'グループコード';
+
+  @override
+  String get groupCodeHint => 'メンバーはこのコードで参加します。';
+
+  @override
+  String get homework => '宿題';
+
+  @override
+  String get assignHomework => '宿題を出す';
+
+  @override
+  String get noHomework => '宿題はありません。';
+
+  @override
+  String get done => '完了';
+
+  @override
+  String get groupDiscussion => 'グループの話し合い';
+
+  @override
+  String get leaveGroup => 'グループを抜ける';
+
+  @override
+  String get deleteGroup => 'グループを削除';
+
+  @override
+  String get tapForProgress => 'タップで生徒ごとの進み具合';
+
+  @override
+  String get noStudentsYet => 'まだ生徒が参加していません。';
+
+  @override
+  String classCompletion(int done, int total) {
+    return '$total 人中 $done 人が完了';
+  }
+
+  @override
+  String get family => '家族';
+
+  @override
+  String get familyParentHint =>
+      'お子さまに会員コード（プロフィール › 家族）を聞いてください。お子さまの承認で連携されます。';
+
+  @override
+  String get familyChildHint => 'このコードを保護者に伝えると、学習の様子を見てもらえます。';
+
+  @override
+  String get linkChild => '子どもを連携';
+
+  @override
+  String get linkRequested => '送信しました。お子さまの承認を待っています。';
+
+  @override
+  String get noChildren => '連携したお子さまはいません。';
+
+  @override
+  String get noParents => '保護者は連携されていません。';
+
+  @override
+  String get linkedParent => '連携中の保護者';
+
+  @override
+  String get parentWantsLink => '保護者として連携を希望しています';
+
+  @override
+  String get unlink => '連携解除';
+
+  @override
+  String get waitingForChild => 'お子さまの承認待ちです。';
+
+  @override
+  String childSummary(int lessons, int quizzes, String average, int mistakes) {
+    return 'レッスン $lessons · テスト $quizzes 回 · 平均 $average · 復習 $mistakes 問';
+  }
+
+  @override
+  String get allowChat => 'プライベートチャットを許可';
+
+  @override
+  String get allowChatHint => '掲示板とグループは引き続き使えます。';
+
+  @override
+  String get teacherStudio => '先生スタジオ';
+
+  @override
+  String get studioHint => 'コースを作って審査に出しましょう。承認されると全員に公開されます。';
+
+  @override
+  String get newCourse => '新しいコース';
+
+  @override
+  String get noCourses => 'まだコースがありません。';
+
+  @override
+  String get untitled => '無題';
+
+  @override
+  String questionCount(int count) {
+    return '$count 問';
+  }
+
+  @override
+  String get statusDraft => '下書き';
+
+  @override
+  String get statusPending => '審査中';
+
+  @override
+  String get statusPublished => '公開中';
+
+  @override
+  String get statusRejected => '要修正';
+
+  @override
+  String get reviewerNote => '審査コメント';
+
+  @override
+  String get pendingLocked => '審査中のため編集できません。';
+
+  @override
+  String get publishedLocked => '公開中です。編集するには管理者に非公開にしてもらってください。';
+
+  @override
+  String get courseTitle => 'コース名';
+
+  @override
+  String get courseSummary => '概要';
+
+  @override
+  String get minutesShort => '分';
+
+  @override
+  String get addLesson => 'レッスン追加';
+
+  @override
+  String get editLesson => 'レッスン編集';
+
+  @override
+  String get lessonTitle => 'レッスン名';
+
+  @override
+  String get lessonBody => '教材テキスト';
+
+  @override
+  String get lessonBodyHint => '段落の間は1行空けます。「## 」で始まる行は見出しになります。';
+
+  @override
+  String get noLessonsYet => 'レッスンがありません。';
+
+  @override
+  String get addQuestion => '問題追加';
+
+  @override
+  String get noQuestionsYet => '問題がありません。';
+
+  @override
+  String get typeSingle => '選択問題';
+
+  @override
+  String get typeFill => '穴埋め';
+
+  @override
+  String get questionPrompt => '問題文';
+
+  @override
+  String optionN(int n) {
+    return '選択肢 $n';
+  }
+
+  @override
+  String get markCorrectHint => '正解の選択肢の丸を選んでください。';
+
+  @override
+  String get acceptedAnswers => '正解';
+
+  @override
+  String get acceptedAnswersHint => '複数の正解はカンマで区切ります。';
+
+  @override
+  String get explanationOptional => '解説（任意）';
+
+  @override
+  String get questionIncomplete => '問題文と答えを入力してください。';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get saved => '保存しました。';
+
+  @override
+  String get saveDraft => '下書き保存';
+
+  @override
+  String get submitForReview => '審査に出す';
+
+  @override
+  String get submittedForReview => '審査に出しました。';
+
+  @override
+  String get cannotSubmit => 'まだ提出できません';
+
+  @override
+  String get problemNoTitle => 'コース名を入力してください。';
+
+  @override
+  String get problemNoSummary => '概要を入力してください。';
+
+  @override
+  String get problemNoLessons => 'レッスンを1つ以上追加してください。';
+
+  @override
+  String get problemNoQuiz => '問題を1つ以上追加してください。';
+
+  @override
+  String get problemContent => 'リンク・連絡先・不適切な言葉が含まれています。';
+
+  @override
+  String get reviewPolicy => 'AIを使った教材も含め、すべてのコースは人の審査を経て公開されます。';
+
+  @override
+  String get preview => 'プレビュー';
+
+  @override
+  String get adminConsole => '管理コンソール';
+
+  @override
+  String get overview => '概要';
+
+  @override
+  String get reports => '通報';
+
+  @override
+  String get courseReview => 'コース審査';
+
+  @override
+  String get members => 'メンバー';
+
+  @override
+  String get forumPosts => '投稿';
+
+  @override
+  String get openReports => '未対応の通報';
+
+  @override
+  String get pendingCourses => '審査待ちコース';
+
+  @override
+  String get teacherCourses => '先生のコース';
+
+  @override
+  String get noReports => '未対応の通報はありません。';
+
+  @override
+  String reportedBy(String reporter, String author) {
+    return '$reporter が $author を通報';
+  }
+
+  @override
+  String get dismissReport => '問題なし';
+
+  @override
+  String get removeContent => '削除';
+
+  @override
+  String get suspendAuthor => '投稿者を停止';
+
+  @override
+  String get reviewChecklist => '承認前に正確さ・対象年齢・出典・安全性を確認してください。';
+
+  @override
+  String get noPendingCourses => '審査待ちのコースはありません。';
+
+  @override
+  String get approveCourse => '承認';
+
+  @override
+  String get rejectCourse => '差し戻し';
+
+  @override
+  String get rejectReason => '修正してほしい点';
+
+  @override
+  String get rejectReasonRequired => '理由を入力してください。';
+
+  @override
+  String get suspended => '停止中';
+
+  @override
+  String get roleLearner => '学習者';
+
+  @override
+  String get roleParent => '保護者';
+
+  @override
+  String get roleTeacher => '先生';
+
+  @override
+  String get roleAdmin => '管理者';
+
+  @override
+  String get devRole => 'アカウント種別（テスト用）';
+
+  @override
+  String get devRoleHint => '開発版のみ。本番では管理者が設定します。';
 }

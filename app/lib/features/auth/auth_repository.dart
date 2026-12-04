@@ -2,27 +2,39 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// What an account may do (plan section 6). In production the role is
+/// set by an administrator on the server, never by the user.
+enum UserRole { learner, parent, teacher, admin }
+
 class AppUser {
   const AppUser({
     required this.uid,
     required this.email,
     required this.displayName,
+    this.role = UserRole.learner,
   });
 
   final String uid;
   final String email;
   final String displayName;
+  final UserRole role;
+
+  bool get isTeacher => role == UserRole.teacher || role == UserRole.admin;
+  bool get isAdmin => role == UserRole.admin;
+  bool get isParent => role == UserRole.parent;
 
   Map<String, Object?> toJson() => {
     'uid': uid,
     'email': email,
     'displayName': displayName,
+    'role': role.name,
   };
 
   factory AppUser.fromJson(Map<String, Object?> json) => AppUser(
     uid: json['uid']! as String,
     email: json['email']! as String,
     displayName: json['displayName']! as String,
+    role: UserRole.values.asNameMap()[json['role']] ?? UserRole.learner,
   );
 }
 
@@ -46,6 +58,10 @@ abstract interface class AuthRepository {
   });
   Future<void> signOut();
 
+  /// Development only: lets a tester try the parent, teacher and admin
+  /// screens. The Firebase version reads the role from the server.
+  Future<void> devSetRole(UserRole role);
+
   /// Token proving who is signed in, for calling the backend.
   /// Null when there is no real identity provider.
   Future<String?> idToken();
@@ -64,6 +80,7 @@ class DevAuthRepository implements AuthRepository {
   }
 
   static const _key = 'devAuth.user';
+  static const _directoryKey = 'devAuth.directory';
   final SharedPreferences _prefs;
   AppUser? _user;
 
@@ -71,23 +88,62 @@ class DevAuthRepository implements AuthRepository {
   AppUser? get currentUser => _user;
 
   @override
-  Future<AppUser> signIn({required String email, required String password}) =>
-      _save(email, email.split('@').first);
+  Future<AppUser> signIn({
+    required String email,
+    required String password,
+  }) async {
+    final known = _directory[_uidFor(email)];
+    return _save(
+      email,
+      known?['displayName'] as String? ?? email.split('@').first,
+      UserRole.values.asNameMap()[known?['role']] ?? UserRole.learner,
+    );
+  }
 
   @override
   Future<AppUser> register({
     required String email,
     required String password,
     required String displayName,
-  }) => _save(email, displayName);
+  }) => _save(
+    email,
+    displayName,
+    // Re-registering a test account on this device keeps its role.
+    UserRole.values.asNameMap()[_directory[_uidFor(email)]?['role']] ??
+        UserRole.learner,
+  );
 
-  Future<AppUser> _save(String email, String name) async {
+  @override
+  Future<void> devSetRole(UserRole role) async {
+    final u = _user;
+    if (u == null) return;
+    await _save(u.email, u.displayName, role);
+  }
+
+  static String _uidFor(String email) =>
+      'dev-${email.toLowerCase().hashCode.toUnsigned(32)}';
+
+  /// Accounts created on this device, so signing in again keeps the
+  /// name and role. Holds no passwords.
+  Map<String, Map<String, Object?>> get _directory {
+    final raw = _prefs.getString(_directoryKey);
+    if (raw == null) return {};
+    return {
+      for (final e in (jsonDecode(raw) as Map<String, Object?>).entries)
+        e.key: e.value! as Map<String, Object?>,
+    };
+  }
+
+  Future<AppUser> _save(String email, String name, UserRole role) async {
     final user = AppUser(
-      uid: 'dev-${email.toLowerCase().hashCode.toUnsigned(32)}',
+      uid: _uidFor(email),
       email: email,
       displayName: name,
+      role: role,
     );
     _user = user;
+    final dir = _directory..[user.uid] = user.toJson();
+    await _prefs.setString(_directoryKey, jsonEncode(dir));
     await _prefs.setString(_key, jsonEncode(user.toJson()));
     return user;
   }

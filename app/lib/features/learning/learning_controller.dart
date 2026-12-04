@@ -33,7 +33,9 @@ typedef LearningEventListener = Future<void> Function(LearningEvent event);
 
 /// Progress of the signed-in learner: lessons, quiz history, mistake book.
 class LearningController extends ChangeNotifier {
-  LearningController(this._records, this.courses);
+  LearningController(this._records, this.courses) {
+    if (courses case final Listenable l) l.addListener(notifyListeners);
+  }
 
   final LearningRecordRepository _records;
   final CourseRepository courses;

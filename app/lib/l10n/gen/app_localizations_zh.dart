@@ -123,7 +123,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get theme => '主題';
 
   @override
-  String get themeSystem => '跟隨系統';
+  String get themeSystem => '系統';
 
   @override
   String get themeLight => '淺色';
@@ -663,6 +663,534 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceComingSoon => '語音對話即將推出';
+
+  @override
+  String get community => '學習社群';
+
+  @override
+  String get communityEntryDesc => '討論問題、分享筆記、和朋友一起學';
+
+  @override
+  String get communityRules => '請友善發言。不要公開電話、地址、學校或密碼；看到讓你不舒服的內容請檢舉。';
+
+  @override
+  String get forum => '討論區';
+
+  @override
+  String get friends => '好友';
+
+  @override
+  String get groups => '學習小組';
+
+  @override
+  String get all => '全部';
+
+  @override
+  String get friendsFeed => '好友動態';
+
+  @override
+  String get newPost => '發文';
+
+  @override
+  String get noPosts => '還沒有貼文，來發第一篇吧！';
+
+  @override
+  String get kindDiscussion => '問題討論';
+
+  @override
+  String get kindNote => '筆記分享';
+
+  @override
+  String get subject => '科目';
+
+  @override
+  String get noSubject => '不分類';
+
+  @override
+  String get postTitle => '標題';
+
+  @override
+  String get postBody => '內容';
+
+  @override
+  String get safetyReminder => '含電話、Email、連結或不當用語的內容會被自動擋下。';
+
+  @override
+  String get publish => '發布';
+
+  @override
+  String get postUnavailable => '這篇貼文已無法查看。';
+
+  @override
+  String get report => '檢舉';
+
+  @override
+  String blockMember(String name) {
+    return '封鎖 $name';
+  }
+
+  @override
+  String get blockedNotice => '已封鎖，你將不會再看到對方的貼文與訊息。';
+
+  @override
+  String get delete => '刪除';
+
+  @override
+  String repliesCount(int count) {
+    return '$count 則回覆';
+  }
+
+  @override
+  String get writeReply => '寫下回覆…';
+
+  @override
+  String get reportTitle => '檢舉原因';
+
+  @override
+  String get reportHint => '管理員會進行審核，對方不會知道是誰檢舉的。';
+
+  @override
+  String get reasonSpam => '垃圾訊息或廣告';
+
+  @override
+  String get reasonBullying => '霸凌或騷擾';
+
+  @override
+  String get reasonInappropriate => '不當內容';
+
+  @override
+  String get reasonPersonalInfo => '洩漏個人資料';
+
+  @override
+  String get reasonOther => '其他';
+
+  @override
+  String get reportThanks => '感謝檢舉，我們會盡快處理。';
+
+  @override
+  String get refuseEmpty => '請先輸入內容。';
+
+  @override
+  String get refuseTooLong => '內容太長了，請縮短一些。';
+
+  @override
+  String get refusePersonalInfo => '為了你的安全，不能分享電話、Email、地址或通訊軟體帳號。';
+
+  @override
+  String get refuseLink => '不能張貼連結。';
+
+  @override
+  String get refuseInappropriate => '請使用友善的用語。';
+
+  @override
+  String get refuseSuspended => '你的社群功能已被管理員暫停。';
+
+  @override
+  String get refuseNotFound => '找不到這個代碼。';
+
+  @override
+  String get refuseSelf => '這是你自己的代碼。';
+
+  @override
+  String get refuseAlready => '已經完成過了。';
+
+  @override
+  String get refuseNotFriends => '只能和好友聊天。';
+
+  @override
+  String get refuseChatOff => '家長已關閉私人聊天。';
+
+  @override
+  String get refuseBlocked => '因封鎖設定無法進行。';
+
+  @override
+  String get refuseNotAllowed => '你沒有這項權限。';
+
+  @override
+  String get myMemberCode => '我的會員代碼';
+
+  @override
+  String get memberCodeHint => '只分享給現實生活中認識的人。';
+
+  @override
+  String get memberCodeLabel => '代碼';
+
+  @override
+  String get confirm => '確定';
+
+  @override
+  String get addFriend => '加好友';
+
+  @override
+  String get friendRequestSent => '已送出好友邀請。';
+
+  @override
+  String get friendRequests => '好友邀請';
+
+  @override
+  String get accept => '接受';
+
+  @override
+  String get decline => '拒絕';
+
+  @override
+  String get noFriends => '還沒有好友，用會員代碼加好友吧。';
+
+  @override
+  String get requestPending => '等待對方回覆';
+
+  @override
+  String get blockedMembers => '已封鎖';
+
+  @override
+  String get unblock => '解除封鎖';
+
+  @override
+  String get removeFriend => '刪除好友';
+
+  @override
+  String get chatSafety => '不要分享密碼，也不要和網友見面。長按訊息可以檢舉。';
+
+  @override
+  String get typeMessage => '輸入訊息';
+
+  @override
+  String get createGroup => '建立小組';
+
+  @override
+  String get joinGroup => '輸入代碼加入';
+
+  @override
+  String get joinedGroup => '已加入小組。';
+
+  @override
+  String get groupName => '小組名稱';
+
+  @override
+  String get groupsHint => '和同學一起讀書：在小組裡討論問題、分享筆記。';
+
+  @override
+  String get groupsTeacherHint => '建立班級，把代碼給學生加入，再指派課程當作業。';
+
+  @override
+  String get noGroups => '你還沒有加入任何小組。';
+
+  @override
+  String memberCount(int count) {
+    return '$count 位成員';
+  }
+
+  @override
+  String homeworkCount(int count) {
+    return '$count 項作業';
+  }
+
+  @override
+  String get groupCode => '小組代碼';
+
+  @override
+  String get groupCodeHint => '成員輸入這組代碼即可加入。';
+
+  @override
+  String get homework => '作業';
+
+  @override
+  String get assignHomework => '指派作業';
+
+  @override
+  String get noHomework => '目前沒有作業。';
+
+  @override
+  String get done => '完成';
+
+  @override
+  String get groupDiscussion => '小組討論';
+
+  @override
+  String get leaveGroup => '退出小組';
+
+  @override
+  String get deleteGroup => '刪除小組';
+
+  @override
+  String get tapForProgress => '點開查看每位學生進度';
+
+  @override
+  String get noStudentsYet => '還沒有學生加入。';
+
+  @override
+  String classCompletion(int done, int total) {
+    return '$total 位學生中已有 $done 位完成';
+  }
+
+  @override
+  String get family => '家庭';
+
+  @override
+  String get familyParentHint => '請孩子提供會員代碼（個人資料 › 家庭），孩子同意後即可連結。';
+
+  @override
+  String get familyChildHint => '把這組代碼給家長，家長就能關心你的學習。';
+
+  @override
+  String get linkChild => '連結孩子帳號';
+
+  @override
+  String get linkRequested => '已送出，等待孩子同意。';
+
+  @override
+  String get noChildren => '尚未連結任何孩子。';
+
+  @override
+  String get noParents => '尚未連結家長。';
+
+  @override
+  String get linkedParent => '已連結的家長';
+
+  @override
+  String get parentWantsLink => '想要連結為你的家長';
+
+  @override
+  String get unlink => '解除連結';
+
+  @override
+  String get waitingForChild => '等待孩子同意中。';
+
+  @override
+  String childSummary(int lessons, int quizzes, String average, int mistakes) {
+    return '完成 $lessons 單元 · 測驗 $quizzes 次 · 平均 $average · 待複習 $mistakes 題';
+  }
+
+  @override
+  String get allowChat => '允許私人聊天';
+
+  @override
+  String get allowChatHint => '討論區與小組不受影響。';
+
+  @override
+  String get teacherStudio => '教師工作室';
+
+  @override
+  String get studioHint => '製作課程並送審，通過後所有學習者都能看到。';
+
+  @override
+  String get newCourse => '新課程';
+
+  @override
+  String get noCourses => '還沒有課程。';
+
+  @override
+  String get untitled => '未命名';
+
+  @override
+  String questionCount(int count) {
+    return '$count 題';
+  }
+
+  @override
+  String get statusDraft => '草稿';
+
+  @override
+  String get statusPending => '審核中';
+
+  @override
+  String get statusPublished => '已上架';
+
+  @override
+  String get statusRejected => '需修改';
+
+  @override
+  String get reviewerNote => '審核意見';
+
+  @override
+  String get pendingLocked => '課程審核中，暫時無法編輯。';
+
+  @override
+  String get publishedLocked => '課程已上架，如需修改請管理員先下架。';
+
+  @override
+  String get courseTitle => '課程名稱';
+
+  @override
+  String get courseSummary => '課程簡介';
+
+  @override
+  String get minutesShort => '分鐘';
+
+  @override
+  String get addLesson => '新增單元';
+
+  @override
+  String get editLesson => '編輯單元';
+
+  @override
+  String get lessonTitle => '單元名稱';
+
+  @override
+  String get lessonBody => '教材內容';
+
+  @override
+  String get lessonBodyHint => '段落之間空一行；以「## 」開頭的行會成為小標題。';
+
+  @override
+  String get noLessonsYet => '還沒有單元。';
+
+  @override
+  String get addQuestion => '新增題目';
+
+  @override
+  String get noQuestionsYet => '還沒有題目。';
+
+  @override
+  String get typeSingle => '選擇題';
+
+  @override
+  String get typeFill => '填充題';
+
+  @override
+  String get questionPrompt => '題目';
+
+  @override
+  String optionN(int n) {
+    return '選項 $n';
+  }
+
+  @override
+  String get markCorrectHint => '點選正確選項前的圓圈。';
+
+  @override
+  String get acceptedAnswers => '正確答案';
+
+  @override
+  String get acceptedAnswersHint => '多個可接受答案請用逗號分隔。';
+
+  @override
+  String get explanationOptional => '解析（選填）';
+
+  @override
+  String get questionIncomplete => '請填寫題目與答案。';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get saved => '已儲存。';
+
+  @override
+  String get saveDraft => '儲存草稿';
+
+  @override
+  String get submitForReview => '送出審核';
+
+  @override
+  String get submittedForReview => '已送出審核。';
+
+  @override
+  String get cannotSubmit => '還不能送審';
+
+  @override
+  String get problemNoTitle => '請填寫課程名稱。';
+
+  @override
+  String get problemNoSummary => '請填寫課程簡介。';
+
+  @override
+  String get problemNoLessons => '至少要有一個單元。';
+
+  @override
+  String get problemNoQuiz => '至少要有一題測驗。';
+
+  @override
+  String get problemContent => '部分內容含有連結、聯絡資料或不當用語。';
+
+  @override
+  String get reviewPolicy => '所有課程（包含 AI 協助製作的教材）都會經過人工審核才會上架。';
+
+  @override
+  String get preview => '預覽';
+
+  @override
+  String get adminConsole => '管理後台';
+
+  @override
+  String get overview => '總覽';
+
+  @override
+  String get reports => '檢舉';
+
+  @override
+  String get courseReview => '課程審核';
+
+  @override
+  String get members => '會員';
+
+  @override
+  String get forumPosts => '貼文';
+
+  @override
+  String get openReports => '待處理檢舉';
+
+  @override
+  String get pendingCourses => '待審課程';
+
+  @override
+  String get teacherCourses => '教師課程';
+
+  @override
+  String get noReports => '目前沒有待處理的檢舉。';
+
+  @override
+  String reportedBy(String reporter, String author) {
+    return '$reporter 檢舉了 $author';
+  }
+
+  @override
+  String get dismissReport => '保留內容';
+
+  @override
+  String get removeContent => '移除內容';
+
+  @override
+  String get suspendAuthor => '停權作者';
+
+  @override
+  String get reviewChecklist => '核准前請確認正確性、適齡程度、出處與安全性。';
+
+  @override
+  String get noPendingCourses => '沒有待審的課程。';
+
+  @override
+  String get approveCourse => '核准上架';
+
+  @override
+  String get rejectCourse => '退回修改';
+
+  @override
+  String get rejectReason => '請說明需要修改的地方';
+
+  @override
+  String get rejectReasonRequired => '請填寫退回原因。';
+
+  @override
+  String get suspended => '已停權';
+
+  @override
+  String get roleLearner => '學習者';
+
+  @override
+  String get roleParent => '家長';
+
+  @override
+  String get roleTeacher => '教師';
+
+  @override
+  String get roleAdmin => '管理員';
+
+  @override
+  String get devRole => '帳號身分（測試用）';
+
+  @override
+  String get devRoleHint => '僅在開發版提供；正式版由管理員設定身分。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -783,7 +1311,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get theme => '主题';
 
   @override
-  String get themeSystem => '跟随系统';
+  String get themeSystem => '系统';
 
   @override
   String get themeLight => '浅色';
@@ -1323,4 +1851,532 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get voiceComingSoon => '语音对话即将推出';
+
+  @override
+  String get community => '学习社区';
+
+  @override
+  String get communityEntryDesc => '讨论问题、分享笔记、和朋友一起学';
+
+  @override
+  String get communityRules => '请友善发言。不要公开电话、地址、学校或密码；看到让你不舒服的内容请举报。';
+
+  @override
+  String get forum => '讨论区';
+
+  @override
+  String get friends => '好友';
+
+  @override
+  String get groups => '学习小组';
+
+  @override
+  String get all => '全部';
+
+  @override
+  String get friendsFeed => '好友动态';
+
+  @override
+  String get newPost => '发帖';
+
+  @override
+  String get noPosts => '还没有帖子，来发第一篇吧！';
+
+  @override
+  String get kindDiscussion => '问题讨论';
+
+  @override
+  String get kindNote => '笔记分享';
+
+  @override
+  String get subject => '科目';
+
+  @override
+  String get noSubject => '不分类';
+
+  @override
+  String get postTitle => '标题';
+
+  @override
+  String get postBody => '内容';
+
+  @override
+  String get safetyReminder => '含电话、Email、链接或不当用语的内容会被自动拦截。';
+
+  @override
+  String get publish => '发布';
+
+  @override
+  String get postUnavailable => '该帖子已无法查看。';
+
+  @override
+  String get report => '举报';
+
+  @override
+  String blockMember(String name) {
+    return '屏蔽 $name';
+  }
+
+  @override
+  String get blockedNotice => '已屏蔽，你将不会再看到对方的帖子与消息。';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String repliesCount(int count) {
+    return '$count 条回复';
+  }
+
+  @override
+  String get writeReply => '写下回复…';
+
+  @override
+  String get reportTitle => '举报原因';
+
+  @override
+  String get reportHint => '管理员会进行审核，对方不会知道是谁举报的。';
+
+  @override
+  String get reasonSpam => '垃圾信息或广告';
+
+  @override
+  String get reasonBullying => '霸凌或骚扰';
+
+  @override
+  String get reasonInappropriate => '不当内容';
+
+  @override
+  String get reasonPersonalInfo => '泄露个人信息';
+
+  @override
+  String get reasonOther => '其他';
+
+  @override
+  String get reportThanks => '感谢举报，我们会尽快处理。';
+
+  @override
+  String get refuseEmpty => '请先输入内容。';
+
+  @override
+  String get refuseTooLong => '内容太长了，请缩短一些。';
+
+  @override
+  String get refusePersonalInfo => '为了你的安全，不能分享电话、Email、地址或社交账号。';
+
+  @override
+  String get refuseLink => '不能发布链接。';
+
+  @override
+  String get refuseInappropriate => '请使用友善的用语。';
+
+  @override
+  String get refuseSuspended => '你的社区功能已被管理员暂停。';
+
+  @override
+  String get refuseNotFound => '找不到这个代码。';
+
+  @override
+  String get refuseSelf => '这是你自己的代码。';
+
+  @override
+  String get refuseAlready => '已经完成过了。';
+
+  @override
+  String get refuseNotFriends => '只能和好友聊天。';
+
+  @override
+  String get refuseChatOff => '家长已关闭私聊。';
+
+  @override
+  String get refuseBlocked => '因屏蔽设置无法进行。';
+
+  @override
+  String get refuseNotAllowed => '你没有这项权限。';
+
+  @override
+  String get myMemberCode => '我的会员代码';
+
+  @override
+  String get memberCodeHint => '只分享给现实生活中认识的人。';
+
+  @override
+  String get memberCodeLabel => '代码';
+
+  @override
+  String get confirm => '确定';
+
+  @override
+  String get addFriend => '加好友';
+
+  @override
+  String get friendRequestSent => '已发送好友邀请。';
+
+  @override
+  String get friendRequests => '好友邀请';
+
+  @override
+  String get accept => '接受';
+
+  @override
+  String get decline => '拒绝';
+
+  @override
+  String get noFriends => '还没有好友，用会员代码加好友吧。';
+
+  @override
+  String get requestPending => '等待对方回复';
+
+  @override
+  String get blockedMembers => '已屏蔽';
+
+  @override
+  String get unblock => '解除屏蔽';
+
+  @override
+  String get removeFriend => '删除好友';
+
+  @override
+  String get chatSafety => '不要分享密码，也不要和网友见面。长按消息可以举报。';
+
+  @override
+  String get typeMessage => '输入消息';
+
+  @override
+  String get createGroup => '创建小组';
+
+  @override
+  String get joinGroup => '输入代码加入';
+
+  @override
+  String get joinedGroup => '已加入小组。';
+
+  @override
+  String get groupName => '小组名称';
+
+  @override
+  String get groupsHint => '和同学一起学习：在小组里讨论问题、分享笔记。';
+
+  @override
+  String get groupsTeacherHint => '创建班级，把代码给学生加入，再布置课程作业。';
+
+  @override
+  String get noGroups => '你还没有加入任何小组。';
+
+  @override
+  String memberCount(int count) {
+    return '$count 位成员';
+  }
+
+  @override
+  String homeworkCount(int count) {
+    return '$count 项作业';
+  }
+
+  @override
+  String get groupCode => '小组代码';
+
+  @override
+  String get groupCodeHint => '成员输入这组代码即可加入。';
+
+  @override
+  String get homework => '作业';
+
+  @override
+  String get assignHomework => '布置作业';
+
+  @override
+  String get noHomework => '目前没有作业。';
+
+  @override
+  String get done => '完成';
+
+  @override
+  String get groupDiscussion => '小组讨论';
+
+  @override
+  String get leaveGroup => '退出小组';
+
+  @override
+  String get deleteGroup => '删除小组';
+
+  @override
+  String get tapForProgress => '点开查看每位学生进度';
+
+  @override
+  String get noStudentsYet => '还没有学生加入。';
+
+  @override
+  String classCompletion(int done, int total) {
+    return '$total 位学生中已有 $done 位完成';
+  }
+
+  @override
+  String get family => '家庭';
+
+  @override
+  String get familyParentHint => '请孩子提供会员代码（个人资料 › 家庭），孩子同意后即可关联。';
+
+  @override
+  String get familyChildHint => '把这组代码给家长，家长就能关心你的学习。';
+
+  @override
+  String get linkChild => '关联孩子账号';
+
+  @override
+  String get linkRequested => '已发送，等待孩子同意。';
+
+  @override
+  String get noChildren => '尚未关联任何孩子。';
+
+  @override
+  String get noParents => '尚未关联家长。';
+
+  @override
+  String get linkedParent => '已关联的家长';
+
+  @override
+  String get parentWantsLink => '想要关联为你的家长';
+
+  @override
+  String get unlink => '解除关联';
+
+  @override
+  String get waitingForChild => '等待孩子同意中。';
+
+  @override
+  String childSummary(int lessons, int quizzes, String average, int mistakes) {
+    return '完成 $lessons 单元 · 测验 $quizzes 次 · 平均 $average · 待复习 $mistakes 题';
+  }
+
+  @override
+  String get allowChat => '允许私聊';
+
+  @override
+  String get allowChatHint => '讨论区与小组不受影响。';
+
+  @override
+  String get teacherStudio => '教师工作室';
+
+  @override
+  String get studioHint => '制作课程并送审，通过后所有学习者都能看到。';
+
+  @override
+  String get newCourse => '新课程';
+
+  @override
+  String get noCourses => '还没有课程。';
+
+  @override
+  String get untitled => '未命名';
+
+  @override
+  String questionCount(int count) {
+    return '$count 题';
+  }
+
+  @override
+  String get statusDraft => '草稿';
+
+  @override
+  String get statusPending => '审核中';
+
+  @override
+  String get statusPublished => '已上架';
+
+  @override
+  String get statusRejected => '需修改';
+
+  @override
+  String get reviewerNote => '审核意见';
+
+  @override
+  String get pendingLocked => '课程审核中，暂时无法编辑。';
+
+  @override
+  String get publishedLocked => '课程已上架，如需修改请管理员先下架。';
+
+  @override
+  String get courseTitle => '课程名称';
+
+  @override
+  String get courseSummary => '课程简介';
+
+  @override
+  String get minutesShort => '分钟';
+
+  @override
+  String get addLesson => '新增单元';
+
+  @override
+  String get editLesson => '编辑单元';
+
+  @override
+  String get lessonTitle => '单元名称';
+
+  @override
+  String get lessonBody => '教材内容';
+
+  @override
+  String get lessonBodyHint => '段落之间空一行；以“## ”开头的行会成为小标题。';
+
+  @override
+  String get noLessonsYet => '还没有单元。';
+
+  @override
+  String get addQuestion => '新增题目';
+
+  @override
+  String get noQuestionsYet => '还没有题目。';
+
+  @override
+  String get typeSingle => '选择题';
+
+  @override
+  String get typeFill => '填空题';
+
+  @override
+  String get questionPrompt => '题目';
+
+  @override
+  String optionN(int n) {
+    return '选项 $n';
+  }
+
+  @override
+  String get markCorrectHint => '点选正确选项前的圆圈。';
+
+  @override
+  String get acceptedAnswers => '正确答案';
+
+  @override
+  String get acceptedAnswersHint => '多个可接受答案请用逗号分隔。';
+
+  @override
+  String get explanationOptional => '解析（选填）';
+
+  @override
+  String get questionIncomplete => '请填写题目与答案。';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get saved => '已保存。';
+
+  @override
+  String get saveDraft => '保存草稿';
+
+  @override
+  String get submitForReview => '提交审核';
+
+  @override
+  String get submittedForReview => '已提交审核。';
+
+  @override
+  String get cannotSubmit => '还不能提交';
+
+  @override
+  String get problemNoTitle => '请填写课程名称。';
+
+  @override
+  String get problemNoSummary => '请填写课程简介。';
+
+  @override
+  String get problemNoLessons => '至少要有一个单元。';
+
+  @override
+  String get problemNoQuiz => '至少要有一道测验题。';
+
+  @override
+  String get problemContent => '部分内容含有链接、联系方式或不当用语。';
+
+  @override
+  String get reviewPolicy => '所有课程（包含 AI 协助制作的教材）都会经过人工审核才会上架。';
+
+  @override
+  String get preview => '预览';
+
+  @override
+  String get adminConsole => '管理后台';
+
+  @override
+  String get overview => '总览';
+
+  @override
+  String get reports => '举报';
+
+  @override
+  String get courseReview => '课程审核';
+
+  @override
+  String get members => '会员';
+
+  @override
+  String get forumPosts => '帖子';
+
+  @override
+  String get openReports => '待处理举报';
+
+  @override
+  String get pendingCourses => '待审课程';
+
+  @override
+  String get teacherCourses => '教师课程';
+
+  @override
+  String get noReports => '目前没有待处理的举报。';
+
+  @override
+  String reportedBy(String reporter, String author) {
+    return '$reporter 举报了 $author';
+  }
+
+  @override
+  String get dismissReport => '保留内容';
+
+  @override
+  String get removeContent => '移除内容';
+
+  @override
+  String get suspendAuthor => '封禁作者';
+
+  @override
+  String get reviewChecklist => '批准前请确认正确性、适龄程度、出处与安全性。';
+
+  @override
+  String get noPendingCourses => '没有待审的课程。';
+
+  @override
+  String get approveCourse => '批准上架';
+
+  @override
+  String get rejectCourse => '退回修改';
+
+  @override
+  String get rejectReason => '请说明需要修改的地方';
+
+  @override
+  String get rejectReasonRequired => '请填写退回原因。';
+
+  @override
+  String get suspended => '已封禁';
+
+  @override
+  String get roleLearner => '学习者';
+
+  @override
+  String get roleParent => '家长';
+
+  @override
+  String get roleTeacher => '教师';
+
+  @override
+  String get roleAdmin => '管理员';
+
+  @override
+  String get devRole => '账号身份（测试用）';
+
+  @override
+  String get devRoleHint => '仅在开发版提供；正式版由管理员设置身份。';
 }

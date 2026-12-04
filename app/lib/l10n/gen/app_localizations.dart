@@ -1308,6 +1308,1026 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice chat is coming soon'**
   String get voiceComingSoon;
+
+  /// No description provided for @community.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get community;
+
+  /// No description provided for @communityEntryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Discuss, share notes and study with friends'**
+  String get communityEntryDesc;
+
+  /// No description provided for @communityRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Be kind. Never share your phone number, address, school or passwords. Report anything that makes you uncomfortable.'**
+  String get communityRules;
+
+  /// No description provided for @forum.
+  ///
+  /// In en, this message translates to:
+  /// **'Forum'**
+  String get forum;
+
+  /// No description provided for @friends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get friends;
+
+  /// No description provided for @groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get groups;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @friendsFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get friendsFeed;
+
+  /// No description provided for @newPost.
+  ///
+  /// In en, this message translates to:
+  /// **'New post'**
+  String get newPost;
+
+  /// No description provided for @noPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet. Start the conversation!'**
+  String get noPosts;
+
+  /// No description provided for @kindDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get kindDiscussion;
+
+  /// No description provided for @kindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Study note'**
+  String get kindNote;
+
+  /// No description provided for @subject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get subject;
+
+  /// No description provided for @noSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'No subject'**
+  String get noSubject;
+
+  /// No description provided for @postTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get postTitle;
+
+  /// No description provided for @postBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get postBody;
+
+  /// No description provided for @safetyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts with phone numbers, emails, links or rude words are blocked automatically.'**
+  String get safetyReminder;
+
+  /// No description provided for @publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publish;
+
+  /// No description provided for @postUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This post is no longer available.'**
+  String get postUnavailable;
+
+  /// No description provided for @report.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get report;
+
+  /// No description provided for @blockMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String blockMember(String name);
+
+  /// No description provided for @blockedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked. You will no longer see their posts or messages.'**
+  String get blockedNotice;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @repliesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No replies} =1{1 reply} other{{count} replies}}'**
+  String repliesCount(int count);
+
+  /// No description provided for @writeReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply…'**
+  String get writeReply;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you reporting this?'**
+  String get reportTitle;
+
+  /// No description provided for @reportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator will review it. The person will not know who reported.'**
+  String get reportHint;
+
+  /// No description provided for @reasonSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam or advertising'**
+  String get reasonSpam;
+
+  /// No description provided for @reasonBullying.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullying or harassment'**
+  String get reasonBullying;
+
+  /// No description provided for @reasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Inappropriate content'**
+  String get reasonInappropriate;
+
+  /// No description provided for @reasonPersonalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares personal information'**
+  String get reasonPersonalInfo;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reasonOther;
+
+  /// No description provided for @reportThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for reporting. We will take a look.'**
+  String get reportThanks;
+
+  /// No description provided for @refuseEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please write something first.'**
+  String get refuseEmpty;
+
+  /// No description provided for @refuseTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too long. Please shorten it.'**
+  String get refuseTooLong;
+
+  /// No description provided for @refusePersonalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, phone numbers, emails, addresses and contact IDs cannot be shared.'**
+  String get refusePersonalInfo;
+
+  /// No description provided for @refuseLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Links cannot be posted.'**
+  String get refuseLink;
+
+  /// No description provided for @refuseInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'Please use kind words.'**
+  String get refuseInappropriate;
+
+  /// No description provided for @refuseSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Your community access is paused by a moderator.'**
+  String get refuseSuspended;
+
+  /// No description provided for @refuseNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No match for that code.'**
+  String get refuseNotFound;
+
+  /// No description provided for @refuseSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'That is your own code.'**
+  String get refuseSelf;
+
+  /// No description provided for @refuseAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Already done.'**
+  String get refuseAlready;
+
+  /// No description provided for @refuseNotFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'You can chat only with friends.'**
+  String get refuseNotFriends;
+
+  /// No description provided for @refuseChatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Private chat is turned off by a parent.'**
+  String get refuseChatOff;
+
+  /// No description provided for @refuseBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available because of a block.'**
+  String get refuseBlocked;
+
+  /// No description provided for @refuseNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this.'**
+  String get refuseNotAllowed;
+
+  /// No description provided for @myMemberCode.
+  ///
+  /// In en, this message translates to:
+  /// **'My member code'**
+  String get myMemberCode;
+
+  /// No description provided for @memberCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it only with people you know in real life.'**
+  String get memberCodeHint;
+
+  /// No description provided for @memberCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get memberCodeLabel;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get confirm;
+
+  /// No description provided for @addFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friend'**
+  String get addFriend;
+
+  /// No description provided for @friendRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend request sent.'**
+  String get friendRequestSent;
+
+  /// No description provided for @friendRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend requests'**
+  String get friendRequests;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @noFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet. Add one with their member code.'**
+  String get noFriends;
+
+  /// No description provided for @requestPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for reply'**
+  String get requestPending;
+
+  /// No description provided for @blockedMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get blockedMembers;
+
+  /// No description provided for @unblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get unblock;
+
+  /// No description provided for @removeFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove friend'**
+  String get removeFriend;
+
+  /// No description provided for @chatSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share passwords or meet strangers. Long-press a message to report it.'**
+  String get chatSafety;
+
+  /// No description provided for @typeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get typeMessage;
+
+  /// No description provided for @createGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create group'**
+  String get createGroup;
+
+  /// No description provided for @joinGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with code'**
+  String get joinGroup;
+
+  /// No description provided for @joinedGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined the group.'**
+  String get joinedGroup;
+
+  /// No description provided for @groupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get groupName;
+
+  /// No description provided for @groupsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Study together: share questions and notes with your group.'**
+  String get groupsHint;
+
+  /// No description provided for @groupsTeacherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a class, share its code with students, then assign courses as homework.'**
+  String get groupsTeacherHint;
+
+  /// No description provided for @noGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not in any group yet.'**
+  String get noGroups;
+
+  /// No description provided for @memberCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String memberCount(int count);
+
+  /// No description provided for @homeworkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 assignment} other{{count} assignments}}'**
+  String homeworkCount(int count);
+
+  /// No description provided for @groupCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Group code'**
+  String get groupCode;
+
+  /// No description provided for @groupCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Members join with this code.'**
+  String get groupCodeHint;
+
+  /// No description provided for @homework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework'**
+  String get homework;
+
+  /// No description provided for @assignHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign'**
+  String get assignHomework;
+
+  /// No description provided for @noHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'No homework assigned.'**
+  String get noHomework;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @groupDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Group discussion'**
+  String get groupDiscussion;
+
+  /// No description provided for @leaveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get leaveGroup;
+
+  /// No description provided for @deleteGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get deleteGroup;
+
+  /// No description provided for @tapForProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see each student'**
+  String get tapForProgress;
+
+  /// No description provided for @noStudentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No students have joined yet.'**
+  String get noStudentsYet;
+
+  /// No description provided for @classCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} students finished'**
+  String classCompletion(int done, int total);
+
+  /// No description provided for @family.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get family;
+
+  /// No description provided for @familyParentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your child for their member code (Profile › Family). They must approve the link.'**
+  String get familyParentHint;
+
+  /// No description provided for @familyChildHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this code to your parent so they can follow your learning.'**
+  String get familyChildHint;
+
+  /// No description provided for @linkChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a child'**
+  String get linkChild;
+
+  /// No description provided for @linkRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent. Waiting for your child to approve.'**
+  String get linkRequested;
+
+  /// No description provided for @noChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'No linked children yet.'**
+  String get noChildren;
+
+  /// No description provided for @noParents.
+  ///
+  /// In en, this message translates to:
+  /// **'No parent linked.'**
+  String get noParents;
+
+  /// No description provided for @linkedParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked parent'**
+  String get linkedParent;
+
+  /// No description provided for @parentWantsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to link as your parent'**
+  String get parentWantsLink;
+
+  /// No description provided for @unlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get unlink;
+
+  /// No description provided for @waitingForChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your child to approve.'**
+  String get waitingForChild;
+
+  /// No description provided for @childSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{lessons} lessons · {quizzes} quizzes · average {average} · {mistakes} to review'**
+  String childSummary(int lessons, int quizzes, String average, int mistakes);
+
+  /// No description provided for @allowChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow private chat'**
+  String get allowChat;
+
+  /// No description provided for @allowChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forum and groups stay available.'**
+  String get allowChatHint;
+
+  /// No description provided for @teacherStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher studio'**
+  String get teacherStudio;
+
+  /// No description provided for @studioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write courses and send them for review. Approved courses appear for every learner.'**
+  String get studioHint;
+
+  /// No description provided for @newCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'New course'**
+  String get newCourse;
+
+  /// No description provided for @noCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses yet.'**
+  String get noCourses;
+
+  /// No description provided for @untitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get untitled;
+
+  /// No description provided for @questionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}}'**
+  String questionCount(int count);
+
+  /// No description provided for @statusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get statusDraft;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for review'**
+  String get statusPending;
+
+  /// No description provided for @statusPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get statusPublished;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get statusRejected;
+
+  /// No description provided for @reviewerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewer note'**
+  String get reviewerNote;
+
+  /// No description provided for @pendingLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is waiting for review and cannot be edited.'**
+  String get pendingLocked;
+
+  /// No description provided for @publishedLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This course is published. Ask an administrator to take it down before editing.'**
+  String get publishedLocked;
+
+  /// No description provided for @courseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Course title'**
+  String get courseTitle;
+
+  /// No description provided for @courseSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get courseSummary;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Min.'**
+  String get minutesShort;
+
+  /// No description provided for @addLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lesson'**
+  String get addLesson;
+
+  /// No description provided for @editLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lesson'**
+  String get editLesson;
+
+  /// No description provided for @lessonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson title'**
+  String get lessonTitle;
+
+  /// No description provided for @lessonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lesson text'**
+  String get lessonBody;
+
+  /// No description provided for @lessonBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate paragraphs with a blank line. Start a line with \"## \" for a heading.'**
+  String get lessonBodyHint;
+
+  /// No description provided for @noLessonsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons yet.'**
+  String get noLessonsYet;
+
+  /// No description provided for @addQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Add question'**
+  String get addQuestion;
+
+  /// No description provided for @noQuestionsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions yet.'**
+  String get noQuestionsYet;
+
+  /// No description provided for @typeSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiple choice'**
+  String get typeSingle;
+
+  /// No description provided for @typeFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in'**
+  String get typeFill;
+
+  /// No description provided for @questionPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get questionPrompt;
+
+  /// No description provided for @optionN.
+  ///
+  /// In en, this message translates to:
+  /// **'Option {n}'**
+  String optionN(int n);
+
+  /// No description provided for @markCorrectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the circle next to the correct option.'**
+  String get markCorrectHint;
+
+  /// No description provided for @acceptedAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted answers'**
+  String get acceptedAnswers;
+
+  /// No description provided for @acceptedAnswersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate several accepted answers with commas.'**
+  String get acceptedAnswersHint;
+
+  /// No description provided for @explanationOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation (optional)'**
+  String get explanationOptional;
+
+  /// No description provided for @questionIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in the question and its answer.'**
+  String get questionIncomplete;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get saved;
+
+  /// No description provided for @saveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get saveDraft;
+
+  /// No description provided for @submitForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for review'**
+  String get submitForReview;
+
+  /// No description provided for @submittedForReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for review.'**
+  String get submittedForReview;
+
+  /// No description provided for @cannotSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready yet'**
+  String get cannotSubmit;
+
+  /// No description provided for @problemNoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a course title.'**
+  String get problemNoTitle;
+
+  /// No description provided for @problemNoSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a summary.'**
+  String get problemNoSummary;
+
+  /// No description provided for @problemNoLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one lesson.'**
+  String get problemNoLessons;
+
+  /// No description provided for @problemNoQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one question.'**
+  String get problemNoQuiz;
+
+  /// No description provided for @problemContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Some text contains links, contact details or inappropriate words.'**
+  String get problemContent;
+
+  /// No description provided for @reviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'A person reviews every course before it is published, including AI-assisted material.'**
+  String get reviewPolicy;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @adminConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin console'**
+  String get adminConsole;
+
+  /// No description provided for @overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overview;
+
+  /// No description provided for @reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reports;
+
+  /// No description provided for @courseReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Course review'**
+  String get courseReview;
+
+  /// No description provided for @members.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get members;
+
+  /// No description provided for @forumPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get forumPosts;
+
+  /// No description provided for @openReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Open reports'**
+  String get openReports;
+
+  /// No description provided for @pendingCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Courses to review'**
+  String get pendingCourses;
+
+  /// No description provided for @teacherCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher courses'**
+  String get teacherCourses;
+
+  /// No description provided for @noReports.
+  ///
+  /// In en, this message translates to:
+  /// **'No open reports.'**
+  String get noReports;
+
+  /// No description provided for @reportedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{reporter} reported {author}'**
+  String reportedBy(String reporter, String author);
+
+  /// No description provided for @dismissReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get dismissReport;
+
+  /// No description provided for @removeContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeContent;
+
+  /// No description provided for @suspendAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend author'**
+  String get suspendAuthor;
+
+  /// No description provided for @reviewChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Check accuracy, age fit, sources and safety before approving.'**
+  String get reviewChecklist;
+
+  /// No description provided for @noPendingCourses.
+  ///
+  /// In en, this message translates to:
+  /// **'No courses waiting for review.'**
+  String get noPendingCourses;
+
+  /// No description provided for @approveCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approveCourse;
+
+  /// No description provided for @rejectCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Send back'**
+  String get rejectCourse;
+
+  /// No description provided for @rejectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the teacher change?'**
+  String get rejectReason;
+
+  /// No description provided for @rejectReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please give a reason.'**
+  String get rejectReasonRequired;
+
+  /// No description provided for @suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get suspended;
+
+  /// No description provided for @roleLearner.
+  ///
+  /// In en, this message translates to:
+  /// **'Learner'**
+  String get roleLearner;
+
+  /// No description provided for @roleParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent'**
+  String get roleParent;
+
+  /// No description provided for @roleTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get roleTeacher;
+
+  /// No description provided for @roleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator'**
+  String get roleAdmin;
+
+  /// No description provided for @devRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type (testing)'**
+  String get devRole;
+
+  /// No description provided for @devRoleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in the development build. Real roles are set by administrators.'**
+  String get devRoleHint;
 }
 
 class _AppLocalizationsDelegate

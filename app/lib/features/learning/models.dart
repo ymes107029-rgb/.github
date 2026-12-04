@@ -22,6 +22,8 @@ class Lesson {
   /// Paragraphs separated by blank lines; lines starting with "## " are headings.
   final String body;
 
+  Map<String, Object?> toJson() => {'id': id, 'title': title, 'body': body};
+
   factory Lesson.fromJson(Map<String, Object?> j) => Lesson(
     id: j['id']! as String,
     title: j['title']! as String,
@@ -66,6 +68,17 @@ class Question {
     return r.isNotEmpty && answers.any((a) => normalizeAnswer(a) == r);
   }
 
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'type': type.name,
+    'prompt': prompt,
+    if (options.isNotEmpty) 'options': options,
+    'answer': ?answerIndex,
+    if (answers.isNotEmpty) 'answers': answers,
+    'reference': ?reference,
+    'explanation': ?explanation,
+  };
+
   factory Question.fromJson(Map<String, Object?> j) => Question(
     id: j['id']! as String,
     type: QuestionType.values.byName(j['type']! as String),
@@ -105,9 +118,13 @@ class Course {
     required this.minutes,
     required this.lessons,
     required this.quiz,
+    this.authorName,
   });
 
   final String id;
+
+  /// Set for courses written by teachers in the app; null for starter content.
+  final String? authorName;
   final LearningDomain domain;
   final CourseLevel level;
   final String title;
@@ -116,8 +133,21 @@ class Course {
   final List<Lesson> lessons;
   final List<Question> quiz;
 
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'domain': domain.name,
+    'level': level.name,
+    'title': title,
+    'summary': summary,
+    'minutes': minutes,
+    'authorName': ?authorName,
+    'lessons': [for (final l in lessons) l.toJson()],
+    'quiz': [for (final q in quiz) q.toJson()],
+  };
+
   factory Course.fromJson(Map<String, Object?> j) => Course(
     id: j['id']! as String,
+    authorName: j['authorName'] as String?,
     domain: LearningDomain.values.byName(j['domain']! as String),
     level: CourseLevel.values.byName(j['level']! as String),
     title: j['title']! as String,

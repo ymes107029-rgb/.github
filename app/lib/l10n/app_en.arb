@@ -406,5 +406,253 @@
   "aiGrading": "The AI tutor is checking your answer…",
   "aiFeedback": "AI tutor feedback",
   "tutorThinking": "Thinking…",
-  "voiceComingSoon": "Voice chat is coming soon"
+  "voiceComingSoon": "Voice chat is coming soon",
+  "community": "Community",
+  "communityEntryDesc": "Discuss, share notes and study with friends",
+  "communityRules": "Be kind. Never share your phone number, address, school or passwords. Report anything that makes you uncomfortable.",
+  "forum": "Forum",
+  "friends": "Friends",
+  "groups": "Groups",
+  "all": "All",
+  "friendsFeed": "Friends",
+  "newPost": "New post",
+  "noPosts": "No posts yet. Start the conversation!",
+  "kindDiscussion": "Question",
+  "kindNote": "Study note",
+  "subject": "Subject",
+  "noSubject": "No subject",
+  "postTitle": "Title",
+  "postBody": "Content",
+  "safetyReminder": "Posts with phone numbers, emails, links or rude words are blocked automatically.",
+  "publish": "Publish",
+  "postUnavailable": "This post is no longer available.",
+  "report": "Report",
+  "blockMember": "Block {name}",
+  "@blockMember": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedNotice": "Blocked. You will no longer see their posts or messages.",
+  "delete": "Delete",
+  "repliesCount": "{count, plural, =0{No replies} =1{1 reply} other{{count} replies}}",
+  "@repliesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "writeReply": "Write a reply…",
+  "reportTitle": "Why are you reporting this?",
+  "reportHint": "A moderator will review it. The person will not know who reported.",
+  "reasonSpam": "Spam or advertising",
+  "reasonBullying": "Bullying or harassment",
+  "reasonInappropriate": "Inappropriate content",
+  "reasonPersonalInfo": "Shares personal information",
+  "reasonOther": "Something else",
+  "reportThanks": "Thanks for reporting. We will take a look.",
+  "refuseEmpty": "Please write something first.",
+  "refuseTooLong": "That is too long. Please shorten it.",
+  "refusePersonalInfo": "For your safety, phone numbers, emails, addresses and contact IDs cannot be shared.",
+  "refuseLink": "Links cannot be posted.",
+  "refuseInappropriate": "Please use kind words.",
+  "refuseSuspended": "Your community access is paused by a moderator.",
+  "refuseNotFound": "No match for that code.",
+  "refuseSelf": "That is your own code.",
+  "refuseAlready": "Already done.",
+  "refuseNotFriends": "You can chat only with friends.",
+  "refuseChatOff": "Private chat is turned off by a parent.",
+  "refuseBlocked": "Not available because of a block.",
+  "refuseNotAllowed": "You do not have permission for this.",
+  "myMemberCode": "My member code",
+  "memberCodeHint": "Share it only with people you know in real life.",
+  "memberCodeLabel": "Code",
+  "confirm": "OK",
+  "addFriend": "Add friend",
+  "friendRequestSent": "Friend request sent.",
+  "friendRequests": "Friend requests",
+  "accept": "Accept",
+  "decline": "Decline",
+  "noFriends": "No friends yet. Add one with their member code.",
+  "requestPending": "Waiting for reply",
+  "blockedMembers": "Blocked",
+  "unblock": "Unblock",
+  "removeFriend": "Remove friend",
+  "chatSafety": "Never share passwords or meet strangers. Long-press a message to report it.",
+  "typeMessage": "Message",
+  "createGroup": "Create group",
+  "joinGroup": "Join with code",
+  "joinedGroup": "Joined the group.",
+  "groupName": "Group name",
+  "groupsHint": "Study together: share questions and notes with your group.",
+  "groupsTeacherHint": "Create a class, share its code with students, then assign courses as homework.",
+  "noGroups": "You are not in any group yet.",
+  "memberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeworkCount": "{count, plural, =1{1 assignment} other{{count} assignments}}",
+  "@homeworkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupCode": "Group code",
+  "groupCodeHint": "Members join with this code.",
+  "homework": "Homework",
+  "assignHomework": "Assign",
+  "noHomework": "No homework assigned.",
+  "done": "Done",
+  "groupDiscussion": "Group discussion",
+  "leaveGroup": "Leave group",
+  "deleteGroup": "Delete group",
+  "tapForProgress": "Tap to see each student",
+  "noStudentsYet": "No students have joined yet.",
+  "classCompletion": "{done} of {total} students finished",
+  "@classCompletion": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "family": "Family",
+  "familyParentHint": "Ask your child for their member code (Profile › Family). They must approve the link.",
+  "familyChildHint": "Give this code to your parent so they can follow your learning.",
+  "linkChild": "Link a child",
+  "linkRequested": "Request sent. Waiting for your child to approve.",
+  "noChildren": "No linked children yet.",
+  "noParents": "No parent linked.",
+  "linkedParent": "Linked parent",
+  "parentWantsLink": "Wants to link as your parent",
+  "unlink": "Unlink",
+  "waitingForChild": "Waiting for your child to approve.",
+  "childSummary": "{lessons} lessons · {quizzes} quizzes · average {average} · {mistakes} to review",
+  "@childSummary": {
+    "placeholders": {
+      "lessons": {
+        "type": "int"
+      },
+      "quizzes": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      },
+      "mistakes": {
+        "type": "int"
+      }
+    }
+  },
+  "allowChat": "Allow private chat",
+  "allowChatHint": "Forum and groups stay available.",
+  "teacherStudio": "Teacher studio",
+  "studioHint": "Write courses and send them for review. Approved courses appear for every learner.",
+  "newCourse": "New course",
+  "noCourses": "No courses yet.",
+  "untitled": "Untitled",
+  "questionCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@questionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusDraft": "Draft",
+  "statusPending": "Waiting for review",
+  "statusPublished": "Published",
+  "statusRejected": "Needs changes",
+  "reviewerNote": "Reviewer note",
+  "pendingLocked": "This course is waiting for review and cannot be edited.",
+  "publishedLocked": "This course is published. Ask an administrator to take it down before editing.",
+  "courseTitle": "Course title",
+  "courseSummary": "Summary",
+  "minutesShort": "Min.",
+  "addLesson": "Add lesson",
+  "editLesson": "Edit lesson",
+  "lessonTitle": "Lesson title",
+  "lessonBody": "Lesson text",
+  "lessonBodyHint": "Separate paragraphs with a blank line. Start a line with \"## \" for a heading.",
+  "noLessonsYet": "No lessons yet.",
+  "addQuestion": "Add question",
+  "noQuestionsYet": "No questions yet.",
+  "typeSingle": "Multiple choice",
+  "typeFill": "Fill in",
+  "questionPrompt": "Question",
+  "optionN": "Option {n}",
+  "@optionN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "markCorrectHint": "Select the circle next to the correct option.",
+  "acceptedAnswers": "Accepted answers",
+  "acceptedAnswersHint": "Separate several accepted answers with commas.",
+  "explanationOptional": "Explanation (optional)",
+  "questionIncomplete": "Please fill in the question and its answer.",
+  "save": "Save",
+  "saved": "Saved.",
+  "saveDraft": "Save draft",
+  "submitForReview": "Submit for review",
+  "submittedForReview": "Sent for review.",
+  "cannotSubmit": "Not ready yet",
+  "problemNoTitle": "Add a course title.",
+  "problemNoSummary": "Add a summary.",
+  "problemNoLessons": "Add at least one lesson.",
+  "problemNoQuiz": "Add at least one question.",
+  "problemContent": "Some text contains links, contact details or inappropriate words.",
+  "reviewPolicy": "A person reviews every course before it is published, including AI-assisted material.",
+  "preview": "Preview",
+  "adminConsole": "Admin console",
+  "overview": "Overview",
+  "reports": "Reports",
+  "courseReview": "Course review",
+  "members": "Members",
+  "forumPosts": "Posts",
+  "openReports": "Open reports",
+  "pendingCourses": "Courses to review",
+  "teacherCourses": "Teacher courses",
+  "noReports": "No open reports.",
+  "reportedBy": "{reporter} reported {author}",
+  "@reportedBy": {
+    "placeholders": {
+      "reporter": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "dismissReport": "Keep",
+  "removeContent": "Remove",
+  "suspendAuthor": "Suspend author",
+  "reviewChecklist": "Check accuracy, age fit, sources and safety before approving.",
+  "noPendingCourses": "No courses waiting for review.",
+  "approveCourse": "Approve",
+  "rejectCourse": "Send back",
+  "rejectReason": "What should the teacher change?",
+  "rejectReasonRequired": "Please give a reason.",
+  "suspended": "Suspended",
+  "roleLearner": "Learner",
+  "roleParent": "Parent",
+  "roleTeacher": "Teacher",
+  "roleAdmin": "Administrator",
+  "devRole": "Account type (testing)",
+  "devRoleHint": "Only in the development build. Real roles are set by administrators."
 }
