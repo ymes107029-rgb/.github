@@ -21,6 +21,8 @@ class AuthController extends ChangeNotifier {
 
   Future<void> signOut() => _run(_repo.signOut);
 
+  Future<String?> idToken() => _repo.idToken();
+
   Future<void> _run(Future<Object?> Function() action) async {
     _busy = true;
     notifyListeners();

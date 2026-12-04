@@ -99,9 +99,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tutorInputHint => '輸入你的問題…';
 
   @override
-  String get tutorNotConnected => 'AI 服務尚未連接，將於第四階段透過安全後端串接。';
-
-  @override
   String get send => '送出';
 
   @override
@@ -605,6 +602,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get itemBgSky => '天空藍';
+
+  @override
+  String get learnerStage => '學習階段';
+
+  @override
+  String get tutorOfflineIntro => 'AI 老師目前離線，我在教材裡找到這些相關單元：';
+
+  @override
+  String get tutorOfflineNoMatch => 'AI 老師目前離線，也沒有找到相關單元。換個關鍵字試試，或到「課程」看看。';
+
+  @override
+  String get tutorDeclined => '這個問題我沒辦法回答。我們回到學習吧，任何科目都可以問我！';
+
+  @override
+  String get tutorQuota => '今天的 AI 提問次數用完了，明天會重置。先去看看課程和小考吧！';
+
+  @override
+  String get tutorNetworkError => '連不上 AI 老師，請檢查網路後再試一次。';
+
+  @override
+  String get tutorBusy => 'AI 老師現在很忙，請稍後再試。';
+
+  @override
+  String tutorRemaining(int count) {
+    return '今天還可以問 $count 次';
+  }
+
+  @override
+  String get aiDisclaimer => 'AI 也可能出錯，重要的答案請和課本或老師再確認。';
+
+  @override
+  String get askAiAboutThis => '問 AI 老師';
+
+  @override
+  String askAiPrompt(String question, String answer) {
+    return '請教我這一題：「$question」正確答案是「$answer」，為什麼呢？';
+  }
+
+  @override
+  String get attachPhoto => '加入照片';
+
+  @override
+  String get removePhoto => '移除照片';
+
+  @override
+  String get photoQuestionDefault => '請幫我看看照片裡的題目，教我怎麼解。';
+
+  @override
+  String get photoAttached => '［照片］';
+
+  @override
+  String get aiGrading => 'AI 老師批改中…';
+
+  @override
+  String get aiFeedback => 'AI 老師講評';
+
+  @override
+  String get tutorThinking => '思考中…';
+
+  @override
+  String get voiceComingSoon => '語音對話即將推出';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -699,9 +757,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tutorInputHint => '输入你的问题…';
-
-  @override
-  String get tutorNotConnected => 'AI 服务尚未连接，将于第四阶段通过安全后端接入。';
 
   @override
   String get send => '发送';
@@ -1207,4 +1262,65 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get itemBgSky => '天空蓝';
+
+  @override
+  String get learnerStage => '学习阶段';
+
+  @override
+  String get tutorOfflineIntro => 'AI 老师目前离线，我在教材里找到这些相关单元：';
+
+  @override
+  String get tutorOfflineNoMatch => 'AI 老师目前离线，也没有找到相关单元。换个关键词试试，或到「课程」看看。';
+
+  @override
+  String get tutorDeclined => '这个问题我没办法回答。我们回到学习吧，任何科目都可以问我！';
+
+  @override
+  String get tutorQuota => '今天的 AI 提问次数用完了，明天会重置。先去看看课程和小测验吧！';
+
+  @override
+  String get tutorNetworkError => '连不上 AI 老师，请检查网络后再试一次。';
+
+  @override
+  String get tutorBusy => 'AI 老师现在很忙，请稍后再试。';
+
+  @override
+  String tutorRemaining(int count) {
+    return '今天还可以问 $count 次';
+  }
+
+  @override
+  String get aiDisclaimer => 'AI 也可能出错，重要的答案请和课本或老师再确认。';
+
+  @override
+  String get askAiAboutThis => '问 AI 老师';
+
+  @override
+  String askAiPrompt(String question, String answer) {
+    return '请教我这一题：「$question」正确答案是「$answer」，为什么呢？';
+  }
+
+  @override
+  String get attachPhoto => '加入照片';
+
+  @override
+  String get removePhoto => '移除照片';
+
+  @override
+  String get photoQuestionDefault => '请帮我看看照片里的题目，教我怎么解。';
+
+  @override
+  String get photoAttached => '［照片］';
+
+  @override
+  String get aiGrading => 'AI 老师批改中…';
+
+  @override
+  String get aiFeedback => 'AI 老师讲评';
+
+  @override
+  String get tutorThinking => '思考中…';
+
+  @override
+  String get voiceComingSoon => '语音对话即将推出';
 }

@@ -277,12 +277,6 @@ abstract class AppLocalizations {
   /// **'Type your question…'**
   String get tutorInputHint;
 
-  /// No description provided for @tutorNotConnected.
-  ///
-  /// In en, this message translates to:
-  /// **'The AI service is not connected yet. It will be added in Phase 4 through a secure backend.'**
-  String get tutorNotConnected;
-
   /// No description provided for @send.
   ///
   /// In en, this message translates to:
@@ -1200,6 +1194,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sky'**
   String get itemBgSky;
+
+  /// No description provided for @learnerStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning stage'**
+  String get learnerStage;
+
+  /// No description provided for @tutorOfflineIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI tutor is offline right now. These lessons look related:'**
+  String get tutorOfflineIntro;
+
+  /// No description provided for @tutorOfflineNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI tutor is offline right now, and no lesson matched your question. Try different keywords, or browse the Courses tab.'**
+  String get tutorOfflineNoMatch;
+
+  /// No description provided for @tutorDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'I can\'t help with that one. Let\'s get back to learning — ask me about any subject!'**
+  String get tutorDeclined;
+
+  /// No description provided for @tutorQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s AI questions. They reset tomorrow — meanwhile, try the lessons and quizzes!'**
+  String get tutorQuota;
+
+  /// No description provided for @tutorNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the AI tutor. Check your connection and try again.'**
+  String get tutorNetworkError;
+
+  /// No description provided for @tutorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI tutor is busy. Please try again in a moment.'**
+  String get tutorBusy;
+
+  /// No description provided for @tutorRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} AI questions left today'**
+  String tutorRemaining(int count);
+
+  /// No description provided for @aiDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'AI can make mistakes. Double-check important answers with your textbook or teacher.'**
+  String get aiDisclaimer;
+
+  /// No description provided for @askAiAboutThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the AI tutor'**
+  String get askAiAboutThis;
+
+  /// No description provided for @askAiPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Please help me understand this question: \"{question}\" The answer is \"{answer}\". Why?'**
+  String askAiPrompt(String question, String answer);
+
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo'**
+  String get attachPhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoQuestionDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Please look at the question in this photo and help me solve it.'**
+  String get photoQuestionDefault;
+
+  /// No description provided for @photoAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'[Photo]'**
+  String get photoAttached;
+
+  /// No description provided for @aiGrading.
+  ///
+  /// In en, this message translates to:
+  /// **'The AI tutor is checking your answer…'**
+  String get aiGrading;
+
+  /// No description provided for @aiFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'AI tutor feedback'**
+  String get aiFeedback;
+
+  /// No description provided for @tutorThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get tutorThinking;
+
+  /// No description provided for @voiceComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice chat is coming soon'**
+  String get voiceComingSoon;
 }
 
 class _AppLocalizationsDelegate

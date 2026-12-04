@@ -100,10 +100,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tutorInputHint => 'Type your question…';
 
   @override
-  String get tutorNotConnected =>
-      'The AI service is not connected yet. It will be added in Phase 4 through a secure backend.';
-
-  @override
   String get send => 'Send';
 
   @override
@@ -619,4 +615,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemBgSky => 'Sky';
+
+  @override
+  String get learnerStage => 'Learning stage';
+
+  @override
+  String get tutorOfflineIntro =>
+      'The AI tutor is offline right now. These lessons look related:';
+
+  @override
+  String get tutorOfflineNoMatch =>
+      'The AI tutor is offline right now, and no lesson matched your question. Try different keywords, or browse the Courses tab.';
+
+  @override
+  String get tutorDeclined =>
+      'I can\'t help with that one. Let\'s get back to learning — ask me about any subject!';
+
+  @override
+  String get tutorQuota =>
+      'You\'ve used today\'s AI questions. They reset tomorrow — meanwhile, try the lessons and quizzes!';
+
+  @override
+  String get tutorNetworkError =>
+      'Couldn\'t reach the AI tutor. Check your connection and try again.';
+
+  @override
+  String get tutorBusy => 'The AI tutor is busy. Please try again in a moment.';
+
+  @override
+  String tutorRemaining(int count) {
+    return '$count AI questions left today';
+  }
+
+  @override
+  String get aiDisclaimer =>
+      'AI can make mistakes. Double-check important answers with your textbook or teacher.';
+
+  @override
+  String get askAiAboutThis => 'Ask the AI tutor';
+
+  @override
+  String askAiPrompt(String question, String answer) {
+    return 'Please help me understand this question: \"$question\" The answer is \"$answer\". Why?';
+  }
+
+  @override
+  String get attachPhoto => 'Add a photo';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoQuestionDefault =>
+      'Please look at the question in this photo and help me solve it.';
+
+  @override
+  String get photoAttached => '[Photo]';
+
+  @override
+  String get aiGrading => 'The AI tutor is checking your answer…';
+
+  @override
+  String get aiFeedback => 'AI tutor feedback';
+
+  @override
+  String get tutorThinking => 'Thinking…';
+
+  @override
+  String get voiceComingSoon => 'Voice chat is coming soon';
 }

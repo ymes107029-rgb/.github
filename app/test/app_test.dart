@@ -7,6 +7,8 @@ import 'package:ai_learning_app/features/learning/learning_record_repository.dar
 import 'package:ai_learning_app/features/profile/profile_screen.dart';
 import 'package:ai_learning_app/features/game/game_controller.dart';
 import 'package:ai_learning_app/features/game/game_repository.dart';
+import 'package:ai_learning_app/features/learning/models.dart';
+import 'package:ai_learning_app/features/tutor/tutor_service.dart';
 import 'package:ai_learning_app/main.dart' show bindToAuth;
 
 import 'helpers.dart';
@@ -19,6 +21,7 @@ Future<(SettingsController, AuthController)> _pump(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
   Locale locale = const Locale('en'),
+  TutorService? tutor,
 }) async {
   // A phone-sized portrait screen.
   tester.view.physicalSize = const Size(412, 915);
@@ -36,10 +39,51 @@ Future<(SettingsController, AuthController)> _pump(
   final game = GameController(LocalGameRepository(p));
   await bindToAuth(auth, learning, game);
   await tester.pumpWidget(
-    LearningApp(settings: settings, auth: auth, learning: learning, game: game),
+    LearningApp(
+      settings: settings,
+      auth: auth,
+      learning: learning,
+      game: game,
+      tutor: tutor ?? OfflineTutorService(starterCourses()),
+    ),
   );
   await tester.pumpAndSettle();
   return (settings, auth);
+}
+
+class FakeTutor implements TutorService {
+  FakeTutor({this.fail, this.verdict});
+
+  final TutorProblem? fail;
+  final AiGrade? verdict;
+  int calls = 0;
+  List<TutorTurn> lastTurns = [];
+  CourseLevel? lastStage;
+
+  @override
+  bool get isOnline => true;
+
+  @override
+  Future<TutorOutcome> ask({
+    required List<TutorTurn> turns,
+    required CourseLevel stage,
+    required Locale locale,
+    TutorImage? image,
+  }) async {
+    calls++;
+    lastTurns = turns;
+    lastStage = stage;
+    if (fail case final f?) return TutorFailed(f);
+    return TutorReply('Reply $calls', remaining: 30 - calls);
+  }
+
+  @override
+  Future<AiGrade?> grade({
+    required Question question,
+    required String answer,
+    required CourseLevel stage,
+    required Locale locale,
+  }) async => verdict;
 }
 
 const _signedIn = {
@@ -102,15 +146,29 @@ void main() {
   });
 
   group('signed in', () {
-    testWidgets('home AI tutor card opens the tutor tab', (tester) async {
+    testWidgets('offline tutor suggests related lessons', (tester) async {
       await _pump(tester, prefs: _signedIn);
       await tester.tap(find.byKey(const Key('tutorEntry')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('tutorInput')), '1+1?');
+      await tester.enterText(find.byKey(const Key('tutorInput')), '異分母分數怎麼相加？');
       await tester.tap(find.byKey(const Key('tutorSend')));
       await tester.pumpAndSettle();
-      expect(find.text('1+1?'), findsOneWidget);
-      expect(find.textContaining('not connected yet'), findsOneWidget);
+      expect(find.textContaining('offline'), findsOneWidget);
+      final chip = find.byKey(const Key('suggest-math-fractions-2'));
+      expect(chip, findsOneWidget);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(find.text('Mark as complete'), findsOneWidget);
+    });
+
+    testWidgets('offline tutor with no match says so', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.byKey(const Key('tutorEntry')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('tutorInput')), 'zzz qqq');
+      await tester.tap(find.byKey(const Key('tutorSend')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('no lesson matched'), findsOneWidget);
     });
 
     testWidgets('courses tab lists the seven domains', (tester) async {
@@ -349,6 +407,140 @@ void main() {
       expect(find.text('Lv 1'), findsWidgets);
       expect(find.text('Daily challenge'), findsOneWidget);
       expect(find.text('Achievements  0/9'), findsOneWidget);
+    });
+  });
+
+  group('online tutor', () {
+    testWidgets('replies, keeps history, shows disclaimer and quota', (
+      tester,
+    ) async {
+      final fake = FakeTutor();
+      await _pump(tester, prefs: _signedIn, tutor: fake);
+      await tester.tap(find.byKey(const Key('tutorEntry')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('tutorInput')),
+        'What is 1/2 + 1/3?',
+      );
+      await tester.tap(find.byKey(const Key('tutorSend')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reply 1'), findsOneWidget);
+      expect(find.textContaining('AI can make mistakes'), findsOneWidget);
+      expect(find.textContaining('29 AI questions left today'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('tutorInput')), 'Why?');
+      await tester.tap(find.byKey(const Key('tutorSend')));
+      await tester.pumpAndSettle();
+      expect(fake.lastTurns.map((t) => t.text), [
+        'What is 1/2 + 1/3?',
+        'Reply 1',
+        'Why?',
+      ]);
+      expect(fake.lastStage, CourseLevel.elementary);
+    });
+
+    testWidgets('quota exhausted shows a friendly message', (tester) async {
+      await _pump(
+        tester,
+        prefs: _signedIn,
+        tutor: FakeTutor(fail: TutorProblem.quota),
+      );
+      await tester.tap(find.byKey(const Key('tutorEntry')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('tutorInput')), 'hi');
+      await tester.tap(find.byKey(const Key('tutorSend')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("used today's AI questions"), findsOneWidget);
+    });
+
+    testWidgets('learner stage setting reaches the tutor', (tester) async {
+      final fake = FakeTutor();
+      await _pump(tester, prefs: _signedIn, tutor: fake);
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('stageDropdown')));
+      await tester.tap(find.byKey(const Key('stageDropdown')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Senior high').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AI Tutor').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('tutorInput')), 'hi');
+      await tester.tap(find.byKey(const Key('tutorSend')));
+      await tester.pumpAndSettle();
+      expect(fake.lastStage, CourseLevel.senior);
+    });
+
+    Future<void> openLastQuestion(WidgetTester tester) async {
+      // Science quiz: q1-q3 auto-graded, q4 is an open question.
+      await tester.tap(find.text('Courses').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('domain-science')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('course-science-water-states')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('startQuiz')));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 3; i++) {
+        if (i == 1) {
+          await tester.enterText(find.byKey(const Key('answerField')), '100');
+        } else {
+          await tester.tap(find.byKey(const Key('option-0')));
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('quizAction')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('quizAction')));
+        await tester.pumpAndSettle();
+      }
+      await tester.enterText(find.byKey(const Key('answerField')), '水吸熱蒸發了');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quizAction')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('open answers are graded by the AI', (tester) async {
+      await _pump(
+        tester,
+        prefs: _signedIn,
+        tutor: FakeTutor(
+          verdict: const AiGrade(correct: true, feedback: 'Nice!'),
+        ),
+      );
+      await openLastQuestion(tester);
+      expect(find.byKey(const Key('aiFeedback')), findsOneWidget);
+      expect(find.text('Correct!'), findsOneWidget);
+      expect(find.byKey(const Key('selfGotIt')), findsNothing);
+    });
+
+    testWidgets('AI grading unavailable falls back to self-check', (
+      tester,
+    ) async {
+      await _pump(tester, prefs: _signedIn, tutor: FakeTutor());
+      await openLastQuestion(tester);
+      expect(find.text('Reference answer'), findsOneWidget);
+      expect(find.byKey(const Key('selfGotIt')), findsOneWidget);
+    });
+
+    testWidgets('mistake book can ask the AI about a question', (tester) async {
+      final fake = FakeTutor();
+      await _pump(
+        tester,
+        prefs: {
+          ..._signedIn,
+          'learning.dev-1': '{"mistakes":["math-fractions/q2"]}',
+        },
+        tutor: fake,
+      );
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('mistakeBookTile')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askAi-math-fractions-q2')));
+      await tester.pumpAndSettle();
+      expect(fake.lastTurns.single.text, contains('1/2 + 1/3'));
+      expect(fake.lastTurns.single.text, contains('5/6'));
+      expect(find.text('Reply 1'), findsOneWidget);
     });
   });
 

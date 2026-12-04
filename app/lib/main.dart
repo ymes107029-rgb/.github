@@ -11,6 +11,7 @@ import 'features/game/game_repository.dart';
 import 'features/learning/course_repository.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/learning_record_repository.dart';
+import 'features/tutor/tutor_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,12 @@ Future<void> main() async {
     courses,
   );
   final game = GameController(LocalGameRepository(prefs));
+  // Real AI answers need the deployed Cloud Functions and Firebase sign-in:
+  // flutter run --dart-define=TUTOR_ENDPOINT=https://asia-east1-<project>.cloudfunctions.net
+  const endpoint = String.fromEnvironment('TUTOR_ENDPOINT');
+  final TutorService tutor = endpoint.isEmpty
+      ? OfflineTutorService(courses)
+      : CloudTutorService(baseUrl: endpoint, idToken: auth.idToken);
   await bindToAuth(auth, learning, game);
   runApp(
     LearningApp(
@@ -31,6 +38,7 @@ Future<void> main() async {
       auth: auth,
       learning: learning,
       game: game,
+      tutor: tutor,
     ),
   );
 }

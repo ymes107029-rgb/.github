@@ -45,6 +45,10 @@ abstract interface class AuthRepository {
     required String displayName,
   });
   Future<void> signOut();
+
+  /// Token proving who is signed in, for calling the backend.
+  /// Null when there is no real identity provider.
+  Future<String?> idToken();
 }
 
 /// Development stand-in used until Firebase is configured.
@@ -93,4 +97,7 @@ class DevAuthRepository implements AuthRepository {
     _user = null;
     await _prefs.remove(_key);
   }
+
+  @override
+  Future<String?> idToken() async => null;
 }

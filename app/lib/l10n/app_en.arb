@@ -29,7 +29,6 @@
   "domainProfessional": "Professional Skills",
   "tutorWelcome": "Hi! I'm your AI tutor. What would you like to learn today?",
   "tutorInputHint": "Type your question…",
-  "tutorNotConnected": "The AI service is not connected yet. It will be added in Phase 4 through a secure backend.",
   "send": "Send",
   "shopTitle": "Shop",
   "coins": "Coins",
@@ -371,5 +370,41 @@
   "itemBgMint": "Mint",
   "itemBgPeach": "Peach",
   "itemBgLavender": "Lavender",
-  "itemBgSky": "Sky"
+  "itemBgSky": "Sky",
+  "learnerStage": "Learning stage",
+  "tutorOfflineIntro": "The AI tutor is offline right now. These lessons look related:",
+  "tutorOfflineNoMatch": "The AI tutor is offline right now, and no lesson matched your question. Try different keywords, or browse the Courses tab.",
+  "tutorDeclined": "I can't help with that one. Let's get back to learning — ask me about any subject!",
+  "tutorQuota": "You've used today's AI questions. They reset tomorrow — meanwhile, try the lessons and quizzes!",
+  "tutorNetworkError": "Couldn't reach the AI tutor. Check your connection and try again.",
+  "tutorBusy": "The AI tutor is busy. Please try again in a moment.",
+  "tutorRemaining": "{count} AI questions left today",
+  "@tutorRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiDisclaimer": "AI can make mistakes. Double-check important answers with your textbook or teacher.",
+  "askAiAboutThis": "Ask the AI tutor",
+  "askAiPrompt": "Please help me understand this question: \"{question}\" The answer is \"{answer}\". Why?",
+  "@askAiPrompt": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "attachPhoto": "Add a photo",
+  "removePhoto": "Remove photo",
+  "photoQuestionDefault": "Please look at the question in this photo and help me solve it.",
+  "photoAttached": "[Photo]",
+  "aiGrading": "The AI tutor is checking your answer…",
+  "aiFeedback": "AI tutor feedback",
+  "tutorThinking": "Thinking…",
+  "voiceComingSoon": "Voice chat is coming soon"
 }

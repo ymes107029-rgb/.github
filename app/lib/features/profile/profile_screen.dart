@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../courses/course_widgets.dart';
 import '../game/game_models.dart';
+import '../learning/models.dart';
 import '../game/growth_screen.dart';
 import '../game/room_screen.dart';
 import '../learning/learning_controller.dart';
@@ -101,6 +103,22 @@ class ProfileScreen extends StatelessWidget {
                   selected: {settings.themeMode},
                   onSelectionChanged: (s) => settings.setThemeMode(s.first),
                 ),
+              ),
+            ),
+            ListTile(
+              key: const Key('stageTile'),
+              leading: const Icon(Icons.school_rounded),
+              title: Text(l.learnerStage),
+              trailing: DropdownButton<CourseLevel>(
+                key: const Key('stageDropdown'),
+                value: settings.learnerStage,
+                underline: const SizedBox(),
+                onChanged: (s) =>
+                    s == null ? null : settings.setLearnerStage(s),
+                items: [
+                  for (final s in CourseLevel.values)
+                    DropdownMenuItem(value: s, child: Text(levelLabel(s, l))),
+                ],
               ),
             ),
             ListTile(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../tutor/tutor_screen.dart';
 
 class MistakesScreen extends StatelessWidget {
   const MistakesScreen({super.key});
@@ -49,14 +50,33 @@ class MistakesScreen extends StatelessWidget {
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          key: Key('mastered-${m.course.id}-${m.question.id}'),
-                          icon: const Icon(Icons.done_rounded),
-                          label: Text(l.mastered),
-                          onPressed: () => learning.markMastered(m),
-                        ),
+                      OverflowBar(
+                        alignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            key: Key('askAi-${m.course.id}-${m.question.id}'),
+                            icon: const Icon(Icons.psychology_rounded),
+                            label: Text(l.askAiAboutThis),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => TutorScreen(
+                                  initialQuestion: l.askAiPrompt(
+                                    m.question.prompt,
+                                    m.question.displayAnswer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          TextButton.icon(
+                            key: Key(
+                              'mastered-${m.course.id}-${m.question.id}',
+                            ),
+                            icon: const Icon(Icons.done_rounded),
+                            label: Text(l.mastered),
+                            onPressed: () => learning.markMastered(m),
+                          ),
+                        ],
                       ),
                     ],
                   ),

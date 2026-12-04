@@ -26,6 +26,10 @@ class _QuizScreenState extends State<QuizScreen> {
   /// For open questions: the reference answer is showing, awaiting self-check.
   bool _revealed = false;
 
+  /// For open questions graded by the AI tutor.
+  bool _grading = false;
+  String? _aiFeedback;
+
   Question get _q => widget.course.quiz[_index];
   bool get _isLast => _index + 1 == widget.course.quiz.length;
 
@@ -35,18 +39,43 @@ class _QuizScreenState extends State<QuizScreen> {
     super.dispose();
   }
 
-  void _check() {
+  Future<void> _check() async {
+    if (_q.type == QuestionType.short) return _checkOpen();
     setState(() {
-      switch (_q.type) {
-        case QuestionType.single:
-          _correct = _q.checkChoice(_choice!);
-        case QuestionType.fill:
-          _correct = _q.checkFill(_input.text);
-        case QuestionType.short:
-          _revealed = true;
-      }
-      if (_correct != null) _results[_q.id] = _correct!;
+      _correct = _q.type == QuestionType.single
+          ? _q.checkChoice(_choice!)
+          : _q.checkFill(_input.text);
+      _results[_q.id] = _correct!;
     });
+  }
+
+  /// Open answers: the AI tutor grades when online; otherwise the learner
+  /// compares with the reference answer.
+  Future<void> _checkOpen() async {
+    final scope = AppScope.of(context);
+    final locale = Localizations.localeOf(context);
+    final q = _q;
+    if (scope.tutor.isOnline) {
+      setState(() => _grading = true);
+      final grade = await scope.tutor.grade(
+        question: q,
+        answer: _input.text.trim(),
+        stage: scope.settings.learnerStage,
+        locale: locale,
+      );
+      if (!mounted || q != _q) return;
+      if (grade != null) {
+        setState(() {
+          _grading = false;
+          _correct = grade.correct;
+          _aiFeedback = grade.feedback;
+          _results[q.id] = grade.correct;
+        });
+        return;
+      }
+      setState(() => _grading = false);
+    }
+    setState(() => _revealed = true);
   }
 
   void _selfCheck(bool ok) => setState(() {
@@ -61,6 +90,7 @@ class _QuizScreenState extends State<QuizScreen> {
         _choice = null;
         _correct = null;
         _revealed = false;
+        _aiFeedback = null;
         _input.clear();
       });
       return;
@@ -106,7 +136,11 @@ class _QuizScreenState extends State<QuizScreen> {
           ..._answerArea(l, theme),
           if (answered) ...[
             const SizedBox(height: 16),
-            _Feedback(question: _q, correct: _correct!),
+            _Feedback(
+              question: _q,
+              correct: _correct!,
+              aiFeedback: _aiFeedback,
+            ),
           ],
           const SizedBox(height: 24),
           if (_q.type == QuestionType.short && _revealed && !answered) ...[
@@ -136,8 +170,12 @@ class _QuizScreenState extends State<QuizScreen> {
               key: const Key('quizAction'),
               onPressed: answered
                   ? _next
-                  : (_canCheck && !_revealed ? _check : null),
-              child: Text(answered ? (_isLast ? l.finish : l.next) : l.submit),
+                  : (_canCheck && !_revealed && !_grading ? _check : null),
+              child: Text(
+                answered
+                    ? (_isLast ? l.finish : l.next)
+                    : (_grading ? l.aiGrading : l.submit),
+              ),
             ),
         ],
       ),
@@ -145,7 +183,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   List<Widget> _answerArea(AppLocalizations l, ThemeData theme) {
-    final locked = _correct != null || _revealed;
+    final locked = _correct != null || _revealed || _grading;
     switch (_q.type) {
       case QuestionType.single:
         return [
@@ -199,10 +237,15 @@ class _QuizScreenState extends State<QuizScreen> {
 }
 
 class _Feedback extends StatelessWidget {
-  const _Feedback({required this.question, required this.correct});
+  const _Feedback({
+    required this.question,
+    required this.correct,
+    this.aiFeedback,
+  });
 
   final Question question;
   final bool correct;
+  final String? aiFeedback;
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +268,12 @@ class _Feedback extends StatelessWidget {
                 ),
               ],
             ),
-            if (!correct && question.type != QuestionType.short) ...[
+            if (aiFeedback case final f?) ...[
+              const SizedBox(height: 8),
+              Text('${l.aiFeedback}：$f', key: const Key('aiFeedback')),
+              const SizedBox(height: 8),
+              Text('${l.referenceAnswer}：${question.displayAnswer}'),
+            ] else if (!correct && question.type != QuestionType.short) ...[
               const SizedBox(height: 8),
               Text('${l.correctAnswer}：${question.displayAnswer}'),
             ],

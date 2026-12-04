@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/learning/models.dart';
+
 /// Languages supported by the app (plan section 10).
 const supportedAppLocales = <Locale>[
   Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant', countryCode: 'TW'),
@@ -32,17 +34,34 @@ class SettingsController extends ChangeNotifier {
     _locale = supportedAppLocales
         .where((l) => l.toLanguageTag() == tag)
         .firstOrNull;
+    // The youngest stage is the safe default for age-appropriate answers.
+    _learnerStage = CourseLevel.values.firstWhere(
+      (s) => s.name == _prefs.getString(_stageKey),
+      orElse: () => CourseLevel.elementary,
+    );
   }
 
   static const _themeKey = 'settings.themeMode';
   static const _localeKey = 'settings.locale';
+  static const _stageKey = 'settings.learnerStage';
 
   final SharedPreferences _prefs;
   late ThemeMode _themeMode;
   Locale? _locale;
+  late CourseLevel _learnerStage;
 
   ThemeMode get themeMode => _themeMode;
   Locale? get locale => _locale;
+
+  /// Used to pitch AI tutor answers at the right age.
+  CourseLevel get learnerStage => _learnerStage;
+
+  Future<void> setLearnerStage(CourseLevel stage) async {
+    if (stage == _learnerStage) return;
+    _learnerStage = stage;
+    notifyListeners();
+    await _prefs.setString(_stageKey, stage.name);
+  }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     if (mode == _themeMode) return;

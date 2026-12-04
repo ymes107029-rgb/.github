@@ -99,10 +99,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tutorInputHint => '質問を入力…';
 
   @override
-  String get tutorNotConnected =>
-      'AI サービスはまだ接続されていません。フェーズ 4 で安全なバックエンド経由で追加されます。';
-
-  @override
   String get send => '送信';
 
   @override
@@ -606,4 +602,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get itemBgSky => 'スカイ';
+
+  @override
+  String get learnerStage => '学習段階';
+
+  @override
+  String get tutorOfflineIntro => 'AI 先生は現在オフラインです。関連するレッスンはこちら：';
+
+  @override
+  String get tutorOfflineNoMatch =>
+      'AI 先生は現在オフラインで、関連レッスンも見つかりませんでした。別のキーワードを試すか、コースを見てみてください。';
+
+  @override
+  String get tutorDeclined => 'その質問にはお答えできません。学習に戻りましょう。どの教科でも聞いてね！';
+
+  @override
+  String get tutorQuota => '今日の AI 質問回数を使い切りました。明日リセットされます。その間にレッスンや小テストをどうぞ！';
+
+  @override
+  String get tutorNetworkError => 'AI 先生に接続できません。通信環境を確認して、もう一度お試しください。';
+
+  @override
+  String get tutorBusy => 'AI 先生は混み合っています。少し待ってからお試しください。';
+
+  @override
+  String tutorRemaining(int count) {
+    return '今日はあと $count 回質問できます';
+  }
+
+  @override
+  String get aiDisclaimer => 'AI も間違えることがあります。大事な答えは教科書や先生に確認しましょう。';
+
+  @override
+  String get askAiAboutThis => 'AI 先生に聞く';
+
+  @override
+  String askAiPrompt(String question, String answer) {
+    return 'この問題を教えてください：「$question」正解は「$answer」です。なぜですか？';
+  }
+
+  @override
+  String get attachPhoto => '写真を追加';
+
+  @override
+  String get removePhoto => '写真を削除';
+
+  @override
+  String get photoQuestionDefault => 'この写真の問題を見て、解き方を教えてください。';
+
+  @override
+  String get photoAttached => '［写真］';
+
+  @override
+  String get aiGrading => 'AI 先生が採点中…';
+
+  @override
+  String get aiFeedback => 'AI 先生のコメント';
+
+  @override
+  String get tutorThinking => '考え中…';
+
+  @override
+  String get voiceComingSoon => '音声会話は近日公開';
 }

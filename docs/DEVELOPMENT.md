@@ -9,7 +9,7 @@
 | 1 開發環境 | Flutter 專案、Git | ✅ 完成（`app/`） |
 | 2 APP 基礎 | 首頁、五大底部導覽、登入／註冊、淺色／深色主題、五種語言 | ✅ 介面完成；Firebase 尚待連接 |
 | 3 核心學習 | 課程、教材、題庫、考試、學習紀錄 | ✅ 本機版完成：5 門初始課程、選擇／填充／問答題、成績、錯題本、考試紀錄；尚待搬到 Firestore |
-| 4 AI 家教 | AI 聊天、拍照、語音、出題 | ⏳ 已有聊天介面，尚未串接 AI |
+| 4 AI 家教 | AI 聊天、拍照、語音、出題 | ✅ 文字＋拍照提問、問答題 AI 批改、錯題問 AI、依學習階段調整；後端已寫好待部署。語音、AI 出題尚未做 |
 | 5 遊戲化 | 經驗值、金幣鑽石、成就、寵物、商城 | ✅ 本機版完成：等級、簽到與連續紀錄、每日／每週挑戰、9 個成就、19 件商品、寵物與個人房間；排行榜待連線；獎勵發放需移到 Cloud Functions |
 | 6 社群與管理 | 好友、討論區、教師、管理員、檢舉 | — |
 | 7 完善與發布 | 測試、上架 | — |
@@ -48,6 +48,8 @@ app/lib/
   l10n/app_*.arb            繁中（app_zh）、簡中（app_zh_Hans）、英、日、韓
 app/assets/content/courses.json  初始教材與題庫
 firebase/firestore.rules    Firestore 安全規則草稿
+functions/                  Cloud Functions（TypeScript）：AI 家教代理與批改
+firebase.json               Firebase 部署設定
 ```
 
 ## 連接 Firebase（第二階段剩餘工作）
@@ -107,8 +109,52 @@ firebase/firestore.rules    Firestore 安全規則草稿
 **安全提醒**：目前金幣、鑽石存在裝置上，只適合開發。正式版必須改由 Cloud Functions 發放與扣除，
 APP 只能讀取（`firestore.rules` 的 `wallets` 已禁止用戶端寫入）。
 
+## AI 家教（第四階段）
+
+### 架構
+
+```
+APP ──(Firebase 登入憑證＋App Check)──▶ Cloud Functions ──(API 金鑰)──▶ Claude API
+```
+
+- **API 金鑰只存在後端的 Secret Manager**，APP 裡完全沒有金鑰（企劃書 12.3）。
+- `tutorChat`：文字＋照片提問。`gradeShortAnswer`：問答題 AI 批改（回傳是否答對＋講評）。
+- 每次呼叫都會：檢查登入、檢查 App Check、驗證輸入（每則最多 4000 字、最多 20 則對話、照片約 5 MB）、
+  扣每日額度（預設每人每天 30 次，可調 `AI_DAILY_LIMIT`）。
+- 系統提示依「學習階段」（個人資料頁可設定，預設國小）調整用語，並遵守企劃書 4.3 的安全規則：
+  步驟說明＋驗算方式、不確定時明說、不索取個資、適齡回答、遇到危機引導找可信任的大人。
+- 記錄只存次數與大小，**不記錄對話內容**。
+- 模型預設 `claude-opus-5-5`（可用參數 `TUTOR_MODEL` 更換），並啟用伺服器端備援：模型婉拒時自動改由建議的備援模型回答。
+
+### 離線模式
+
+沒有設定後端時，APP 會使用 `OfflineTutorService`：用關鍵字比對教材，推薦最相關的單元，問答題改為自行對照參考答案。
+
+### 部署步驟（需要你操作）
+
+1. 建立 Firebase 專案並升級為 Blaze 方案（Cloud Functions 需要；仍有免費額度）。
+2. 到 Claude Console（platform.claude.com）建立 API 金鑰，設定每月花費上限。
+3. ```bash
+   npm install -g firebase-tools
+   firebase login
+   firebase use --add                         # 選擇你的專案
+   firebase functions:secrets:set ANTHROPIC_API_KEY
+   cd functions && npm install && npm test && cd ..
+   firebase deploy --only functions,firestore:rules
+   ```
+4. APP 接上 Firebase Authentication 與 App Check（`AuthRepository.idToken()` 改回傳 Firebase ID token），
+   再以端點執行：
+   `flutter run --dart-define=TUTOR_ENDPOINT=https://asia-east1-<專案ID>.cloudfunctions.net`
+
+### 費用估算
+
+`claude-opus-5-5` 價格為每百萬輸入 token 4 美元、輸出 20 美元。一次一般提問約 1,500 輸入＋800 輸出 token，
+約 0.022 美元；系統提示有快取，重複部分更便宜。每人每天 30 次上限下，單人每日最多約 0.66 美元。
+若預算有限，可把 `TUTOR_MODEL` 改成較便宜的模型（例如 `claude-haiku-5-5`）或降低 `AI_DAILY_LIMIT`，這部分由你決定。
+
 ## 下一步建議
 
 1. 決定 Firebase 專案並完成上方「連接 Firebase」。
 2. 把課程、學習紀錄搬到 Firestore，並增加課程收藏與評價。
-3. 第四階段前：比較 AI 供應商（繁中品質、價格、隱私），並設定每人每日 AI 使用額度。
+3. 部署 Cloud Functions，實測繁體中文回答品質與費用後，調整模型與每日額度。
+4. 第四階段剩餘：語音問答（語音轉文字、文字轉語音）、AI 依弱項出題。

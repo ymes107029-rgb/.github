@@ -99,10 +99,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tutorInputHint => '질문을 입력하세요…';
 
   @override
-  String get tutorNotConnected =>
-      'AI 서비스가 아직 연결되지 않았습니다. 4단계에서 안전한 백엔드를 통해 연결됩니다.';
-
-  @override
   String get send => '보내기';
 
   @override
@@ -606,4 +602,66 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get itemBgSky => '하늘';
+
+  @override
+  String get learnerStage => '학습 단계';
+
+  @override
+  String get tutorOfflineIntro => 'AI 선생님이 지금 오프라인이에요. 관련 단원을 찾았어요:';
+
+  @override
+  String get tutorOfflineNoMatch =>
+      'AI 선생님이 오프라인이고 관련 단원도 찾지 못했어요. 다른 키워드로 시도하거나 강좌 탭을 둘러보세요.';
+
+  @override
+  String get tutorDeclined => '그 질문에는 답할 수 없어요. 다시 공부로 돌아가요. 어떤 과목이든 물어보세요!';
+
+  @override
+  String get tutorQuota => '오늘의 AI 질문 횟수를 다 썼어요. 내일 초기화돼요. 그동안 강좌와 퀴즈를 해 보세요!';
+
+  @override
+  String get tutorNetworkError => 'AI 선생님과 연결할 수 없어요. 인터넷 연결을 확인하고 다시 시도하세요.';
+
+  @override
+  String get tutorBusy => 'AI 선생님이 바빠요. 잠시 후 다시 시도하세요.';
+
+  @override
+  String tutorRemaining(int count) {
+    return '오늘 $count번 더 질문할 수 있어요';
+  }
+
+  @override
+  String get aiDisclaimer => 'AI도 틀릴 수 있어요. 중요한 답은 교과서나 선생님께 다시 확인하세요.';
+
+  @override
+  String get askAiAboutThis => 'AI 선생님께 묻기';
+
+  @override
+  String askAiPrompt(String question, String answer) {
+    return '이 문제를 알려 주세요: \"$question\" 정답은 \"$answer\"이에요. 왜 그런가요?';
+  }
+
+  @override
+  String get attachPhoto => '사진 추가';
+
+  @override
+  String get removePhoto => '사진 삭제';
+
+  @override
+  String get photoQuestionDefault => '사진 속 문제를 보고 푸는 방법을 알려 주세요.';
+
+  @override
+  String get photoAttached => '[사진]';
+
+  @override
+  String get aiGrading => 'AI 선생님이 채점 중…';
+
+  @override
+  String get aiFeedback => 'AI 선생님의 피드백';
+
+  @override
+  String get tutorThinking => '생각 중…';
+
+  @override
+  String get voiceComingSoon => '음성 대화는 곧 제공됩니다';
 }
