@@ -13,7 +13,10 @@ import 'post_detail_screen.dart';
 
 /// Learning community (plan 2.6): forum, friends and study groups.
 class CommunityScreen extends StatelessWidget {
-  const CommunityScreen({super.key});
+  const CommunityScreen({super.key, this.initialTab = 0});
+
+  /// 0 forum, 1 friends, 2 groups.
+  final int initialTab;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +24,7 @@ class CommunityScreen extends StatelessWidget {
     final community = AppScope.of(context).community;
     return DefaultTabController(
       length: 3,
+      initialIndex: initialTab,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.community),

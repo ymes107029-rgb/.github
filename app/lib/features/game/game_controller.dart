@@ -43,6 +43,13 @@ class GameController extends ChangeNotifier {
 
   Stream<RewardNotice> get notices => _notices.stream;
 
+  /// Erases the signed-in learner's game data (account deletion).
+  Future<void> deleteData() async {
+    if (_uid case final uid?) await _repo.delete(uid);
+    _s = GameState();
+    notifyListeners();
+  }
+
   Future<void> bindUser(String? uid) async {
     if (uid == _uid) return;
     _uid = uid;

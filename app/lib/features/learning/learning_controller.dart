@@ -53,6 +53,13 @@ class LearningController extends ChangeNotifier {
     }
   }
 
+  /// Erases the signed-in learner's records (account deletion).
+  Future<void> deleteData() async {
+    if (_uid case final uid?) await _records.delete(uid);
+    _record = LearningRecord();
+    notifyListeners();
+  }
+
   /// Switches to [uid]'s records (null when signed out).
   Future<void> bindUser(String? uid) async {
     if (uid == _uid) return;

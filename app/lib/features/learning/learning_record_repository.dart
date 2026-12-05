@@ -9,6 +9,7 @@ import 'models.dart';
 abstract interface class LearningRecordRepository {
   Future<LearningRecord> load(String uid);
   Future<void> save(String uid, LearningRecord record);
+  Future<void> delete(String uid);
 }
 
 class LocalLearningRecordRepository implements LearningRecordRepository {
@@ -28,4 +29,7 @@ class LocalLearningRecordRepository implements LearningRecordRepository {
   @override
   Future<void> save(String uid, LearningRecord record) =>
       _prefs.setString(_key(uid), jsonEncode(record.toJson()));
+
+  @override
+  Future<void> delete(String uid) => _prefs.remove(_key(uid));
 }

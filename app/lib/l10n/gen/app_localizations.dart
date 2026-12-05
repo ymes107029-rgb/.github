@@ -2328,6 +2328,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Only in the development build. Real roles are set by administrators.'**
   String get devRoleHint;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @notificationSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get notificationSettings;
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up!'**
+  String get inboxEmpty;
+
+  /// No description provided for @inboxDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t finished today\'s learning yet.'**
+  String get inboxDaily;
+
+  /// No description provided for @inboxMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}} in your mistake book to review.'**
+  String inboxMistakes(int count);
+
+  /// No description provided for @inboxHomework.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework to finish: {course}'**
+  String inboxHomework(String course);
+
+  /// No description provided for @inboxApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your course \"{course}\" is now published.'**
+  String inboxApproved(String course);
+
+  /// No description provided for @inboxRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your course \"{course}\" needs changes.'**
+  String inboxRejected(String course);
+
+  /// No description provided for @inboxFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to be your friend.'**
+  String inboxFriend(String name);
+
+  /// No description provided for @inboxFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to link as your parent.'**
+  String inboxFamily(String name);
+
+  /// No description provided for @inboxReply.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} replied to \"{post}\".'**
+  String inboxReply(String name, String post);
+
+  /// No description provided for @notifyDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily learning reminder'**
+  String get notifyDaily;
+
+  /// No description provided for @notifyDailyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When today\'s learning is not done yet'**
+  String get notifyDailyDesc;
+
+  /// No description provided for @notifyExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz and review reminders'**
+  String get notifyExam;
+
+  /// No description provided for @notifyExamDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions waiting in your mistake book'**
+  String get notifyExamDesc;
+
+  /// No description provided for @notifyCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Course reminders'**
+  String get notifyCourse;
+
+  /// No description provided for @notifyCourseDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Homework from classes and course review results'**
+  String get notifyCourseDesc;
+
+  /// No description provided for @notifyCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get notifyCommunity;
+
+  /// No description provided for @notifyCommunityDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend and family requests, replies to your posts'**
+  String get notifyCommunityDesc;
+
+  /// No description provided for @notifyRewards.
+  ///
+  /// In en, this message translates to:
+  /// **'Game rewards'**
+  String get notifyRewards;
+
+  /// No description provided for @notifyRewardsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'XP and coin messages after learning'**
+  String get notifyRewardsDesc;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get reminderTime;
+
+  /// No description provided for @pushNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders appear in the app now. Phone notifications start once the app is connected to the cloud service.'**
+  String get pushNotice;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About and help'**
+  String get about;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get version;
+
+  /// No description provided for @help.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get help;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @termsOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get termsOfService;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licences'**
+  String get licenses;
+
+  /// No description provided for @sendFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get sendFeedback;
+
+  /// No description provided for @sendFeedbackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem or suggest an idea'**
+  String get sendFeedbackDesc;
+
+  /// No description provided for @feedbackBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get feedbackBug;
+
+  /// No description provided for @feedbackSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get feedbackSuggestion;
+
+  /// No description provided for @feedbackContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Course content'**
+  String get feedbackContent;
+
+  /// No description provided for @feedbackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened, or what would help?'**
+  String get feedbackBody;
+
+  /// No description provided for @feedbackThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! The team will read it.'**
+  String get feedbackThanks;
+
+  /// No description provided for @feedbackInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get feedbackInbox;
+
+  /// No description provided for @noFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No feedback yet.'**
+  String get noFeedback;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning records, coins, items, posts, chats, friends and family links will be erased. This cannot be undone.'**
+  String get deleteAccountBody;
 }
 
 class _AppLocalizationsDelegate

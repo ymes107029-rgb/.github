@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../about/about_screen.dart' show feedbackKindLabel;
 import '../community/community_models.dart';
 import '../community/community_widgets.dart';
 import '../courses/course_widgets.dart';
@@ -39,7 +40,7 @@ class AdminScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.adminConsole),
@@ -51,11 +52,18 @@ class AdminScreen extends StatelessWidget {
               Tab(key: const Key('tabReports'), text: l.reports),
               Tab(key: const Key('tabReview'), text: l.courseReview),
               Tab(key: const Key('tabMembers'), text: l.members),
+              Tab(key: const Key('tabFeedback'), text: l.feedbackInbox),
             ],
           ),
         ),
         body: const TabBarView(
-          children: [_Overview(), _Reports(), _Review(), _Members()],
+          children: [
+            _Overview(),
+            _Reports(),
+            _Review(),
+            _Members(),
+            _Feedback(),
+          ],
         ),
       ),
     );
@@ -299,6 +307,38 @@ class _Members extends _LiveTab {
             onChanged: m.uid == me
                 ? null
                 : (active) => community.setSuspended(m.uid, !active),
+          ),
+      ],
+    );
+  }
+}
+
+class _Feedback extends _LiveTab {
+  const _Feedback();
+
+  @override
+  Widget buildLive(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final community = AppScope.of(context).community;
+    final items = community.feedback;
+    if (items.isEmpty) return EmptyNote(l.noFeedback);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final f in items)
+          Card(
+            child: ListTile(
+              title: Text(f.body),
+              subtitle: Text(
+                '${feedbackKindLabel(l, f.kind)} · '
+                '${community.nameOf(f.uid)} · ${formatWhen(context, f.at)}',
+              ),
+              trailing: IconButton(
+                tooltip: l.done,
+                icon: const Icon(Icons.done_rounded),
+                onPressed: () => community.resolveFeedback(f),
+              ),
+            ),
           ),
       ],
     );

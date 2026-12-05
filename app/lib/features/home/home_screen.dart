@@ -6,6 +6,7 @@ import '../community/community_screen.dart';
 import '../courses/course_widgets.dart';
 import '../game/game_widgets.dart';
 import '../game/growth_screen.dart';
+import '../notifications/inbox_screen.dart';
 import '../quiz/quiz_screen.dart';
 
 /// Home tab (plan section 7.2).
@@ -37,9 +38,16 @@ class HomeScreen extends StatelessWidget {
           builder: (context, _) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text(
-                l.greeting(displayName),
-                style: theme.textTheme.headlineSmall,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.greeting(displayName),
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                  const InboxButton(),
+                ],
               ),
               const SizedBox(height: 16),
               LevelCard(onTap: () => _push(context, const GrowthScreen())),

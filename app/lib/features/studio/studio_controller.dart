@@ -27,6 +27,7 @@ class CourseDraft {
     List<Question>? quiz,
     this.status = DraftStatus.draft,
     this.reviewNote,
+    this.reviewedAt,
   }) : lessons = lessons ?? [],
        quiz = quiz ?? [];
 
@@ -44,6 +45,9 @@ class CourseDraft {
 
   /// The reviewer's reason when a course is sent back.
   String? reviewNote;
+
+  /// When an administrator approved or sent back the course.
+  DateTime? reviewedAt;
 
   bool get editable =>
       status == DraftStatus.draft || status == DraftStatus.rejected;
@@ -66,6 +70,7 @@ class CourseDraft {
     'authorName': authorName,
     'status': status.name,
     'reviewNote': ?reviewNote,
+    'reviewedAt': ?reviewedAt?.toIso8601String(),
   };
 
   factory CourseDraft.fromJson(Map<String, Object?> j) {
@@ -83,6 +88,7 @@ class CourseDraft {
       quiz: [...c.quiz],
       status: DraftStatus.values.byName(j['status']! as String),
       reviewNote: j['reviewNote'] as String?,
+      reviewedAt: DateTime.tryParse(j['reviewedAt'] as String? ?? ''),
     );
   }
 }
@@ -234,9 +240,30 @@ class StudioController extends ChangeNotifier {
     if (!approve && (note == null || note.trim().isEmpty)) return false;
     d
       ..status = approve ? DraftStatus.published : DraftStatus.rejected
-      ..reviewNote = approve ? null : note!.trim();
+      ..reviewNote = approve ? null : note!.trim()
+      ..reviewedAt = _now();
     await _commit();
     return true;
+  }
+
+  /// Account deletion: drafts are removed; published courses stay for
+  /// learners but no longer name the author.
+  Future<void> deleteMyData() async {
+    final me = _me?.uid;
+    if (me == null) return;
+    for (final (i, d) in _drafts.indexed.toList().reversed) {
+      if (d.authorUid != me) continue;
+      if (d.status == DraftStatus.published) {
+        _drafts[i] = CourseDraft.fromJson({
+          ...d.toJson(),
+          'authorUid': '',
+          'authorName': '—',
+        });
+      } else {
+        _drafts.removeAt(i);
+      }
+    }
+    await _commit();
   }
 
   /// Takes a published course back down (administrators only).

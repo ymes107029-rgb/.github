@@ -62,6 +62,10 @@ abstract interface class AuthRepository {
   /// screens. The Firebase version reads the role from the server.
   Future<void> devSetRole(UserRole role);
 
+  /// Deletes the account itself and signs out. The Firebase version calls
+  /// a Cloud Function that also erases server-side data.
+  Future<void> deleteAccount();
+
   /// Token proving who is signed in, for calling the backend.
   /// Null when there is no real identity provider.
   Future<String?> idToken();
@@ -146,6 +150,15 @@ class DevAuthRepository implements AuthRepository {
     await _prefs.setString(_directoryKey, jsonEncode(dir));
     await _prefs.setString(_key, jsonEncode(user.toJson()));
     return user;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final u = _user;
+    if (u == null) return;
+    final dir = _directory..remove(u.uid);
+    await _prefs.setString(_directoryKey, jsonEncode(dir));
+    await signOut();
   }
 
   @override

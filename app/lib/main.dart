@@ -60,12 +60,22 @@ Future<void> bindToAuth(
   StudioController studio,
 ) async {
   learning.addEventListener(game.handle);
-  Future<void> bind() => Future.wait([
-    learning.bindUser(auth.user?.uid),
-    game.bindUser(auth.user?.uid),
-    community.bindUser(auth.user),
-    studio.bindUser(auth.user),
-  ]);
+  // Re-bind only when the account or its role changes, not on every
+  // notification (such as the busy flag while signing out or deleting).
+  Object? bound = #none;
+  Future<void> bind() async {
+    final u = auth.user;
+    final key = u == null ? null : (u.uid, u.role, u.displayName);
+    if (key == bound) return;
+    bound = key;
+    await Future.wait([
+      learning.bindUser(u?.uid),
+      game.bindUser(u?.uid),
+      community.bindUser(u),
+      studio.bindUser(u),
+    ]);
+  }
+
   auth.addListener(bind);
   await bind();
 }

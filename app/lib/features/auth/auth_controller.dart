@@ -23,6 +23,8 @@ class AuthController extends ChangeNotifier {
 
   Future<void> devSetRole(UserRole role) => _run(() => _repo.devSetRole(role));
 
+  Future<void> deleteAccount() => _run(_repo.deleteAccount);
+
   Future<String?> idToken() => _repo.idToken();
 
   Future<void> _run(Future<Object?> Function() action) async {

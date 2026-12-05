@@ -1,11 +1,11 @@
 {
-    "name": "ai_learning_app",
-    "short_name": "ai_learning_app",
+    "name": "AI 智慧學習",
+    "short_name": "AI 學習",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5FAF8",
+    "theme_color": "#7CC6B6",
+    "description": "全年齡 AI 智慧學習：課程、AI 家教、題庫與學習社群。",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

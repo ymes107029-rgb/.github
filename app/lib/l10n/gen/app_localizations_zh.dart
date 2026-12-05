@@ -1191,6 +1191,143 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devRoleHint => '僅在開發版提供；正式版由管理員設定身分。';
+
+  @override
+  String get notifications => '通知';
+
+  @override
+  String get notificationSettings => '通知設定';
+
+  @override
+  String get inboxEmpty => '目前沒有新通知！';
+
+  @override
+  String get inboxDaily => '今天的學習還沒完成喔。';
+
+  @override
+  String inboxMistakes(int count) {
+    return '錯題本有 $count 題可以複習。';
+  }
+
+  @override
+  String inboxHomework(String course) {
+    return '作業待完成：$course';
+  }
+
+  @override
+  String inboxApproved(String course) {
+    return '你的課程「$course」已核准上架。';
+  }
+
+  @override
+  String inboxRejected(String course) {
+    return '你的課程「$course」需要修改。';
+  }
+
+  @override
+  String inboxFriend(String name) {
+    return '$name 想加你為好友。';
+  }
+
+  @override
+  String inboxFamily(String name) {
+    return '$name 想連結為你的家長。';
+  }
+
+  @override
+  String inboxReply(String name, String post) {
+    return '$name 回覆了「$post」。';
+  }
+
+  @override
+  String get notifyDaily => '每日學習提醒';
+
+  @override
+  String get notifyDailyDesc => '當天還沒完成每日學習時提醒';
+
+  @override
+  String get notifyExam => '考試與複習提醒';
+
+  @override
+  String get notifyExamDesc => '錯題本有題目待複習時';
+
+  @override
+  String get notifyCourse => '課程提醒';
+
+  @override
+  String get notifyCourseDesc => '班級作業與課程審核結果';
+
+  @override
+  String get notifyCommunity => '社群通知';
+
+  @override
+  String get notifyCommunityDesc => '好友與家庭邀請、貼文回覆';
+
+  @override
+  String get notifyRewards => '遊戲獎勵通知';
+
+  @override
+  String get notifyRewardsDesc => '學習後顯示經驗值與金幣訊息';
+
+  @override
+  String get reminderTime => '提醒時間';
+
+  @override
+  String get pushNotice => '目前通知會顯示在 APP 內；連上雲端服務後，也會傳送手機推播。';
+
+  @override
+  String get about => '關於與說明';
+
+  @override
+  String get version => '版本';
+
+  @override
+  String get help => '使用說明';
+
+  @override
+  String get privacyPolicy => '隱私權政策';
+
+  @override
+  String get termsOfService => '使用者服務條款';
+
+  @override
+  String get licenses => '開放原始碼授權';
+
+  @override
+  String get sendFeedback => '意見回報';
+
+  @override
+  String get sendFeedbackDesc => '回報問題或提出建議';
+
+  @override
+  String get feedbackBug => '程式問題';
+
+  @override
+  String get feedbackSuggestion => '功能建議';
+
+  @override
+  String get feedbackContent => '教材內容';
+
+  @override
+  String get feedbackBody => '發生了什麼事，或希望改善什麼？';
+
+  @override
+  String get feedbackThanks => '謝謝你！我們會仔細閱讀。';
+
+  @override
+  String get feedbackInbox => '意見回報';
+
+  @override
+  String get noFeedback => '目前沒有意見回報。';
+
+  @override
+  String get deleteAccount => '刪除帳號';
+
+  @override
+  String get deleteAccountTitle => '確定要刪除帳號嗎？';
+
+  @override
+  String get deleteAccountBody => '你的學習紀錄、金幣與物品、貼文、聊天、好友與家庭連結都會被刪除，而且無法復原。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -2379,4 +2516,141 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get devRoleHint => '仅在开发版提供；正式版由管理员设置身份。';
+
+  @override
+  String get notifications => '通知';
+
+  @override
+  String get notificationSettings => '通知设置';
+
+  @override
+  String get inboxEmpty => '目前没有新通知！';
+
+  @override
+  String get inboxDaily => '今天的学习还没完成哦。';
+
+  @override
+  String inboxMistakes(int count) {
+    return '错题本有 $count 题可以复习。';
+  }
+
+  @override
+  String inboxHomework(String course) {
+    return '作业待完成：$course';
+  }
+
+  @override
+  String inboxApproved(String course) {
+    return '你的课程“$course”已批准上架。';
+  }
+
+  @override
+  String inboxRejected(String course) {
+    return '你的课程“$course”需要修改。';
+  }
+
+  @override
+  String inboxFriend(String name) {
+    return '$name 想加你为好友。';
+  }
+
+  @override
+  String inboxFamily(String name) {
+    return '$name 想关联为你的家长。';
+  }
+
+  @override
+  String inboxReply(String name, String post) {
+    return '$name 回复了“$post”。';
+  }
+
+  @override
+  String get notifyDaily => '每日学习提醒';
+
+  @override
+  String get notifyDailyDesc => '当天还没完成每日学习时提醒';
+
+  @override
+  String get notifyExam => '考试与复习提醒';
+
+  @override
+  String get notifyExamDesc => '错题本有题目待复习时';
+
+  @override
+  String get notifyCourse => '课程提醒';
+
+  @override
+  String get notifyCourseDesc => '班级作业与课程审核结果';
+
+  @override
+  String get notifyCommunity => '社区通知';
+
+  @override
+  String get notifyCommunityDesc => '好友与家庭邀请、帖子回复';
+
+  @override
+  String get notifyRewards => '游戏奖励通知';
+
+  @override
+  String get notifyRewardsDesc => '学习后显示经验值与金币消息';
+
+  @override
+  String get reminderTime => '提醒时间';
+
+  @override
+  String get pushNotice => '目前通知会显示在 APP 内；连上云端服务后，也会发送手机推送。';
+
+  @override
+  String get about => '关于与说明';
+
+  @override
+  String get version => '版本';
+
+  @override
+  String get help => '使用说明';
+
+  @override
+  String get privacyPolicy => '隐私政策';
+
+  @override
+  String get termsOfService => '用户服务条款';
+
+  @override
+  String get licenses => '开源许可';
+
+  @override
+  String get sendFeedback => '意见反馈';
+
+  @override
+  String get sendFeedbackDesc => '反馈问题或提出建议';
+
+  @override
+  String get feedbackBug => '程序问题';
+
+  @override
+  String get feedbackSuggestion => '功能建议';
+
+  @override
+  String get feedbackContent => '教材内容';
+
+  @override
+  String get feedbackBody => '发生了什么事，或希望改善什么？';
+
+  @override
+  String get feedbackThanks => '谢谢你！我们会仔细阅读。';
+
+  @override
+  String get feedbackInbox => '意见反馈';
+
+  @override
+  String get noFeedback => '目前没有意见反馈。';
+
+  @override
+  String get deleteAccount => '删除账号';
+
+  @override
+  String get deleteAccountTitle => '确定要删除账号吗？';
+
+  @override
+  String get deleteAccountBody => '你的学习记录、金币与物品、帖子、聊天、好友与家庭关联都会被删除，而且无法恢复。';
 }

@@ -12,6 +12,7 @@ import 'game_models.dart';
 abstract interface class GameRepository {
   Future<GameState> load(String uid);
   Future<void> save(String uid, GameState state);
+  Future<void> delete(String uid);
 }
 
 class LocalGameRepository implements GameRepository {
@@ -30,4 +31,7 @@ class LocalGameRepository implements GameRepository {
   @override
   Future<void> save(String uid, GameState state) =>
       _prefs.setString('game.$uid', jsonEncode(state.toJson()));
+
+  @override
+  Future<void> delete(String uid) => _prefs.remove('game.$uid');
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../about/about_screen.dart';
 import '../admin/admin_screen.dart';
 import '../auth/auth_repository.dart';
 import '../community/community_screen.dart';
@@ -14,6 +15,7 @@ import '../learning/models.dart';
 import '../game/growth_screen.dart';
 import '../game/room_screen.dart';
 import '../learning/learning_controller.dart';
+import '../notifications/notification_settings_screen.dart';
 import '../quiz/mistakes_screen.dart';
 import '../quiz/quiz_history_screen.dart';
 
@@ -178,6 +180,20 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 onTap: () => _pickLanguage(context, l, settings),
               ),
+              ListTile(
+                key: const Key('notifyTile'),
+                leading: const Icon(Icons.notifications_rounded),
+                title: Text(l.notificationSettings),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _push(context, const NotificationSettingsScreen()),
+              ),
+              ListTile(
+                key: const Key('aboutTile'),
+                leading: const Icon(Icons.info_rounded),
+                title: Text(l.about),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _push(context, const AboutScreen()),
+              ),
               if (user != null)
                 ListTile(
                   key: const Key('devRoleTile'),
@@ -205,11 +221,51 @@ class ProfileScreen extends StatelessWidget {
                 title: Text(l.signOut),
                 onTap: auth.signOut,
               ),
+              ListTile(
+                key: const Key('deleteAccount'),
+                leading: Icon(
+                  Icons.delete_forever_rounded,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(
+                  l.deleteAccount,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                onTap: () => _confirmDelete(context, l),
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, AppLocalizations l) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.warning_rounded),
+        title: Text(l.deleteAccountTitle),
+        content: Text(l.deleteAccountBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('confirmDelete'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deleteAccount),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await deleteAccount(AppScope.of(context));
+    }
   }
 
   void _push(BuildContext context, Widget screen) =>
@@ -286,4 +342,15 @@ class _Stats extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Erases the signed-in user's data everywhere, then the account itself
+/// (plan 12.3; also required by the app stores). With Firebase this
+/// becomes one Cloud Function call so nothing is left half-deleted.
+Future<void> deleteAccount(AppScope scope) async {
+  await scope.community.deleteMyData();
+  await scope.studio.deleteMyData();
+  await scope.learning.deleteData();
+  await scope.game.deleteData();
+  await scope.auth.deleteAccount();
 }

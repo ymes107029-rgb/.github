@@ -1260,4 +1260,151 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get devRoleHint =>
       'Only in the development build. Real roles are set by administrators.';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get notificationSettings => 'Notification settings';
+
+  @override
+  String get inboxEmpty => 'All caught up!';
+
+  @override
+  String get inboxDaily => 'You haven\'t finished today\'s learning yet.';
+
+  @override
+  String inboxMistakes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0 in your mistake book to review.';
+  }
+
+  @override
+  String inboxHomework(String course) {
+    return 'Homework to finish: $course';
+  }
+
+  @override
+  String inboxApproved(String course) {
+    return 'Your course \"$course\" is now published.';
+  }
+
+  @override
+  String inboxRejected(String course) {
+    return 'Your course \"$course\" needs changes.';
+  }
+
+  @override
+  String inboxFriend(String name) {
+    return '$name wants to be your friend.';
+  }
+
+  @override
+  String inboxFamily(String name) {
+    return '$name wants to link as your parent.';
+  }
+
+  @override
+  String inboxReply(String name, String post) {
+    return '$name replied to \"$post\".';
+  }
+
+  @override
+  String get notifyDaily => 'Daily learning reminder';
+
+  @override
+  String get notifyDailyDesc => 'When today\'s learning is not done yet';
+
+  @override
+  String get notifyExam => 'Quiz and review reminders';
+
+  @override
+  String get notifyExamDesc => 'Questions waiting in your mistake book';
+
+  @override
+  String get notifyCourse => 'Course reminders';
+
+  @override
+  String get notifyCourseDesc =>
+      'Homework from classes and course review results';
+
+  @override
+  String get notifyCommunity => 'Community';
+
+  @override
+  String get notifyCommunityDesc =>
+      'Friend and family requests, replies to your posts';
+
+  @override
+  String get notifyRewards => 'Game rewards';
+
+  @override
+  String get notifyRewardsDesc => 'XP and coin messages after learning';
+
+  @override
+  String get reminderTime => 'Reminder time';
+
+  @override
+  String get pushNotice =>
+      'Reminders appear in the app now. Phone notifications start once the app is connected to the cloud service.';
+
+  @override
+  String get about => 'About and help';
+
+  @override
+  String get version => 'Version';
+
+  @override
+  String get help => 'How to use';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get termsOfService => 'Terms of service';
+
+  @override
+  String get licenses => 'Open-source licences';
+
+  @override
+  String get sendFeedback => 'Send feedback';
+
+  @override
+  String get sendFeedbackDesc => 'Report a problem or suggest an idea';
+
+  @override
+  String get feedbackBug => 'Problem';
+
+  @override
+  String get feedbackSuggestion => 'Idea';
+
+  @override
+  String get feedbackContent => 'Course content';
+
+  @override
+  String get feedbackBody => 'What happened, or what would help?';
+
+  @override
+  String get feedbackThanks => 'Thank you! The team will read it.';
+
+  @override
+  String get feedbackInbox => 'Feedback';
+
+  @override
+  String get noFeedback => 'No feedback yet.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'Your learning records, coins, items, posts, chats, friends and family links will be erased. This cannot be undone.';
 }

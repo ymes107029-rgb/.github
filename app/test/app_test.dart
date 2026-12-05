@@ -813,6 +813,75 @@ void main() {
     });
   });
 
+  group('notifications, about and account', () {
+    testWidgets('inbox shows reminders and respects settings', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.byKey(const Key('inboxButton')));
+      await tester.pumpAndSettle();
+      expect(find.text("You haven't finished today's learning yet."), findsOne);
+      await tester.tap(find.byKey(const Key('notifySettings')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('reminderTime')), findsOne);
+      await tester.tap(find.byKey(const Key('notify-daily')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('reminderTime')), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('All caught up!'), findsOne);
+    });
+
+    testWidgets('policies open and feedback reaches the admin', (tester) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      await _center(tester, find.byKey(const Key('aboutTile')));
+      await tester.tap(find.byKey(const Key('aboutTile')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('privacyTile')));
+      await tester.pumpAndSettle();
+      expect(find.text('Privacy policy'), findsWidgets);
+      expect(find.textContaining('Children and parents'), findsOne);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('feedbackTile')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('feedbackBody')),
+        'The quiz button is hard to find',
+      );
+      await tester.tap(find.byKey(const Key('feedbackSend')));
+      await tester.pumpAndSettle();
+      final p = await SharedPreferences.getInstance();
+      expect(
+        p.getString(LocalCommunityStore.key),
+        contains('The quiz button is hard to find'),
+      );
+    });
+
+    testWidgets('deleting the account erases data and signs out', (
+      tester,
+    ) async {
+      await _pump(tester, prefs: _signedIn);
+      await tester.tap(find.byKey(const Key('checkInButton')));
+      await tester.pumpAndSettle();
+      tester
+          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Profile').last);
+      await tester.pumpAndSettle();
+      await _center(tester, find.byKey(const Key('deleteAccount')));
+      await tester.tap(find.byKey(const Key('deleteAccount')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmDelete')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('submitButton')), findsOne);
+      final p = await SharedPreferences.getInstance();
+      expect(p.getKeys().where((k) => k.contains('dev-1')), isEmpty);
+      expect(p.getString(LocalCommunityStore.key), isNot(contains('dev-1')));
+    });
+  });
+
   group('resolveAppLocale', () {
     test('maps Chinese variants to the right script', () {
       String tag(Locale l) => resolveAppLocale(l).toLanguageTag();

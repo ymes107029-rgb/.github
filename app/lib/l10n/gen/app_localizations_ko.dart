@@ -1194,4 +1194,142 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devRoleHint => '개발 버전에서만 보여요. 실제 역할은 관리자가 정해요.';
+
+  @override
+  String get notifications => '알림';
+
+  @override
+  String get notificationSettings => '알림 설정';
+
+  @override
+  String get inboxEmpty => '새 알림이 없어요!';
+
+  @override
+  String get inboxDaily => '오늘의 학습을 아직 끝내지 않았어요.';
+
+  @override
+  String inboxMistakes(int count) {
+    return '오답 노트에 복습할 문제가 $count개 있어요.';
+  }
+
+  @override
+  String inboxHomework(String course) {
+    return '끝내야 할 과제: $course';
+  }
+
+  @override
+  String inboxApproved(String course) {
+    return '강좌 \"$course\"가 공개됐어요.';
+  }
+
+  @override
+  String inboxRejected(String course) {
+    return '강좌 \"$course\"에 수정이 필요해요.';
+  }
+
+  @override
+  String inboxFriend(String name) {
+    return '$name 님이 친구 요청을 보냈어요.';
+  }
+
+  @override
+  String inboxFamily(String name) {
+    return '$name 님이 보호자 연결을 요청했어요.';
+  }
+
+  @override
+  String inboxReply(String name, String post) {
+    return '$name 님이 \"$post\"에 댓글을 남겼어요.';
+  }
+
+  @override
+  String get notifyDaily => '매일 학습 알림';
+
+  @override
+  String get notifyDailyDesc => '오늘의 학습을 끝내지 않았을 때';
+
+  @override
+  String get notifyExam => '시험·복습 알림';
+
+  @override
+  String get notifyExamDesc => '오답 노트에 복습할 문제가 있을 때';
+
+  @override
+  String get notifyCourse => '강좌 알림';
+
+  @override
+  String get notifyCourseDesc => '반 과제와 강좌 심사 결과';
+
+  @override
+  String get notifyCommunity => '커뮤니티 알림';
+
+  @override
+  String get notifyCommunityDesc => '친구·가족 요청, 내 글의 댓글';
+
+  @override
+  String get notifyRewards => '보상 알림';
+
+  @override
+  String get notifyRewardsDesc => '학습 후 경험치·코인 메시지';
+
+  @override
+  String get reminderTime => '알림 시간';
+
+  @override
+  String get pushNotice => '지금은 앱 안에서 알려 드려요. 클라우드에 연결되면 휴대폰 알림도 보내요.';
+
+  @override
+  String get about => '정보 및 도움말';
+
+  @override
+  String get version => '버전';
+
+  @override
+  String get help => '사용 방법';
+
+  @override
+  String get privacyPolicy => '개인정보 처리방침';
+
+  @override
+  String get termsOfService => '이용약관';
+
+  @override
+  String get licenses => '오픈소스 라이선스';
+
+  @override
+  String get sendFeedback => '의견 보내기';
+
+  @override
+  String get sendFeedbackDesc => '문제 신고나 아이디어 제안';
+
+  @override
+  String get feedbackBug => '오류';
+
+  @override
+  String get feedbackSuggestion => '제안';
+
+  @override
+  String get feedbackContent => '교재 내용';
+
+  @override
+  String get feedbackBody => '무슨 일이 있었나요? 무엇이 도움이 될까요?';
+
+  @override
+  String get feedbackThanks => '고마워요! 팀이 꼼꼼히 읽을게요.';
+
+  @override
+  String get feedbackInbox => '의견';
+
+  @override
+  String get noFeedback => '아직 의견이 없어요.';
+
+  @override
+  String get deleteAccount => '계정 삭제';
+
+  @override
+  String get deleteAccountTitle => '계정을 삭제할까요?';
+
+  @override
+  String get deleteAccountBody =>
+      '학습 기록, 코인과 아이템, 글, 채팅, 친구와 가족 연결이 모두 삭제되며 되돌릴 수 없어요.';
 }

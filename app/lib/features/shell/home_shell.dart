@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
+import '../../core/settings/settings_controller.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../courses/courses_screen.dart';
 import '../game/game_controller.dart';
@@ -30,8 +31,9 @@ class _HomeShellState extends State<HomeShell> {
     super.didChangeDependencies();
     _sub?.cancel();
     // Reward messages ("+10 XP · +5 coins") wherever the learner is.
-    _sub = AppScope.of(context).game.notices.listen((n) {
-      if (!mounted) return;
+    final scope = AppScope.of(context);
+    _sub = scope.game.notices.listen((n) {
+      if (!mounted || !scope.settings.notifyOn(NotifyKind.rewards)) return;
       final l = AppLocalizations.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()

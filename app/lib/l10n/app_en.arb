@@ -654,5 +654,98 @@
   "roleTeacher": "Teacher",
   "roleAdmin": "Administrator",
   "devRole": "Account type (testing)",
-  "devRoleHint": "Only in the development build. Real roles are set by administrators."
+  "devRoleHint": "Only in the development build. Real roles are set by administrators.",
+  "notifications": "Notifications",
+  "notificationSettings": "Notification settings",
+  "inboxEmpty": "All caught up!",
+  "inboxDaily": "You haven't finished today's learning yet.",
+  "inboxMistakes": "{count, plural, =1{1 question} other{{count} questions}} in your mistake book to review.",
+  "@inboxMistakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxHomework": "Homework to finish: {course}",
+  "@inboxHomework": {
+    "placeholders": {
+      "course": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxApproved": "Your course \"{course}\" is now published.",
+  "@inboxApproved": {
+    "placeholders": {
+      "course": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxRejected": "Your course \"{course}\" needs changes.",
+  "@inboxRejected": {
+    "placeholders": {
+      "course": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxFriend": "{name} wants to be your friend.",
+  "@inboxFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxFamily": "{name} wants to link as your parent.",
+  "@inboxFamily": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxReply": "{name} replied to \"{post}\".",
+  "@inboxReply": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "post": {
+        "type": "String"
+      }
+    }
+  },
+  "notifyDaily": "Daily learning reminder",
+  "notifyDailyDesc": "When today's learning is not done yet",
+  "notifyExam": "Quiz and review reminders",
+  "notifyExamDesc": "Questions waiting in your mistake book",
+  "notifyCourse": "Course reminders",
+  "notifyCourseDesc": "Homework from classes and course review results",
+  "notifyCommunity": "Community",
+  "notifyCommunityDesc": "Friend and family requests, replies to your posts",
+  "notifyRewards": "Game rewards",
+  "notifyRewardsDesc": "XP and coin messages after learning",
+  "reminderTime": "Reminder time",
+  "pushNotice": "Reminders appear in the app now. Phone notifications start once the app is connected to the cloud service.",
+  "about": "About and help",
+  "version": "Version",
+  "help": "How to use",
+  "privacyPolicy": "Privacy policy",
+  "termsOfService": "Terms of service",
+  "licenses": "Open-source licences",
+  "sendFeedback": "Send feedback",
+  "sendFeedbackDesc": "Report a problem or suggest an idea",
+  "feedbackBug": "Problem",
+  "feedbackSuggestion": "Idea",
+  "feedbackContent": "Course content",
+  "feedbackBody": "What happened, or what would help?",
+  "feedbackThanks": "Thank you! The team will read it.",
+  "feedbackInbox": "Feedback",
+  "noFeedback": "No feedback yet.",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your learning records, coins, items, posts, chats, friends and family links will be erased. This cannot be undone."
 }

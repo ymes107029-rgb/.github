@@ -12,7 +12,7 @@
 | 4 AI 家教 | AI 聊天、拍照、語音、出題 | ✅ 文字＋拍照提問、問答題 AI 批改、錯題問 AI、依學習階段調整；後端已寫好待部署。語音、AI 出題尚未做 |
 | 5 遊戲化 | 經驗值、金幣鑽石、成就、寵物、商城 | ✅ 本機版完成：等級、簽到與連續紀錄、每日／每週挑戰、9 個成就、19 件商品、寵物與個人房間；排行榜待連線；獎勵發放需移到 Cloud Functions |
 | 6 社群與管理 | 好友、討論區、教師、管理員、檢舉 | ✅ 本機版完成：討論區與筆記分享、好友與聊天、學習小組／班級作業、家長連結、教師工作室、管理後台、檢舉與封鎖、內容過濾；正式版需 Firestore＋Cloud Functions |
-| 7 完善與發布 | 測試、上架 | — |
+| 7 完善與發布 | 測試、上架 | ✅ 程式端完成：通知中心與通知設定、隱私權政策／服務條款／使用說明（草稿）、意見回報、刪除帳號、APP 名稱與網頁資訊、上架清單（[RELEASE.md](RELEASE.md)）；上架需你的帳號與決定 |
 
 ## 本機執行
 
@@ -46,10 +46,13 @@ app/lib/
   features/game/            經驗值、等級、金幣鑽石、挑戰、成就、商品、寵物、房間
   features/community/        討論區、好友、聊天、小組、家庭、內容過濾、檢舉
   features/studio/          教師工作室：製作課程、送審
-  features/admin/           管理後台：總覽、檢舉、課程審核、會員
+  features/admin/           管理後台：總覽、檢舉、課程審核、會員、意見回報
+  features/notifications/   通知中心、通知設定
+  features/about/           關於、使用說明、隱私權政策、服務條款、意見回報
   features/home|tutor|shop|profile/
   l10n/app_*.arb            繁中（app_zh）、簡中（app_zh_Hans）、英、日、韓
 app/assets/content/courses.json  初始教材與題庫
+app/assets/legal/           隱私權政策、服務條款、使用說明（繁中、英文；草稿）
 firebase/firestore.rules    Firestore 安全規則草稿
 functions/                  Cloud Functions（TypeScript）：AI 家教代理與批改
 firebase.json               Firebase 部署設定
@@ -186,6 +189,16 @@ APP ──(Firebase 登入憑證＋App Check)──▶ Cloud Functions ──(AP
 傳送訊息（過濾、家長設定、保存期限）、加入小組、檢舉達 3 次自動隱藏、內容過濾觸發器。
 
 ![討論區](screenshot-community.png) ![課程審核](screenshot-admin.png)
+
+## 通知與帳號（第七階段）
+
+- **通知中心**：首頁右上角鈴鐺。內容包含每日學習提醒、錯題複習、班級作業、課程審核結果、好友與家庭邀請、貼文回覆；
+  未讀數字顯示在鈴鐺上。
+- **通知設定**：五種類別（每日、考試複習、課程、社群、遊戲獎勵）都可關閉，並可設定每日提醒時間。
+  手機推播需連接 Firebase Cloud Messaging，詳見 [RELEASE.md](RELEASE.md)。
+- **刪除帳號**：刪除學習紀錄、遊戲進度、貼文、回覆、聊天、好友、小組與家庭連結；已上架的課程保留但不顯示作者；
+  別人對此帳號的未處理檢舉會關閉。Firebase 版需改成一個 Cloud Function，一次刪除所有伺服器資料。
+- **法律文件**：`app/assets/legal/` 的隱私權政策與服務條款是**草稿**，上架前必須請律師審閱並填入營運者資訊。
 
 ## 下一步建議
 

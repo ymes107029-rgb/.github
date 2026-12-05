@@ -22,6 +22,9 @@ String localeDisplayName(Locale locale) => switch (locale.toLanguageTag()) {
   _ => locale.toLanguageTag(),
 };
 
+/// Notification categories the user can switch on or off (plan 11).
+enum NotifyKind { daily, exam, course, community, rewards }
+
 /// Holds user-chosen theme mode and language, persisted on the device.
 /// A null [locale] means "follow the phone's language".
 class SettingsController extends ChangeNotifier {
@@ -61,6 +64,38 @@ class SettingsController extends ChangeNotifier {
     _learnerStage = stage;
     notifyListeners();
     await _prefs.setString(_stageKey, stage.name);
+  }
+
+  bool notifyOn(NotifyKind kind) =>
+      _prefs.getBool('settings.notify.${kind.name}') ?? true;
+
+  Future<void> setNotify(NotifyKind kind, bool on) async {
+    await _prefs.setBool('settings.notify.${kind.name}', on);
+    notifyListeners();
+  }
+
+  /// Time of the daily learning reminder; 19:00 unless changed.
+  TimeOfDay get reminderTime {
+    final parts = _prefs.getString('settings.reminder')?.split(':');
+    if (parts == null || parts.length != 2) {
+      return const TimeOfDay(hour: 19, minute: 0);
+    }
+    return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+  }
+
+  Future<void> setReminderTime(TimeOfDay t) async {
+    await _prefs.setString('settings.reminder', '${t.hour}:${t.minute}');
+    notifyListeners();
+  }
+
+  /// When [uid] last opened the notification inbox.
+  DateTime inboxSeen(String uid) =>
+      DateTime.tryParse(_prefs.getString('inbox.seen.$uid') ?? '') ??
+      DateTime.fromMillisecondsSinceEpoch(0);
+
+  Future<void> markInboxSeen(String uid, DateTime at) async {
+    await _prefs.setString('inbox.seen.$uid', at.toIso8601String());
+    notifyListeners();
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

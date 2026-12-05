@@ -337,6 +337,41 @@ class FriendRequest {
       FriendRequest(j['from']! as String, j['to']! as String);
 }
 
+enum FeedbackKind { bug, suggestion, content, other }
+
+/// A message to the app team from the in-app feedback form.
+class FeedbackEntry {
+  FeedbackEntry({
+    required this.id,
+    required this.uid,
+    required this.kind,
+    required this.body,
+    required this.at,
+  });
+
+  final String id;
+  final String uid;
+  final FeedbackKind kind;
+  final String body;
+  final DateTime at;
+
+  Json toJson() => {
+    'id': id,
+    'uid': uid,
+    'kind': kind.name,
+    'body': body,
+    'at': at.toIso8601String(),
+  };
+
+  factory FeedbackEntry.fromJson(Json j) => FeedbackEntry(
+    id: j['id']! as String,
+    uid: j['uid']! as String,
+    kind: FeedbackKind.values.byName(j['kind']! as String),
+    body: j['body']! as String,
+    at: _date(j['at']),
+  );
+}
+
 /// Everything the community module stores.
 class CommunityState {
   CommunityState({
@@ -349,7 +384,9 @@ class CommunityState {
     List<ChatMessage>? messages,
     List<StudyGroup>? groups,
     List<FamilyLink>? families,
-  }) : profiles = profiles ?? {},
+    List<FeedbackEntry>? feedback,
+  }) : feedback = feedback ?? [],
+       profiles = profiles ?? {},
        posts = posts ?? [],
        reports = reports ?? [],
        friendships = friendships ?? {},
@@ -372,6 +409,7 @@ class CommunityState {
   final List<ChatMessage> messages;
   final List<StudyGroup> groups;
   final List<FamilyLink> families;
+  final List<FeedbackEntry> feedback;
 
   Json toJson() => {
     'profiles': [for (final p in profiles.values) p.toJson()],
@@ -383,6 +421,7 @@ class CommunityState {
     'messages': [for (final m in messages) m.toJson()],
     'groups': [for (final g in groups) g.toJson()],
     'families': [for (final f in families) f.toJson()],
+    'feedback': [for (final f in feedback) f.toJson()],
   };
 
   factory CommunityState.fromJson(Json j) {
@@ -404,6 +443,7 @@ class CommunityState {
       messages: list('messages', ChatMessage.fromJson),
       groups: list('groups', StudyGroup.fromJson),
       families: list('families', FamilyLink.fromJson),
+      feedback: list('feedback', FeedbackEntry.fromJson),
     );
   }
 }

@@ -156,6 +156,69 @@ class CommunityController extends ChangeNotifier {
     return issue == null ? null : _fromIssue(issue);
   }
 
+  /// Removes everything this member wrote or joined (account deletion).
+  /// Reports they filed are kept without change for moderators, since
+  /// they may concern harm to others; reports about them are closed.
+  Future<void> deleteMyData() async {
+    final me = _uid;
+    _s.profiles.remove(me);
+    _s.posts.removeWhere((p) => p.authorUid == me);
+    for (final p in _s.posts) {
+      p.replies.removeWhere((r) => r.authorUid == me);
+      p.likes.remove(me);
+    }
+    _s.friendships.removeWhere((f) => f.split('|').contains(me));
+    _s.requests.removeWhere((r) => r.from == me || r.to == me);
+    _s.blocks.remove(me);
+    for (final b in _s.blocks.values) {
+      b.remove(me);
+    }
+    _s.messages.removeWhere((m) => m.from == me || m.to == me);
+    _s.groups.removeWhere((g) => g.ownerUid == me);
+    for (final g in _s.groups) {
+      g.members.remove(me);
+    }
+    _s.posts.removeWhere((p) => p.groupId != null && group(p.groupId!) == null);
+    _s.families.removeWhere((f) => f.parentUid == me || f.childUid == me);
+    for (final r in _s.reports) {
+      if (r.targetUid == me && r.status == ReportStatus.open) {
+        r.status = ReportStatus.dismissed;
+      }
+    }
+    _s.feedback.removeWhere((f) => f.uid == me);
+    await _commit();
+  }
+
+  // ---- Feedback (plan 15.4: support and bug reports) ------------------
+
+  Future<Refusal?> sendFeedback(FeedbackKind kind, String body) async {
+    // Feedback is read only by staff, so contact details are allowed
+    // (someone may want a reply); only the length is checked.
+    final issue = checkContent(body);
+    if (issue == ContentIssue.empty || issue == ContentIssue.tooLong) {
+      return _fromIssue(issue!);
+    }
+    _s.feedback.add(
+      FeedbackEntry(
+        id: _id('f'),
+        uid: _uid,
+        kind: kind,
+        body: body.trim(),
+        at: _now(),
+      ),
+    );
+    await _commit();
+    return null;
+  }
+
+  List<FeedbackEntry> get feedback => [..._s.feedback.reversed];
+
+  Future<void> resolveFeedback(FeedbackEntry f) async {
+    if (!(_me?.isAdmin ?? false)) return;
+    _s.feedback.remove(f);
+    await _commit();
+  }
+
   // ---- Blocking -----------------------------------------------------
 
   Set<String> get blocked => _s.blocks[_uid] ?? const {};

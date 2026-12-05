@@ -1194,4 +1194,142 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get devRoleHint => '開発版のみ。本番では管理者が設定します。';
+
+  @override
+  String get notifications => 'お知らせ';
+
+  @override
+  String get notificationSettings => '通知設定';
+
+  @override
+  String get inboxEmpty => '新しいお知らせはありません！';
+
+  @override
+  String get inboxDaily => '今日の学習がまだ終わっていません。';
+
+  @override
+  String inboxMistakes(int count) {
+    return '間違えた問題が $count 問あります。復習しよう。';
+  }
+
+  @override
+  String inboxHomework(String course) {
+    return '未完了の宿題：$course';
+  }
+
+  @override
+  String inboxApproved(String course) {
+    return 'コース「$course」が公開されました。';
+  }
+
+  @override
+  String inboxRejected(String course) {
+    return 'コース「$course」に修正が必要です。';
+  }
+
+  @override
+  String inboxFriend(String name) {
+    return '$name さんから友だち申請が届きました。';
+  }
+
+  @override
+  String inboxFamily(String name) {
+    return '$name さんが保護者として連携を希望しています。';
+  }
+
+  @override
+  String inboxReply(String name, String post) {
+    return '$name さんが「$post」に返信しました。';
+  }
+
+  @override
+  String get notifyDaily => '毎日の学習リマインダー';
+
+  @override
+  String get notifyDailyDesc => '今日の学習が終わっていないとき';
+
+  @override
+  String get notifyExam => 'テスト・復習リマインダー';
+
+  @override
+  String get notifyExamDesc => '間違えた問題が残っているとき';
+
+  @override
+  String get notifyCourse => 'コースのお知らせ';
+
+  @override
+  String get notifyCourseDesc => 'クラスの宿題とコース審査の結果';
+
+  @override
+  String get notifyCommunity => 'コミュニティ';
+
+  @override
+  String get notifyCommunityDesc => '友だち・家族の申請、投稿への返信';
+
+  @override
+  String get notifyRewards => 'ごほうびのお知らせ';
+
+  @override
+  String get notifyRewardsDesc => '学習後の経験値・コインの表示';
+
+  @override
+  String get reminderTime => '通知の時刻';
+
+  @override
+  String get pushNotice => '現在はアプリ内に表示されます。クラウドに接続後はスマホにも通知が届きます。';
+
+  @override
+  String get about => 'アプリについて・ヘルプ';
+
+  @override
+  String get version => 'バージョン';
+
+  @override
+  String get help => '使い方';
+
+  @override
+  String get privacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get termsOfService => '利用規約';
+
+  @override
+  String get licenses => 'オープンソースライセンス';
+
+  @override
+  String get sendFeedback => 'ご意見・不具合の報告';
+
+  @override
+  String get sendFeedbackDesc => '問題の報告やアイデアの提案';
+
+  @override
+  String get feedbackBug => '不具合';
+
+  @override
+  String get feedbackSuggestion => 'アイデア';
+
+  @override
+  String get feedbackContent => '教材の内容';
+
+  @override
+  String get feedbackBody => '何が起きましたか？どうなると良いですか？';
+
+  @override
+  String get feedbackThanks => 'ありがとうございます！チームが確認します。';
+
+  @override
+  String get feedbackInbox => 'ご意見';
+
+  @override
+  String get noFeedback => 'ご意見はまだありません。';
+
+  @override
+  String get deleteAccount => 'アカウントを削除';
+
+  @override
+  String get deleteAccountTitle => 'アカウントを削除しますか？';
+
+  @override
+  String get deleteAccountBody =>
+      '学習記録・コイン・アイテム・投稿・チャット・友だち・家族の連携がすべて削除され、元に戻せません。';
 }
