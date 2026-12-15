@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 		"wait":
 			pass
 		"telegraph":
-			head = Vector2(next_x, floor_y + 220)
+			head = Vector2(next_x, floor_y + 200)
 			if fmod(t, 0.1) < delta:
 				level.splat(Vector2(next_x + randf_range(-40, 40), floor_y - 2), 6, 2)
 			if timer <= 0.0:
@@ -82,7 +82,7 @@ func _physics_process(delta: float) -> void:
 			if u >= 1.0:
 				_end_leap()
 		"under":
-			head = head.move_toward(Vector2(next_x, floor_y + 220), 600.0 * delta)
+			head = head.move_toward(Vector2(next_x, floor_y + 200), 600.0 * delta)
 			if timer <= 0.0:
 				state = "telegraph"
 				timer = 1.1 if phase() < 3 else 0.75
@@ -172,7 +172,8 @@ func _check_player() -> void:
 	var pr := player.get_rect()
 	# 踩頭
 	if is_head_exposed() and player.velocity.y > 50.0 and pr.end.y < head.y and player.global_position.distance_to(head) < 46.0:
-		player.bounce_off(-640.0)
+		# 無敵時間內仍會彈開（保護玩家不被頭撞到），但不造成傷害
+		player.bounce_off(-640.0 if invuln <= 0.0 else -420.0)
 		damage(1)
 		return
 	for i in SEGMENTS:
@@ -180,7 +181,7 @@ func _check_player() -> void:
 		var p: Vector2 = trail[idx]
 		if p.y > floor_y + 6.0:
 			continue
-		var r := 30.0 - i * 0.9
+		var r := 30.0 - i * 1.1
 		var closest := Vector2(clampf(p.x, pr.position.x, pr.end.x), clampf(p.y, pr.position.y, pr.end.y))
 		if closest.distance_to(p) < r:
 			player.hurt(p)

@@ -40,7 +40,7 @@ func _ready() -> void:
 		print("測試逾時！")
 		get_tree().quit(2))
 	print("== 墨行千里 自動測試 ==")
-	var backup := Game.slot_exists(TEST_SLOT)
+	var backup := TestUserBackup.backup()
 	await test_save_system()
 	await test_menus()
 	await test_level_basics()
@@ -49,7 +49,7 @@ func _ready() -> void:
 	await test_hazards_and_gameover()
 	await test_boss()
 	await test_secret_and_endings()
-	Game.delete_slot(TEST_SLOT)
+	TestUserBackup.restore(backup)
 	print("\n共 %d 項檢查，失敗 %d 項" % [checks, failures.size()])
 	for f in failures:
 		print("  失敗：", f)

@@ -10,6 +10,7 @@ func _ready() -> void:
 	get_tree().current_scene = dummy
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	var backup := TestUserBackup.backup()
 	Game.start_new_game(2)
 	Game.data["gold_ink"] = false
 	await shot_scene("res://scenes/main_menu.tscn", "00_menu", 150)
@@ -86,7 +87,7 @@ func _ready() -> void:
 	get_tree().current_scene._finish()
 	await frames(60)
 	await snap("09_ending")
-	Game.delete_slot(2)
+	TestUserBackup.restore(backup)
 	get_tree().quit()
 
 func frames(n: int) -> void:

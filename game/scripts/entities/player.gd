@@ -315,7 +315,7 @@ func _draw() -> void:
 	for p in _scarf:
 		pts.append(to_local(p))
 	for i in range(pts.size() - 1):
-		var w := lerpf(7.0, 2.0, float(i) / pts.size())
+		var w := lerpf(7.0, 2.0, float(i) / maxf(1.0, pts.size() - 2))
 		draw_line(pts[i], pts[i + 1], SCARF, w, true)
 	# 腿
 	var leg_y := HALF.y - 6
@@ -334,7 +334,7 @@ func _draw() -> void:
 	body.append(tip)
 	for i in range(0, 15):
 		var ang := lerpf(-PI * 0.18, PI * 1.18, float(i) / 14.0)
-		body.append(center + Vector2(cos(ang + PI) * r * -1.0, sin(ang) * r).rotated(0) * Vector2(1, 1))
+		body.append(center + Vector2(cos(ang), sin(ang)) * r)
 	var fixed := PackedVector2Array()
 	for p in body:
 		var q := Vector2(p.x * sq.x, feet.y - (feet.y - p.y) * sq.y)

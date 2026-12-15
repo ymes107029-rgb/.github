@@ -191,11 +191,19 @@ func _process(delta: float) -> void:
 func _end_dialogue() -> void:
 	dlg_active = false
 	dlg_root.visible = false
+	var cb := dlg_done
+	dlg_done = Callable()
+	# 稍等一下再解除凍結，避免結束對話的按鍵同時觸發跳躍
 	await get_tree().create_timer(0.15).timeout
+	if dlg_active:
+		# 這段時間內又開始了新對話：交給新對話處理
+		if cb.is_valid():
+			cb.call()
+		return
 	if player and not player.dead:
 		player.frozen = false
-	if dlg_done.is_valid():
-		dlg_done.call()
+	if cb.is_valid():
+		cb.call()
 
 # ---------- 結算 / 失敗 ----------
 func show_level_complete(stats: Dictionary) -> void:

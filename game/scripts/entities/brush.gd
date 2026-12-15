@@ -109,7 +109,9 @@ func _continue_stroke(mouse: Vector2, delta: float) -> void:
 			_end_stroke()
 			return
 		if level.is_solid_at(q):
-			continue
+			# 筆畫碰到岩石就停筆，避免線段穿牆
+			_end_stroke()
+			return
 		current.add_point(q)
 		player.set_ink(player.ink - cost)
 	_brush_sfx -= delta

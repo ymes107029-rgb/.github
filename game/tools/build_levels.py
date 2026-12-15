@@ -42,7 +42,6 @@ class Map:
 
     def abyss(self, x0, x1, depth=2):
         self.rect(x0, self.h - depth, x1, self.h - 1, "~")
-        self.rect(x0, 0, x1, self.h - depth - 1, " ") if False else None
 
     def sign(self, x, y, text):
         self.signs.append([x, y, text])

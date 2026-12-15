@@ -151,6 +151,9 @@ func apply_settings() -> void:
 func load_records() -> void:
 	if FileAccess.file_exists(RECORDS_PATH):
 		var f := FileAccess.open(RECORDS_PATH, FileAccess.READ)
+		if f == null:
+			push_warning("無法讀取成就紀錄：%s" % error_string(FileAccess.get_open_error()))
+			return
 		var parsed = JSON.parse_string(f.get_as_text())
 		if parsed is Dictionary:
 			for k in parsed.keys():
@@ -158,6 +161,9 @@ func load_records() -> void:
 
 func save_records() -> void:
 	var f := FileAccess.open(RECORDS_PATH, FileAccess.WRITE)
+	if f == null:
+		push_warning("無法寫入成就紀錄：%s" % error_string(FileAccess.get_open_error()))
+		return
 	f.store_string(JSON.stringify(records, "\t"))
 
 func has_achievement(id: String) -> bool:
