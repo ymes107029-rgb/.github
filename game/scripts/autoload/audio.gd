@@ -13,6 +13,7 @@ var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
 var _cache := {}
 var _last_play := {}
+var _fades := {}   # 每個音樂播放器目前的淡入淡出補間
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -61,6 +62,11 @@ func play_music(track: String, fade := 1.2) -> void:
 	var old := _active
 	var nxt := _music_b if _active == _music_a else _music_a
 	_active = nxt
+	# 先取消兩個播放器上還在進行的淡入淡出，避免舊的「淡出後停止」關掉新音樂
+	for p in [old, nxt]:
+		if _fades.has(p) and _fades[p].is_valid():
+			_fades[p].kill()
+		_fades.erase(p)
 	if track != "":
 		var stream = load(MUSIC_DIR + track + ".ogg")
 		if stream is AudioStreamOggVorbis:
@@ -70,10 +76,16 @@ func play_music(track: String, fade := 1.2) -> void:
 		nxt.play()
 		var t := create_tween()
 		t.tween_property(nxt, "volume_db", 0.0, fade)
+		_fades[nxt] = t
+	else:
+		nxt.stop()
 	if old.playing:
 		var t2 := create_tween()
 		t2.tween_property(old, "volume_db", -40.0, fade)
-		t2.tween_callback(old.stop)
+		t2.tween_callback(func():
+			if old != _active:
+				old.stop())
+		_fades[old] = t2
 
 func stop_music(fade := 1.0) -> void:
 	play_music("", fade)

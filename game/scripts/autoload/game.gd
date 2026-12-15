@@ -26,7 +26,7 @@ const ACHIEVEMENTS := {
 	"all_seals": {"name": "十二方印", "desc": "集齊所有印章。", "hidden": false},
 	"strokes_100": {"name": "筆耕不輟", "desc": "累計畫下 100 筆。", "hidden": false},
 	"kills_30": {"name": "除蠹能手", "desc": "累計擊退 30 隻蠹蟲或墨鴉。", "hidden": false},
-	"full_upgrade": {"name": "文房四寶", "desc": "把任一項工坊升級點滿。", "hidden": false},
+	"full_upgrade": {"name": "文房四寶", "desc": "把任一項工坊升級點滿（輕身也算）。", "hidden": false},
 	"gold_ink": {"name": "點石成金", "desc": "找到傳說中的金墨。", "hidden": true},
 	"cat": {"name": "貓也懂畫", "desc": "在留白之後找到墨貓。", "hidden": true},
 	"circle": {"name": "一筆圓滿", "desc": "在主選單的紙上畫一個圓。", "hidden": true},
@@ -156,8 +156,10 @@ func load_records() -> void:
 			return
 		var parsed = JSON.parse_string(f.get_as_text())
 		if parsed is Dictionary:
-			for k in parsed.keys():
-				records[k] = parsed[k]
+			if parsed.get("achievements") is Array:
+				records["achievements"] = parsed["achievements"]
+			if parsed.get("best_times") is Dictionary:
+				records["best_times"] = parsed["best_times"]
 
 func save_records() -> void:
 	var f := FileAccess.open(RECORDS_PATH, FileAccess.WRITE)
@@ -326,7 +328,7 @@ func buy_upgrade(id: String) -> bool:
 	data["pearls"] = int(data["pearls"]) - c
 	data["upgrades"][id] = upgrade_level(id) + 1
 	pearls_changed.emit(int(data["pearls"]))
-	if upgrade_level(id) >= int(UPGRADES[id]["max"]) and int(UPGRADES[id]["max"]) > 1:
+	if upgrade_level(id) >= int(UPGRADES[id]["max"]):
 		unlock("full_upgrade")
 	save_game()
 	return true

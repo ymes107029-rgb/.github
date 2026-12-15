@@ -118,7 +118,9 @@ func _end_leap() -> void:
 	var p := phase()
 	if p >= 2:
 		holes.append([leap_to.x, 70.0, 7.0])
-		level.spawn_enemy("b", Vector2(leap_to.x + 60, floor_y - 10))
+		# 場上蠹魚最多 3 隻，避免長時間戰鬥時越積越多
+		if level.get_tree().get_nodes_in_group("enemy").filter(func(e): return not e.dead).size() < 3:
+			level.spawn_enemy("b", Vector2(leap_to.x + 60, floor_y - 10))
 	if p >= 3:
 		for k in 4:
 			level.spawn_ink_rain(Vector2(randf_range(arena_left + 60, arena_right - 60), level.arena_top + 30), k * 0.25)
