@@ -75,7 +75,7 @@ game2/
 │  ├─ gen_art.py          產生圖示
 │  └─ build_font.py       依程式中用到的中文字縮減字型
 └─ tests/
-   ├─ test_runner.tscn    自動測試（902 項）
+   ├─ test_runner.tscn    自動測試（905 項）
    └─ screenshot.tscn     自動截圖
 ```
 

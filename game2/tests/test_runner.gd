@@ -76,6 +76,12 @@ func _test_save() -> void:
 	ok(Game.stat_max_hp() == 125.0, "船殼升級生效")
 	Game.delete_slot(2)
 	ok(Game.slot_info(2).is_empty(), "刪除存檔")
+	var bad := FileAccess.open(Game.slot_path(2), FileAccess.WRITE)
+	bad.store_string("{壞掉的檔案")
+	bad.close()
+	ok(Game.slot_info(2).has("corrupt"), "損毀存檔不會被當成空欄位")
+	ok(not Game.load_game(2), "損毀存檔不會被讀取")
+	Game.delete_slot(2)
 	Game.slot = keep_slot
 	Game.data = Game.new_data()
 	Game.slot = 2
@@ -249,7 +255,12 @@ func _test_flow() -> void:
 	ok(d.hud.over_panel.visible, "船殼破損顯示訊號中斷畫面")
 	ok(int(Game.data["crystals"]) == 17, "失敗時保留一半共鳴晶（%d）" % int(Game.data["crystals"]))
 	# 頭目結局
+	d.ending = false
+	d.player.dead = false
 	d.on_boss_dead()
+	var before := int(Game.data["crystals"])
+	d.on_player_dead()
+	ok(int(Game.data["crystals"]) == before and str(Game.last_dive_result["type"]) == "boss", "結算後死亡不會重複結算")
 	await _wait(5.0)
 	cs = get_tree().current_scene
 	ok(cs != null and cs.scene_file_path == "res://scenes/ending.tscn", "擊敗頭目後進入結局")

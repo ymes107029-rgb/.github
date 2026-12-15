@@ -141,7 +141,8 @@ func _read_json(path: String) -> Dictionary:
 		return {}
 	var parsed = JSON.parse_string(f.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return {}
+		# 檔案存在但損毀：回傳標記，避免被當成空欄位
+		return {"corrupt": true}
 	return parsed
 
 func start_new(i: int) -> void:
@@ -151,7 +152,7 @@ func start_new(i: int) -> void:
 
 func load_game(i: int) -> bool:
 	var d := _read_json(slot_path(i))
-	if d.is_empty():
+	if d.is_empty() or d.has("corrupt"):
 		return false
 	slot = i
 	var base := new_data()
@@ -182,8 +183,8 @@ func load_game(i: int) -> bool:
 func save_game() -> void:
 	data["saved"] = Time.get_datetime_string_from_system(false, true)
 	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data, "\t"))
+	if f == null or not f.store_string(JSON.stringify(data, "\t")):
+		push_error("存檔寫入失敗：%s" % slot_path(slot))
 
 func delete_slot(i: int) -> void:
 	if FileAccess.file_exists(slot_path(i)):
@@ -364,7 +365,6 @@ func make_button(text: String, cb: Callable, min_w: float = 260) -> Button:
 	b.custom_minimum_size = Vector2(min_w, 46)
 	b.pressed.connect(func(): Audio.sfx("click"); cb.call())
 	b.mouse_entered.connect(func(): if not b.disabled: Audio.sfx("hover", -8.0))
-	b.focus_entered.connect(func(): pass)
 	return b
 
 func make_label(text: String, size: int = 22, color: Color = Color(0.82, 0.95, 0.96)) -> Label:

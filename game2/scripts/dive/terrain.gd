@@ -63,8 +63,8 @@ func _lp(x: float, y: float) -> Vector2:
 	# 邊中點加上可重現的微小抖動，讓岩壁更像自然岩石
 	if fmod(x, 1.0) != 0.0 or fmod(y, 1.0) != 0.0:
 		var hsh := hash(Vector2i(int(x * 2), int(y * 2)))
-		var jx := float(hsh % 1000) / 1000.0 - 0.5
-		var jy := float((hsh / 1000) % 1000) / 1000.0 - 0.5
+		var jx := float(posmod(hsh, 1000)) / 1000.0 - 0.5
+		var jy := float(posmod(hsh / 1000, 1000)) / 1000.0 - 0.5
 		p += Vector2(jx, jy) * 9.0
 	return p
 

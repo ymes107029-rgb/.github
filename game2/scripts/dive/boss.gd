@@ -196,7 +196,8 @@ func _check_phase() -> void:
 	if np != phase:
 		phase = np
 		charge_speed = 560.0 + 70.0 * (phase - 1)
-		state = S.ROAM
+		if state != S.STUN:
+			state = S.ROAM
 		Audio.sfx("boss_roar", 2.0, 0.85)
 		dive.shake(12.0)
 		dive.sonar_ping(global_position, 900.0, false, Color(1.0, 0.35, 0.4))

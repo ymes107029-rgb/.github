@@ -153,8 +153,10 @@ func toast(msg: String) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("outline_size", 6)
 	toast_box.add_child(l)
-	if toast_box.get_child_count() > 4:
-		toast_box.get_child(0).queue_free()
+	while toast_box.get_child_count() > 4:
+		var old := toast_box.get_child(0)
+		toast_box.remove_child(old)
+		old.queue_free()
 	var tw := l.create_tween()
 	tw.tween_interval(2.6)
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
@@ -210,6 +212,7 @@ func _build_shop(root: Control) -> void:
 
 func open_shop(m: Node) -> void:
 	for c in shop_list.get_children():
+		shop_list.remove_child(c)
 		c.queue_free()
 	for it in m.ITEMS:
 		var id: String = it["id"]

@@ -66,7 +66,7 @@ func _latest_slot() -> int:
 	var best_t := ""
 	for i in Game.SAVE_SLOTS:
 		var d := Game.slot_info(i)
-		if not d.is_empty() and str(d.get("saved", "")) > best_t:
+		if not d.is_empty() and not d.has("corrupt") and str(d.get("saved", "")) > best_t:
 			best_t = str(d.get("saved", ""))
 			best = i
 	return best
@@ -268,7 +268,9 @@ class SlotPanel extends PanelContainer:
 			var h := HBoxContainer.new()
 			h.add_theme_constant_override("separation", 10)
 			var txt := "存檔 %d：（空）" % (i + 1)
-			if not d.is_empty():
+			if d.has("corrupt"):
+				txt = "存檔 %d：（檔案損毀，無法讀取）" % (i + 1)
+			elif not d.is_empty():
 				var saved := str(d.get("saved", "")).replace("T", " ")
 				var bd := "  ★已擊敗無聲者" if d.get("boss_defeated", false) else ""
 				txt = "存檔 %d：遊玩 %s｜共鳴晶 %d｜%s%s" % [i + 1, Game.format_time(float(d.get("playtime", 0))), int(d.get("crystals", 0)), saved.substr(0, 16), bd]
@@ -277,7 +279,7 @@ class SlotPanel extends PanelContainer:
 			var main := Game.make_button(txt, func(): _choose(i), 560)
 			main.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			main.add_theme_font_size_override("font_size", 18)
-			if not new_game and d.is_empty():
+			if not new_game and (d.is_empty() or d.has("corrupt")):
 				main.disabled = true
 			h.add_child(main)
 			var del := Game.make_button("刪除", func(): Game.delete_slot(i); _refresh(), 90)

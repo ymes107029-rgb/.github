@@ -564,6 +564,7 @@ func on_boss_dead() -> void:
 	Game.data["crystals"] = int(Game.data["crystals"]) + run_crystals + 150
 	Game.save_game()
 	ending = true
+	player.input_enabled = false
 	Game.last_dive_result = {"type": "boss"}
 	get_tree().create_timer(2.0).timeout.connect(func():
 		hud.fade_out(2.0, func(): Game.change_scene("res://scenes/ending.tscn")))
@@ -608,6 +609,8 @@ func finish(kind: String) -> void:
 		hud.fade_out(1.2, func(): Game.change_scene("res://scenes/base.tscn"))
 
 func on_player_dead() -> void:
+	if ending:
+		return
 	ending = true
 	player.input_enabled = false
 	spawn_spark(player.global_position, Color(1, 0.6, 0.4), 30)
