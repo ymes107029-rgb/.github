@@ -142,7 +142,13 @@ func _crash() -> void:
 			near_pillar = true
 	dive.shake(14.0 if near_pillar else 6.0)
 	Audio.sfx_at("boss_crash", global_position, 2.0, 1.0, 3000.0)
-	dive.spawn_spark(global_position + Vector2.from_angle(heading) * 26.0, Color(1, 0.8, 0.6), 20)
+	var cp := global_position + Vector2.from_angle(heading) * 26.0
+	dive.spawn_spark(cp, Color(1, 0.8, 0.6), 26)
+	dive.fx.shockwave(cp, 160.0 if near_pillar else 90.0, Color(1, 0.7, 0.5), 0.5)
+	dive.fx.glow(cp, 90.0, Color(1, 0.6, 0.4), 0.4)
+	if near_pillar:
+		dive.zoom_punch(0.07)
+		dive.hitstop(0.12, 0.1)
 	vel = -Vector2.from_angle(heading) * 120.0
 	if near_pillar:
 		state = S.STUN
@@ -168,7 +174,8 @@ func harpoon_hit(dmg: float, dir: Vector2, at: Vector2) -> void:
 		hp -= dmg
 		flash = 1.0
 		Audio.sfx_at("boss_hurt", at, 0.0, randf_range(0.9, 1.1))
-		dive.spawn_spark(at, Color(0.6, 1.0, 0.9), 10)
+		dive.spawn_spark(at, Color(0.6, 1.0, 0.9), 12)
+		dive.fx.glow(at, 40.0, Color(0.5, 1.0, 0.9), 0.25)
 		_check_phase()
 	else:
 		Audio.sfx_at("clink", at, -2.0, 0.6)
@@ -200,6 +207,8 @@ func _check_phase() -> void:
 			state = S.ROAM
 		Audio.sfx("boss_roar", 2.0, 0.85)
 		dive.shake(12.0)
+		dive.flash(Color(1, 0.35, 0.4), 0.45)
+		dive.zoom_punch(0.06)
 		dive.sonar_ping(global_position, 900.0, false, Color(1.0, 0.35, 0.4))
 		dive.hint("無聲者憤怒了！（第 %d 階段）" % phase)
 		for i in phase - 1:

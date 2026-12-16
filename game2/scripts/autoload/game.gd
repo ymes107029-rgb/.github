@@ -364,8 +364,35 @@ func make_button(text: String, cb: Callable, min_w: float = 260) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(min_w, 46)
 	b.pressed.connect(func(): Audio.sfx("click"); cb.call())
-	b.mouse_entered.connect(func(): if not b.disabled: Audio.sfx("hover", -8.0))
+	b.mouse_entered.connect(func():
+		if not b.disabled:
+			Audio.sfx("hover", -8.0)
+			_hover_scale(b, 1.04))
+	b.mouse_exited.connect(func(): _hover_scale(b, 1.0))
+	b.focus_entered.connect(func(): _hover_scale(b, 1.03))
+	b.focus_exited.connect(func(): _hover_scale(b, 1.0))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.button_down.connect(func(): _hover_scale(b, 0.96))
+	b.button_up.connect(func(): _hover_scale(b, 1.04))
 	return b
+
+func _hover_scale(c: Control, s: float) -> void:
+	if not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size * 0.5
+	var tw := c.create_tween()
+	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2(s, s), 0.14)
+
+## 面板彈出動畫。
+func pop_in(c: Control) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(0.9, 0.9)
+	c.modulate.a = 0.0
+	var tw := c.create_tween().set_parallel(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate:a", 1.0, 0.2)
 
 func make_label(text: String, size: int = 22, color: Color = Color(0.82, 0.95, 0.96)) -> Label:
 	var l := Label.new()
@@ -374,6 +401,28 @@ func make_label(text: String, size: int = 22, color: Color = Color(0.82, 0.95, 0
 	l.add_theme_color_override("font_color", color)
 	return l
 
+var _transition: CanvasLayer
+var _trans_rect: ColorRect
+var _changing := false
+
 func change_scene(path: String) -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file(path)
+	Engine.time_scale = 1.0
+	if _changing:
+		return
+	if _transition == null:
+		_transition = CanvasLayer.new()
+		_transition.layer = 100
+		add_child(_transition)
+		_trans_rect = ColorRect.new()
+		_trans_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_trans_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_trans_rect.color = Color(0.0, 0.01, 0.02, 0.0)
+		_transition.add_child(_trans_rect)
+	_changing = true
+	var tw := create_tween()
+	tw.tween_property(_trans_rect, "color:a", 1.0, 0.18)
+	tw.tween_callback(func():
+		get_tree().change_scene_to_file(path)
+		_changing = false)
+	tw.tween_property(_trans_rect, "color:a", 0.0, 0.35)

@@ -21,6 +21,8 @@ var input_enabled := true
 var speed := 230.0
 var tilt := 0.0
 var actions_done := {}
+var dash_time := 0.0
+var ghost_cd := 0.0
 
 func _ready() -> void:
 	kind = "player"
@@ -78,6 +80,12 @@ func _physics_process(delta: float) -> void:
 	if bubble_cd <= 0.0:
 		bubble_cd = 0.12
 		dive.spawn_bubble(global_position - Vector2.from_angle(body_angle) * 16.0, -vel * 0.1)
+	dash_time -= delta
+	if dash_time > 0.0:
+		ghost_cd -= delta
+		if ghost_cd <= 0.0:
+			ghost_cd = 0.025
+			dive.fx.ghost(global_position, body_angle)
 	if not input_enabled:
 		return
 	if Input.is_action_pressed("fire") and fire_cd <= 0.0 and not dive.ui_blocking():
@@ -109,6 +117,7 @@ func _fire() -> void:
 	hp_node.damage = Game.stat_harpoon_dmg()
 	dive.entities.add_child(hp_node)
 	vel -= aim * 30.0
+	dive.fx.glow(global_position + aim * 20.0, 22.0, Color(0.5, 1.0, 0.95), 0.15)
 	energy = max(energy - 0.6, 0.0)
 	Audio.sfx("harpoon", -3.0, randf_range(0.92, 1.08))
 	dive.emit_noise(global_position, 150.0, 0.3)
@@ -140,6 +149,8 @@ func _dash(input: Vector2) -> void:
 	dash_cd = 0.6
 	invuln = max(invuln, 0.3)
 	vel = d.normalized() * speed * 2.6
+	dash_time = 0.22
+	dive.fx.shockwave(global_position, 40.0, Color(0.5, 0.95, 1.0), 0.3)
 	Audio.sfx("dash", -2.0)
 	dive.emit_noise(global_position, 280.0, 0.5)
 	for i in 6:
@@ -170,6 +181,10 @@ func take_damage(amount: float, from_dir: Vector2, silent: bool = false) -> void
 		flash = 1.0
 		vel += from_dir.normalized() * 260.0
 		dive.shake(8.0)
+		dive.hitstop(0.07, 0.15)
+		dive.hud.hurt = 1.0
+		dive.fx.spark(global_position, Color(1, 0.5, 0.4), 10)
+		dive.damage_text(global_position, amount, Color(1, 0.45, 0.4))
 		Audio.sfx("hurt")
 	hp -= amount
 	if hp <= 0.0:
@@ -190,6 +205,17 @@ func _draw() -> void:
 		hull = Color(1.0, 0.5, 0.45)
 	if flash > 0.0:
 		hull = hull.lerp(Color.WHITE, flash)
+	# 推進器光暈與燈罩光
+	var tex: Texture2D = preload("res://scripts/dive/fx.gd").soft_texture()
+	var thrust := clampf(vel.length() / speed, 0.15, 1.3)
+	var back := -Vector2.from_angle(body_angle) * 20.0
+	draw_texture_rect(tex, Rect2(back - Vector2(14, 14) * thrust, Vector2(28, 28) * thrust), false, Color(0.4, 0.9, 1.0, 0.35 * thrust))
+	if lamp_on:
+		var flick := 1.0
+		if energy < max_energy * 0.15:
+			flick = 0.6 + 0.4 * float(int(t * 23.0) % 3 != 0)
+		var front := Vector2.from_angle(body_angle) * 10.0
+		draw_texture_rect(tex, Rect2(front - Vector2(18, 18), Vector2(36, 36)), false, Color(1, 0.95, 0.7, 0.45 * flick))
 	var xf := Transform2D(body_angle, Vector2.ZERO)
 	draw_set_transform_matrix(xf)
 	var bob := sin(t * 3.0) * 1.2

@@ -23,6 +23,9 @@ var map_img: Image
 var map_tex: ImageTexture
 var map_open := false
 var title_label: Label
+var vignette: ColorRect
+var flash_rect: ColorRect
+var hurt := 0.0
 
 func _ready() -> void:
 	layer = 10
@@ -31,6 +34,19 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Game.ui_theme
 	add_child(root)
+
+	vignette = ColorRect.new()
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://assets/shaders/vignette.gdshader")
+	vignette.material = sm
+	root.add_child(vignette)
+	flash_rect = ColorRect.new()
+	flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash_rect.color = Color(1, 1, 1, 0)
+	root.add_child(flash_rect)
 
 	gauges = GaugeDraw.new()
 	gauges.hud = self
@@ -140,6 +156,9 @@ func refresh_map() -> void:
 				map_img.set_pixel(x, y, Color(edge.r, edge.g, edge.b, 0.95) if border else Color(0.05, 0.08, 0.1, 0.7))
 	map_tex.update(map_img)
 
+func screen_flash(col: Color, a: float) -> void:
+	flash_rect.color = Color(col.r, col.g, col.b, a)
+
 func title(text: String) -> void:
 	title_label.text = text
 	var tw := create_tween()
@@ -150,6 +169,8 @@ func title(text: String) -> void:
 func toast(msg: String) -> void:
 	var l := Game.make_label(msg, 21, Color(1, 0.95, 0.8))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.modulate.a = 0.0
+	l.create_tween().tween_property(l, "modulate:a", 1.0, 0.25)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	l.add_theme_constant_override("outline_size", 6)
 	toast_box.add_child(l)
@@ -173,6 +194,22 @@ func _process(delta: float) -> void:
 	if dive == null:
 		return
 	hint_time -= delta
+	hurt = max(hurt - delta * 1.6, 0.0)
+	var sm := vignette.material as ShaderMaterial
+	var p: Node = dive.player
+	var low := 0.0
+	var low_hp := 0.0
+	if p and not p.dead:
+		if p.energy < p.max_energy * 0.2:
+			low = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		if p.hp < p.max_hp * 0.3:
+			low_hp = (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)) * 0.35
+	sm.set_shader_parameter("hurt", clamp(hurt + low_hp, 0.0, 1.0))
+	sm.set_shader_parameter("lowbat", low)
+	var vs := get_viewport().get_visible_rect().size
+	sm.set_shader_parameter("aspect", vs.x / max(vs.y, 1.0))
+	if flash_rect.color.a > 0.0:
+		flash_rect.color.a = max(flash_rect.color.a - delta * 2.5, 0.0)
 	if hint_time < 0.6:
 		hint_label.modulate.a = max(hint_time / 0.6, 0.0)
 	var it: Node = dive.nearest_interactable()
@@ -221,6 +258,7 @@ func open_shop(m: Node) -> void:
 		shop_list.add_child(b)
 	shop_msg.text = "這次潛航的共鳴晶：%d" % dive.run_crystals
 	shop_panel.visible = true
+	Game.pop_in(shop_panel)
 	dive.player.input_enabled = false
 	if shop_list.get_child_count() > 0:
 		(shop_list.get_child(0) as Button).grab_focus()
@@ -256,6 +294,7 @@ func show_log(title_text: String, body: String) -> void:
 	log_text.text = body
 	log_text.visible_ratio = 0.0
 	log_panel.visible = true
+	Game.pop_in(log_panel)
 	log_open = true
 	get_tree().paused = true
 	var tw := create_tween()
@@ -310,9 +349,7 @@ func show_game_over(lost: int, kept: int) -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(b)
 	over_panel.visible = true
-	over_panel.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(over_panel, "modulate:a", 1.0, 0.6)
+	Game.pop_in(over_panel)
 	b1.grab_focus()
 
 func fade_out(dur: float, cb: Callable) -> void:
@@ -324,6 +361,7 @@ func fade_out(dur: float, cb: Callable) -> void:
 # ── 自訂繪製元件 ─────────────────────────────────────
 class GaugeDraw extends Control:
 	var hud: Node
+	var lag := {}
 	func _draw() -> void:
 		var d: Node = hud.dive
 		if d == null or d.player == null:
@@ -349,7 +387,16 @@ class GaugeDraw extends Control:
 		var r := Rect2(pos + Vector2(48, 4), Vector2(240, 16))
 		draw_rect(r, Color(0.05, 0.08, 0.1))
 		var k: float = clamp(v / mx, 0.0, 1.0)
+		var lk: float = lag.get(label, k)
+		lk = k if k > lk else lerp(lk, k, 0.06)
+		lag[label] = lk
+		if lk > k:
+			draw_rect(Rect2(r.position + Vector2(r.size.x * k, 0), Vector2(r.size.x * (lk - k), r.size.y)), Color(1, 1, 1, 0.7))
 		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), col)
+		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y * 0.4)), Color(1, 1, 1, 0.18))
+		var shine := fposmod(Time.get_ticks_msec() * 0.0004, 1.6) - 0.3
+		if shine > 0.0 and shine < k:
+			draw_rect(Rect2(r.position + Vector2(r.size.x * shine, 0), Vector2(10, r.size.y)), Color(1, 1, 1, 0.15))
 		draw_rect(r, Color(1, 1, 1, 0.25), false, 1.0)
 		draw_string(Game.font, pos + Vector2(296, 19), "%d" % int(ceil(v)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.85, 0.95, 0.95))
 

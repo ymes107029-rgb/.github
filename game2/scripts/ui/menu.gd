@@ -230,6 +230,7 @@ class SimplePanel extends PanelContainer:
 		v.add_child(b)
 		await get_tree().process_frame
 		position = (get_viewport_rect().size - size) * 0.5
+		Game.pop_in(self)
 		b.grab_focus()
 	func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -259,6 +260,7 @@ class SlotPanel extends PanelContainer:
 		_refresh()
 		await get_tree().process_frame
 		position = (get_viewport_rect().size - size) * 0.5
+		Game.pop_in(self)
 	func _refresh() -> void:
 		for c in list.get_children():
 			c.queue_free()

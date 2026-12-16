@@ -17,10 +17,14 @@ func _ready() -> void:
 	await _shot_scene("res://scenes/base.tscn", "base_upgrade", 30, func(s): s._show_tab("upgrade"))
 	for z in [0, 1, 2, 3, 4, 5]:
 		Game.current_zone = z
-		await _shot_scene("res://scenes/dive.tscn", "dive_%d" % z, 70, func(s):
+		await _shot_scene("res://scenes/dive.tscn", "dive_%d" % z, 40, func(s):
 			if z == 4:
 				s.player.global_position = s.arena_center + Vector2(0, 250)
-			s.sonar_ping(s.player.global_position, 600.0, false))
+			s.sonar_ping(s.player.global_position, 600.0, true)
+			s.fx.burst(s.player.global_position + Vector2(120, 40), Color(0.6, 0.95, 1.0), 1.0)
+			s.player._fire()
+			s.damage_text(s.player.global_position + Vector2(80, -20), 15)
+			s.hud.hurt = 0.8)
 	Game.last_dive_result = {"type": "true"}
 	await _shot_scene("res://scenes/ending.tscn", "ending", 200, func(s): pass)
 	get_tree().quit()

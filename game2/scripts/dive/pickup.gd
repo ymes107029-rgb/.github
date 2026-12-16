@@ -47,6 +47,14 @@ func _physics_process(delta: float) -> void:
 
 static func draw_crystal(ci: CanvasItem, tt: float, s: float, col: Color = Color(0.55, 1.0, 0.95)) -> void:
 	var pulse := 0.75 + 0.25 * sin(tt * 3.0)
+	var tex: Texture2D = preload("res://scripts/dive/fx.gd").soft_texture()
+	ci.draw_texture_rect(tex, Rect2(Vector2(-26, -26) * s, Vector2(52, 52) * s), false, Color(col.r, col.g, col.b, 0.22 * pulse))
+	# 閃爍的星芒
+	var tw := maxf(sin(tt * 1.7 + s * 3.0), 0.0)
+	if tw > 0.8:
+		var k := (tw - 0.8) * 5.0
+		ci.draw_line(Vector2(-9 * k, -6) * s, Vector2(9 * k, -6) * s, Color(1, 1, 1, k), 1.0)
+		ci.draw_line(Vector2(0, -6 - 9 * k) * s, Vector2(0, -6 + 9 * k) * s, Color(1, 1, 1, k), 1.0)
 	ci.draw_circle(Vector2.ZERO, 16.0 * s, Color(col.r, col.g, col.b, 0.10 * pulse))
 	ci.draw_circle(Vector2.ZERO, 9.0 * s, Color(col.r, col.g, col.b, 0.18 * pulse))
 	var shard := func(off: Vector2, hgt: float, wd: float, rot: float):

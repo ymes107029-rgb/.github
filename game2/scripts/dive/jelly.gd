@@ -36,7 +36,8 @@ func _draw() -> void:
 		col = col.lerp(Color.WHITE, flash)
 	var sx := 1.0 + pulse * 0.18
 	var sy := 1.0 - pulse * 0.12
-	draw_circle(Vector2.ZERO, 30.0, Color(col.r, col.g, col.b, 0.08))
+	var tex: Texture2D = preload("res://scripts/dive/fx.gd").soft_texture()
+	draw_texture_rect(tex, Rect2(-40, -40, 80, 80), false, Color(col.r, col.g, col.b, 0.25 + pulse * 0.15))
 	# 觸手
 	for i in 5:
 		var x0 := -8.0 + i * 4.0

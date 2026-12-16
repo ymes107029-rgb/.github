@@ -66,6 +66,11 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, 18.0, Color(0.02, 0.0, 0.05))
 			draw_circle(Vector2.ZERO, 12.0 + sin(t * 2.0) * 2.0, Color(col.r, col.g, col.b, 0.35))
 			draw_circle(Vector2.ZERO, 70.0, Color(col.r, col.g, col.b, 0.05))
+			for i in 10:
+				var k := fmod(t * 0.35 + i / 10.0, 1.0)
+				var ang := i * 2.4 + t * 1.5
+				var rr := 70.0 * (1.0 - k)
+				draw_circle(Vector2.from_angle(ang) * rr, 2.2 * (1.0 - k) + 0.6, Color(col.r, col.g, col.b, k * 0.9))
 		"dispenser":
 			var ready := cd <= 0.0
 			var c2 := Color(1.0, 0.6, 0.3) if ready else Color(0.4, 0.3, 0.25)

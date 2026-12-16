@@ -35,6 +35,9 @@ func _physics_process(_delta: float) -> void:
 	last_state = s
 	erupting = s == 2
 	glow = 0.95 if erupting else (0.55 if s == 1 else 0.3)
+	if erupting and randf() < 0.5:
+		var v := Vector2.from_angle(randf() * TAU) * randf_range(40, 140)
+		dive.fx.sparks.append({"p": global_position, "v": v, "life": randf_range(0.3, 0.8), "c": Color(1, randf_range(0.4, 0.8), 0.2), "w": 2.0})
 	if erupting and player_dist() < 62.0:
 		dive.player.take_damage(12.0, dive.player.global_position - global_position)
 	if s == 1 and randf() < 0.3:

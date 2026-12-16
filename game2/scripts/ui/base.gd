@@ -202,7 +202,13 @@ func _show_tab(id: String) -> void:
 	for b in tab_bar.get_children():
 		(b as Button).button_pressed = b.name == id
 	for c in content.get_children():
+		content.remove_child(c)
 		c.queue_free()
+	content.modulate.a = 0.0
+	content.position.x = 16
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(content, "modulate:a", 1.0, 0.22)
+	tw.tween_property(content, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	match id:
 		"dive": _tab_dive()
 		"upgrade": _tab_upgrade()

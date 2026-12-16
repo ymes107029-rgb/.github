@@ -9,6 +9,7 @@ const BossScript := preload("res://scripts/dive/boss.gd")
 const WhaleScript := preload("res://scripts/dive/whale.gd")
 const SonarRing := preload("res://scripts/dive/sonar_ring.gd")
 const FxScript := preload("res://scripts/dive/fx.gd")
+const PlanktonScript := preload("res://scripts/dive/plankton.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const PauseScript := preload("res://scripts/ui/pause_menu.gd")
 const ENEMY_SCRIPTS := {
@@ -50,6 +51,9 @@ var boss_spawned := false
 var pending_true_end := false
 var arena_center := Vector2.ZERO
 var pillars: Array[Vector2] = []
+var plankton: Node2D
+var zoom_kick := 0.0
+var hitstop_left := 0.0
 
 func _ready() -> void:
 	zone = Game.current_zone
@@ -117,11 +121,20 @@ func _build_world() -> void:
 	fx = FxScript.new()
 	fx.dive = self
 	fx.z_index = 6
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	fx.material = add_mat
 	add_child(fx)
 	player = PlayerScript.new()
 	player.dive = self
 	player.position = terrain.tile_center(cave["start"])
 	add_child(player)
+	plankton = PlanktonScript.new()
+	plankton.dive = self
+	plankton.color = cols[0].lerp(Color(0.6, 1.0, 0.95), 0.4)
+	plankton.material = add_mat
+	plankton.z_index = 1
+	add_child(plankton)
 	camera = Camera2D.new()
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 6.0
@@ -330,7 +343,10 @@ func sonar_ping(pos: Vector2, rng_r: float, from_player: bool, col: Color = Colo
 	r.color = col
 	r.position = pos
 	add_child(r)
+	fx.glow(pos, 60.0, col, 0.5)
+	fx.shockwave(pos, 70.0, col, 0.35)
 	if from_player:
+		zoom_punch(0.025)
 		Audio.sfx("sonar", 0.0, randf_range(0.97, 1.03))
 		emit_noise(pos, rng_r * 1.15, 1.0)
 
@@ -376,6 +392,22 @@ func spawn_bubble(p: Vector2, v: Vector2) -> void:
 func spawn_spark(p: Vector2, col: Color, n: int) -> void:
 	fx.spark(p, col, n)
 
+## 頓幀：短暫放慢時間，讓打擊更有份量。
+func hitstop(dur: float, scale: float = 0.08) -> void:
+	if ending:
+		return
+	Engine.time_scale = scale
+	hitstop_left = max(hitstop_left, dur)
+
+func zoom_punch(a: float) -> void:
+	zoom_kick = max(zoom_kick, a)
+
+func flash(col: Color, a: float) -> void:
+	hud.screen_flash(col, a)
+
+func damage_text(p: Vector2, dmg: float, col: Color = Color(1, 0.95, 0.7)) -> void:
+	fx.text(p + Vector2(0, -18), str(int(round(dmg))), col, 18 if dmg < 25 else 24)
+
 func shake(a: float) -> void:
 	if Game.settings["shake"]:
 		shake_amt = max(shake_amt, a)
@@ -414,6 +446,13 @@ func depth_m() -> int:
 # ── 主迴圈 ───────────────────────────────────────────
 func _process(delta: float) -> void:
 	now += delta
+	if hitstop_left > 0.0:
+		hitstop_left -= delta / max(Engine.time_scale, 0.01)
+		if hitstop_left <= 0.0:
+			Engine.time_scale = 1.0
+	zoom_kick = max(zoom_kick - delta * 0.12, 0.0)
+	var z := 1.0 + zoom_kick
+	camera.zoom = Vector2(z, z)
 	if player:
 		Audio.listener = player.global_position
 		var look := Vector2.ZERO
@@ -492,11 +531,14 @@ func collect(p: Node) -> void:
 		"crystal":
 			run_crystals += crystal_value()
 			Audio.sfx("crystal", -4.0, randf_range(0.95, 1.25))
-			spawn_spark(p.global_position, Color(0.6, 1, 0.95), 4)
+			spawn_spark(p.global_position, Color(0.6, 1, 0.95), 5)
+			fx.glow(p.global_position, 26.0, Color(0.5, 1, 0.95), 0.3)
+			fx.text(p.global_position, "+%d" % crystal_value(), Color(0.6, 1, 0.95), 15)
 		"bigcrystal":
 			run_crystals += crystal_value() * 5
 			Audio.sfx("crystal", 0.0, 0.8)
-			spawn_spark(p.global_position, Color(0.8, 0.7, 1), 10)
+			fx.burst(p.global_position, Color(0.8, 0.7, 1), 0.8)
+			fx.text(p.global_position, "+%d" % (crystal_value() * 5), Color(0.85, 0.75, 1), 22)
 			toast("大型共鳴晶 +%d" % (crystal_value() * 5))
 		"battery":
 			player.recharge(35.0)
@@ -523,6 +565,9 @@ func collect(p: Node) -> void:
 			Game.save_game()
 			Audio.sfx("fragment")
 			shake(4.0)
+			fx.burst(p.global_position, Color(1, 0.9, 0.6), 2.0)
+			flash(Color(1, 0.95, 0.8), 0.45)
+			sonar_ping(p.global_position, 700.0, false, Color(1, 0.9, 0.6))
 			var n := (Game.data["fragments"] as Array).size()
 			hud.show_log("鯨歌碎片（%d／4）" % n, "一段古老而溫柔的旋律流進回聲的聲納陣列。\n" + ("四段碎片終於湊齊了。母艦上的芮塔博士或許能解讀它……" if n >= 4 else "還有其他碎片沉睡在別的海域。仔細聽，牠們藏在有裂痕的岩壁後面。"))
 
@@ -530,7 +575,9 @@ func on_enemy_killed(e: Node) -> void:
 	run_kills += 1
 	Game.data["stats"]["kills"] = int(Game.data["stats"]["kills"]) + 1
 	Audio.sfx_at("enemy_die", e.global_position)
-	spawn_spark(e.global_position, Color(0.8, 0.9, 1.0), 14)
+	fx.burst(e.global_position, Color(0.6, 0.95, 1.0), 1.0)
+	hitstop(0.06)
+	shake(4.0)
 	var drops := 1 if e.kind in ["jelly", "shrimp"] else 2
 	if e.kind == "boss":
 		return
@@ -550,12 +597,26 @@ func _spawn_boss() -> void:
 	boss.sonar_time = now
 	Audio.sfx("boss_roar", 3.0)
 	shake(16.0)
+	zoom_punch(0.08)
+	flash(Color(1, 0.3, 0.35), 0.35)
+	sonar_ping(boss.global_position, 900.0, false, Color(1.0, 0.35, 0.4))
 	Audio.music("boss")
 	Game.discover("boss")
 	hint("牠看不見，只聽得見聲音。用誘餌浮標（Q）或魚叉打牆的聲響，引牠撞上石柱！")
 
 func boss_dying() -> void:
 	Audio.stop_music(2.0)
+	flash(Color(1, 1, 1), 0.8)
+	zoom_punch(0.12)
+	hitstop(0.35, 0.05)
+	if boss:
+		for i in 6:
+			get_tree().create_timer(0.4 * i).timeout.connect(func():
+				if is_instance_valid(boss):
+					var sp: Vector2 = boss.segs[randi() % boss.segs.size()]
+					fx.burst(sp, Color(0.6, 1.0, 0.95), 1.6)
+					shake(10.0)
+					Audio.sfx("enemy_die", 0.0, 0.6))
 	hint("……")
 
 func on_boss_dead() -> void:
@@ -602,6 +663,8 @@ func finish(kind: String) -> void:
 	Game.save_game()
 	Game.last_dive_result = {"type": kind, "zone": zone, "crystals": kept, "found": run_crystals, "kills": run_kills, "first_clear": first_clear}
 	Audio.sfx("ascend" if kind != "clear" else "gate")
+	fx.burst(player.global_position, Color(0.5, 1.0, 0.8) if kind != "clear" else Color(1, 0.85, 0.4), 1.6)
+	zoom_punch(0.15)
 	if kind == "clear" and zone == 3:
 		Game.current_zone = Game.ZONE_BOSS
 		hud.fade_out(1.5, func(): Game.change_scene("res://scenes/dive.tscn"))
@@ -616,6 +679,8 @@ func on_player_dead() -> void:
 	spawn_spark(player.global_position, Color(1, 0.6, 0.4), 30)
 	Audio.sfx("explode")
 	shake(14.0)
+	fx.burst(player.global_position, Color(1, 0.6, 0.4), 2.2)
+	flash(Color(1, 0.4, 0.3), 0.6)
 	var kept := int(run_crystals * 0.5)
 	Game.data["crystals"] = int(Game.data["crystals"]) + kept
 	Game.data["stats"]["losses"] = int(Game.data["stats"]["losses"]) + 1
@@ -633,6 +698,7 @@ func go_base() -> void:
 
 func _exit_tree() -> void:
 	Audio.listener_active = false
+	Engine.time_scale = 1.0
 
 # ── 內部繪製類別 ─────────────────────────────────────
 class BgDraw extends Control:
@@ -653,6 +719,12 @@ class BgDraw extends Control:
 		if dive and dive.camera:
 			cam = dive.camera.get_screen_center_position()
 			tt = dive.now
+		# 光束（淺海與鯨落）
+		if dive and dive.zone in [0, 1, Game.ZONE_SECRET]:
+			var ra := 0.03 if dive.zone != 1 else 0.015
+			for i in 6:
+				var x0 := fposmod(i * 260.0 - cam.x * 0.08 + sin(tt * 0.15 + i) * 40.0, s.x + 400) - 200
+				draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 + 60, 0), Vector2(x0 + 260, s.y), Vector2(x0 + 120, s.y)]), Color(0.6, 0.95, 1.0, ra * (0.6 + 0.4 * sin(tt * 0.5 + i * 1.7))))
 		# 海雪：深海中緩緩下沉的有機微粒
 		for p in snow:
 			var x := fposmod(p.x * s.x - cam.x * p.z * 0.5 + sin(tt * 0.3 + p.y * 20.0) * 10.0, s.x)

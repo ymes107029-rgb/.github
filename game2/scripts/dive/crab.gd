@@ -41,7 +41,8 @@ func harpoon_hit(dmg: float, dir: Vector2, at: Vector2) -> void:
 	if dir.normalized().dot(front) < -0.3:
 		# 打在正面鐵殼上
 		Audio.sfx_at("clink", at, 0.0, 1.4)
-		dive.spawn_spark(at, Color(1, 1, 0.8), 6)
+		dive.spawn_spark(at, Color(1, 1, 0.8), 8)
+		dive.fx.text(at, "彈開", Color(0.8, 0.85, 0.9), 15)
 		sonar_time = max(sonar_time, dive.now - 2.0)
 		flash = 0.3
 		if not dive.player.actions_done.has("crab_hint"):

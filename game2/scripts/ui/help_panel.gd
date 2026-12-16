@@ -53,6 +53,7 @@ func _ready() -> void:
 	v.add_child(back)
 	await get_tree().process_frame
 	position = (get_viewport_rect().size - size) * 0.5
+	Game.pop_in(self)
 	back.grab_focus()
 
 func _close() -> void:

@@ -39,11 +39,17 @@ func _physics_process(delta: float) -> void:
 
 func _hit_entity(e: Node) -> void:
 	done = true
+	var before: float = e.hp
 	if e.has_method("harpoon_hit"):
 		e.harpoon_hit(damage, dir, global_position)
 	else:
 		e.hit(damage, dir)
-	dive.spawn_spark(global_position, Color(1, 0.9, 0.6), 8)
+	var dealt: float = before - e.hp
+	if dealt > 0.0:
+		dive.damage_text(global_position, dealt)
+		dive.hitstop(0.03, 0.2)
+	dive.spawn_spark(global_position, Color(1, 0.9, 0.6), 10)
+	dive.fx.glow(global_position, 30.0, Color(1, 0.85, 0.5), 0.2)
 	Audio.sfx_at("hit", global_position, -2.0, randf_range(0.9, 1.1))
 	queue_free()
 
@@ -58,7 +64,8 @@ func _hit_wall(tl: Vector2i) -> void:
 			dive.shake(6.0)
 			dive.toast("岩壁碎裂了！後面好像有空間……")
 	else:
-		dive.spawn_spark(back, Color(0.7, 0.9, 1.0), 6)
+		dive.spawn_spark(back, Color(0.7, 0.9, 1.0), 7)
+		dive.fx.glow(back, 20.0, Color(0.6, 0.9, 1.0), 0.18)
 		Audio.sfx_at("clink", back, -6.0, randf_range(0.9, 1.15))
 	dive.emit_noise(back, 260.0, 0.45)
 	queue_free()
@@ -75,3 +82,5 @@ func _draw() -> void:
 	draw_line(tail, Vector2.ZERO, Color(0.75, 0.9, 0.95), 2.0)
 	draw_line(Vector2.ZERO, dir * 6.0, Color(1, 1, 0.8), 3.0)
 	draw_circle(dir * 6.0, 3.0, Color(0.6, 1.0, 0.95, 0.8))
+	var tex: Texture2D = preload("res://scripts/dive/fx.gd").soft_texture()
+	draw_texture_rect(tex, Rect2(dir * 6.0 - Vector2(12, 12), Vector2(24, 24)), false, Color(0.5, 1.0, 0.95, 0.6))
