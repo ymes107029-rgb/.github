@@ -310,13 +310,8 @@ func _fence(x: int, z: int, fence_body: StaticBody3D) -> void:
 func _water_plane() -> void:
 	if not markers.has("~") and not markers.has("="):
 		return
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.08, 0.16, 0.3, 0.72)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 0.05
-	m.metallic = 0.3
-	m.emission_enabled = true
-	m.emission = Color(0.02, 0.05, 0.1)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/water.gdshader")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c in all("~") + all("="):

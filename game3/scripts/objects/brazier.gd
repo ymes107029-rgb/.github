@@ -82,7 +82,8 @@ func hold(delta: float) -> void:
 	if not lit:
 		return
 	progress += delta
-	fire.amount = 60
+	if fmod(progress, 0.25) < delta:
+		FX.burst(get_parent(), global_position + Vector3(0, 1.4, 0), Color(1.0, 0.6, 0.25), 6, 2.0, 0.12, 0.5, -2.0)
 	fire.scale_amount_max = 1.0 - progress / HOLD_TIME * 0.7
 	if progress >= HOLD_TIME:
 		lit = false

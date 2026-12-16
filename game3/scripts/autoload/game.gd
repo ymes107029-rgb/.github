@@ -21,7 +21,7 @@ var levels: Array = []
 var font: Font
 var settings := {
 	"master": 0.8, "music": 0.65, "sfx": 0.85, "sens": 0.25, "invert_y": false,
-	"fullscreen": false, "show_cones": true, "glow": true, "last_slot": -1,
+	"fullscreen": false, "show_cones": true, "glow": true, "post": true, "last_slot": -1,
 }
 var slot := -1
 var data: Dictionary = {}
@@ -341,7 +341,66 @@ func goto_ending(kind: String) -> void:
 	save_current()
 	_change("res://scenes/ending.tscn")
 
+var _fade_layer: CanvasLayer
+var _fade_rect: ColorRect
+var _changing := false
+
+const INK_SHADER := """shader_type canvas_item;
+// 墨水暈開轉場：由四周向中央吞沒
+uniform float progress = 0.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	vec2 uv = UV;
+	float n = vn(uv * vec2(7.0, 4.0)) * 0.6 + vn(uv * vec2(19.0, 11.0)) * 0.4;
+	float d = length((uv - 0.5) * vec2(1.6, 1.0));
+	float v = d * 0.95 + n * 0.45;
+	float thr = 1.45 - progress * 1.75;
+	float a = smoothstep(thr - 0.03, thr + 0.03, v);
+	float edge = smoothstep(thr - 0.09, thr, v) - a;
+	COLOR = vec4(mix(vec3(0.02, 0.01, 0.03), vec3(0.35, 0.08, 0.05), edge * 0.6), clamp(a + edge * 0.5, 0.0, 1.0));
+}"""
+
+func _ensure_fade() -> void:
+	if _fade_layer:
+		return
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 100
+	add_child(_fade_layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = INK_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("progress", 0.0)
+	_fade_rect.material = m
+	_fade_layer.add_child(_fade_rect)
+
+func _set_fade(v: float) -> void:
+	(_fade_rect.material as ShaderMaterial).set_shader_parameter("progress", v)
+
 func _change(path: String) -> void:
 	get_tree().paused = false
+	Engine.time_scale = 1.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().call_deferred("change_scene_to_file", path)
+	if _changing:
+		return
+	_changing = true
+	_ensure_fade()
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_method(_set_fade, 0.0, 1.0, 0.45).set_ease(Tween.EASE_IN)
+	await tw.finished
+	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_changing = false
+	var tw2 := create_tween().set_ignore_time_scale(true)
+	tw2.tween_method(_set_fade, 1.0, 0.0, 0.6).set_ease(Tween.EASE_OUT)
+	await tw2.finished
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -59,8 +59,31 @@ func _mi(mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
 	add_child(mi)
 	return mi
 
+var _sparkles: CPUParticles3D
+
 func set_active(v: bool) -> void:
+	if v and not active and is_inside_tree():
+		FX.shockwave(get_parent(), global_position, Color(1.0, 0.85, 0.5, 0.9), 4.0, 0.8)
 	active = v
+	if _sparkles == null:
+		_sparkles = CPUParticles3D.new()
+		_sparkles.amount = 30
+		_sparkles.lifetime = 2.0
+		_sparkles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_sparkles.emission_box_extents = Vector3(0.9, 0.1, 0.5)
+		_sparkles.direction = Vector3.UP
+		_sparkles.spread = 10.0
+		_sparkles.gravity = Vector3(0, 0.8, 0)
+		_sparkles.initial_velocity_min = 0.3
+		_sparkles.initial_velocity_max = 0.9
+		_sparkles.color = Color(1.0, 0.8, 0.45)
+		var q := QuadMesh.new()
+		q.size = Vector2(0.08, 0.08)
+		q.material = FX._mat(Color.WHITE, true)
+		_sparkles.mesh = q
+		_sparkles.position = Vector3(0, 0.1, 0)
+		add_child(_sparkles)
+	_sparkles.emitting = v
 
 func _process(delta: float) -> void:
 	_t += delta

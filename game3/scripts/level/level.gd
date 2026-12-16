@@ -48,6 +48,7 @@ func _ready() -> void:
 	_spawn_objects()
 	_spawn_player()
 	_spawn_guards()
+	_spawn_ambience()
 	hud = HUD.new()
 	add_child(hud)
 	hud.level_name.text = def["name"]
@@ -228,6 +229,17 @@ func _spawn_player() -> void:
 	player.set_start_yaw(_open_yaw(builder.first("S")))
 	player.yaw_node.global_position = start_pos
 
+func _spawn_ambience() -> void:
+	# 螢火與飄塵跟著玩家，粒子留在世界中
+	var fire := FX.ambient_motes(player, Color(1.0, 0.8, 0.35, 0.9), 34, Vector3(13, 2.5, 13), 0.08)
+	fire.position = Vector3(0, 1.8, 0)
+	var dust := FX.ambient_motes(player, Color(0.55, 0.65, 1.0, 0.5), 70, Vector3(10, 3, 10), 0.04)
+	dust.position = Vector3(0, 2.0, 0)
+	if def.get("boss", false):
+		var ember := FX.ambient_motes(player, Color(1.0, 0.4, 0.15, 0.9), 80, Vector3(14, 4, 14), 0.09)
+		ember.gravity = Vector3(0, 0.4, 0)
+		ember.position = Vector3(0, 2.0, 0)
+
 func _spawn_guards() -> void:
 	for gd in def.get("guards", []):
 		var pts: Array[Vector3] = []
@@ -269,6 +281,21 @@ func has_los(a: Vector3, b: Vector3, exclude: Array = []) -> bool:
 func player_invuln() -> bool:
 	return invuln > 0.0
 
+# ---------------------------------------------------------------- 打擊感
+var _hitstop_id := 0
+
+## 短暫慢動作（以真實時間計算）
+func hit_stop(duration: float, scale := 0.25) -> void:
+	_hitstop_id += 1
+	var my := _hitstop_id
+	Engine.time_scale = scale
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if my == _hitstop_id:
+		Engine.time_scale = 1.0
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
 # ---------------------------------------------------------------- 事件
 func emit_noise(pos: Vector3, radius: float, kind: String) -> void:
 	for g in guards:
@@ -292,6 +319,7 @@ func spawn_noise_ring(pos: Vector3, radius: float) -> void:
 	tw.tween_property(mi, "scale", Vector3(radius, 1.0, radius), 0.7).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(m, "albedo_color:a", 0.0, 0.7)
 	tw.tween_callback(mi.queue_free)
+	FX.burst(self, pos + Vector3(0, 0.1, 0), Color(0.75, 0.7, 0.6), 14, 2.5, 0.16, 0.6, -5.0, false, 70.0)
 
 func on_guard_chase(g: Guard) -> void:
 	if phase != "play":
@@ -300,6 +328,14 @@ func on_guard_chase(g: Guard) -> void:
 		chases += 1
 	chasing[g] = true
 	Audio.play_music("mus_tense", 0.4)
+	FX.shockwave(self, g.global_position, Color(1.0, 0.15, 0.1, 0.9), 6.0, 0.55, 0.12)
+	FX.burst(self, g.global_position + Vector3(0, 2.4, 0), Color(1.0, 0.3, 0.15), 30, 4.5, 0.2, 0.6, -3.0)
+	FX.flash(self, g.global_position + Vector3(0, 2.0, 0), Color(1.0, 0.2, 0.1), 5.0, 8.0, 0.5)
+	player.shake(0.35)
+	if hud:
+		hud.flash(Color(1.0, 0.1, 0.05, 0.35))
+		hud.pulse_aberration(1.0)
+	hit_stop(0.22, 0.3)
 	for o in guards:
 		if o != g and o.global_position.distance_to(g.global_position) < 14.0:
 			o.alarm_to(player.global_position)
@@ -313,6 +349,13 @@ func sentinel_alarm(s: Sentinel, pos: Vector3) -> void:
 	chases += 1
 	Audio.sfx_at("gong", s.global_position + Vector3(0, 3, 0), self, 4.0)
 	show_toast("眼燈發現了你！附近的守衛正趕過來。")
+	FX.shockwave(self, s.global_position, Color(1.0, 0.2, 0.1, 0.9), 12.0, 0.9, 0.06)
+	FX.shockwave(self, s.global_position, Color(1.0, 0.5, 0.2, 0.7), 7.0, 0.6, 0.1)
+	FX.burst(self, s.global_position + Vector3(0, 3.6, 0), Color(1.0, 0.35, 0.15), 40, 5.0, 0.2, 0.8)
+	if hud:
+		hud.flash(Color(1.0, 0.25, 0.1, 0.25))
+		hud.pulse_aberration(0.7)
+	player.shake(0.3)
 	for g in guards:
 		if g.global_position.distance_to(s.global_position) < 22.0:
 			g.alarm_to(pos)
@@ -333,12 +376,20 @@ func boss_hit_player() -> void:
 	lives -= 1
 	Audio.sfx("hurt", 0.0)
 	player.shake(0.5)
+	FX.ink(self, player.global_position + Vector3(0, 1.0, 0), 30, 5.0)
+	FX.burst(self, player.global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.5), 30, 6.0, 0.2, 0.5)
+	if hud:
+		hud.flash(Color(1.0, 0.9, 0.7, 0.55))
+		hud.pulse_aberration(1.2)
+	hit_stop(0.3, 0.2)
 	if lives <= 0:
 		_fail("影命耗盡，被燈主的光吞沒了……")
 		return
 	invuln = 2.5
 	show_toast("被光照到了！剩下 %d 條影命。" % lives)
 	player.respawn(start_pos)
+	FX.ink(self, start_pos + Vector3(0, 0.8, 0), 24, 3.0)
+	FX.shockwave(self, start_pos, Color(0.6, 0.3, 1.0, 0.8), 3.0, 0.5)
 	_update_objective()
 
 func show_toast(text: String) -> void:
@@ -346,11 +397,20 @@ func show_toast(text: String) -> void:
 		hud.show_toast(text)
 
 func _on_pickup(p: Pickup) -> void:
+	var at := p.global_position + Vector3(0, 0.9, 0)
 	match p.kind:
 		"coin":
 			coins += 10
 			Audio.sfx("coin", -4.0, 0.05)
+			FX.burst(self, at, Color(1.0, 0.8, 0.3), 18, 3.0, 0.13, 0.55, -4.0)
+			FX.float_text(self, at + Vector3(0, 0.4, 0), "+10", Color(1.0, 0.85, 0.4))
 		"fragment":
+			FX.burst(self, at, Color(1.0, 0.5, 0.2), 40, 4.5, 0.18, 0.9, -1.0)
+			FX.shockwave(self, p.global_position, Color(1.0, 0.55, 0.2, 0.9), 4.0, 0.6)
+			FX.flash(self, at, Color(1.0, 0.55, 0.25), 4.0, 6.0, 0.6)
+			FX.float_text(self, at + Vector3(0, 0.5, 0), "皮影殘片", Color(1.0, 0.65, 0.35), 72)
+			if hud:
+				hud.flash(Color(1.0, 0.6, 0.3, 0.2))
 			fragments_found.append(p.frag_id)
 			Audio.sfx("fragment", 0.0)
 			var total: int = Game.data["fragments"].size() + fragments_found.size()
@@ -358,6 +418,14 @@ func _on_pickup(p: Pickup) -> void:
 		"soul":
 			soul_taken = true
 			Audio.sfx("soul", 0.0)
+			FX.burst(self, at, Color(0.55, 0.85, 1.0), 70, 6.0, 0.22, 1.2, 1.5)
+			FX.shockwave(self, p.global_position, Color(0.5, 0.8, 1.0, 1.0), 9.0, 0.9, 0.08)
+			FX.shockwave(self, p.global_position, Color(0.8, 0.95, 1.0, 0.8), 5.0, 0.6, 0.14)
+			FX.flash(self, at, Color(0.55, 0.85, 1.0), 8.0, 12.0, 1.2)
+			player.shake(0.25)
+			if hud:
+				hud.flash(Color(0.7, 0.9, 1.0, 0.45))
+			hit_stop(0.35, 0.25)
 			show_toast("取回魂火！前往戲台出口。")
 			if exit_gate:
 				exit_gate.set_active(true)
@@ -366,6 +434,11 @@ func _on_pickup(p: Pickup) -> void:
 func _on_cat() -> void:
 	if not cat_found:
 		cat_found = true
+		var cat_pos := player.global_position + Vector3(0, 1.0, 0)
+		for c in get_tree().get_nodes_in_group("interactable"):
+			if c is ShadowCat:
+				cat_pos = c.global_position + Vector3(0, 0.6, 0)
+		FX.burst(self, cat_pos, Color(1.0, 0.45, 0.6), 26, 2.5, 0.2, 1.2, 1.2)
 		var known: Array = Game.data["cats"]
 		var n := known.size() + (0 if known.has(int(def["id"])) else 1)
 		show_toast("黑貓墨點蹭了蹭你。（找到 %d / %d 隻）" % [n, Game.TOTAL_CATS])
@@ -375,10 +448,22 @@ func _on_brazier(_b: Brazier) -> void:
 	braziers_left -= 1
 	if boss:
 		boss.on_brazier_out(braziers_left)
-	player.shake(0.4)
+	player.shake(0.6)
+	var bp := _b.global_position
+	FX.smoke(self, bp + Vector3(0, 1.4, 0), Color(0.2, 0.18, 0.2), 30, 2.6, 1.1)
+	FX.burst(self, bp + Vector3(0, 1.4, 0), Color(1.0, 0.55, 0.2), 60, 7.0, 0.2, 1.0, -6.0)
+	FX.shockwave(self, bp, Color(1.0, 0.5, 0.2, 1.0), 10.0, 0.8, 0.08)
+	FX.flash(self, bp + Vector3(0, 2, 0), Color(1.0, 0.6, 0.3), 8.0, 12.0, 0.8)
+	if boss:
+		FX.burst(self, boss.body.global_position, Color(1.0, 0.8, 0.4), 50, 8.0, 0.3, 1.0, -4.0)
+	if hud:
+		hud.flash(Color(1.0, 0.7, 0.4, 0.4))
+		hud.pulse_aberration(1.0)
+	hit_stop(0.3, 0.25)
 	_update_objective()
 	if braziers_left <= 0:
 		show_toast("燈主墜落了！")
+		_boss_finale()
 		Audio.stop_music(2.0)
 		phase = "ending"
 		player.frozen = true
@@ -388,6 +473,22 @@ func _on_brazier(_b: Brazier) -> void:
 		get_tree().create_timer(3.2).timeout.connect(_win)
 	else:
 		show_toast("火盆熄滅！燈主的光束變得更狂暴了。（剩 %d 座）" % braziers_left)
+
+func _boss_finale() -> void:
+	if not boss:
+		return
+	hit_stop(1.0, 0.3)
+	for i in 6:
+		var off := Vector3(randf_range(-2, 2), randf_range(-1.5, 1.5), randf_range(-2, 2))
+		FX.burst(self, boss.body.global_position + off, Color(1.0, 0.6 + randf() * 0.3, 0.3), 50, 9.0, 0.3, 1.4, -5.0)
+		FX.shockwave(self, boss.global_position, Color(1.0, 0.7, 0.3, 0.9), 14.0 + i * 3.0, 1.0 + i * 0.15, 0.05)
+		if hud:
+			hud.flash(Color(1.0, 0.85, 0.6, 0.35))
+		player.shake(0.5)
+		await get_tree().create_timer(0.35).timeout
+		if not is_inside_tree() or boss == null:
+			return
+	FX.smoke(self, boss.global_position + Vector3(0, 1.5, 0), Color(0.15, 0.1, 0.12), 40, 3.5, 2.0)
 
 func _on_exit() -> void:
 	if phase != "play":
@@ -530,6 +631,12 @@ func _show_intro() -> void:
 	UIKit.center_of(_overlay).add_child(v)
 	var t := UIKit.title(def["name"], 72)
 	v.add_child(t)
+	t.modulate.a = 0.0
+	t.scale = Vector2(1.4, 1.4)
+	t.resized.connect(func(): t.pivot_offset = t.size * 0.5)
+	var ttw := t.create_tween().set_parallel(true)
+	ttw.tween_property(t, "modulate:a", 1.0, 0.8)
+	ttw.tween_property(t, "scale", Vector2.ONE, 1.0).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	var lines: Array = def.get("intro", [])
 	var delay := 0.4
 	for line in lines:
@@ -574,6 +681,7 @@ func _pause() -> void:
 	_ui_layer.add_child(_overlay)
 	var p := UIKit.panel()
 	UIKit.center_of(_overlay).add_child(p)
+	UIKit.pop_in(p)
 	var v := UIKit.vbox(12)
 	p.add_child(v)
 	v.add_child(UIKit.title("暫停", 56))
@@ -622,6 +730,12 @@ func _fail(reason: String) -> void:
 	player.caught()
 	player.frozen = true
 	Audio.sfx("caught", 0.0)
+	FX.ink(self, player.global_position + Vector3(0, 1.0, 0), 40, 6.0)
+	FX.shockwave(self, player.global_position, Color(1.0, 0.1, 0.05, 0.9), 5.0, 0.7)
+	if hud:
+		hud.flash(Color(0.8, 0.05, 0.02, 0.5))
+		hud.pulse_aberration(1.5)
+	hit_stop(0.6, 0.2)
 	Audio.stop_music(1.0)
 	get_tree().create_timer(1.6).timeout.connect(func(): _show_fail(reason))
 
@@ -641,6 +755,7 @@ func _show_fail(reason: String) -> void:
 	_ui_layer.add_child(_overlay)
 	var p := UIKit.panel()
 	UIKit.center_of(_overlay).add_child(p)
+	UIKit.pop_in(p)
 	var v := UIKit.vbox(16)
 	p.add_child(v)
 	v.add_child(UIKit.title("影子被捕", 64))
@@ -658,6 +773,11 @@ func _win() -> void:
 	player.frozen = true
 	Audio.stop_music(0.5)
 	Audio.sfx("clear", 0.0)
+	FX.burst(self, player.global_position + Vector3(0, 1.2, 0), Color(1.0, 0.85, 0.5), 80, 7.0, 0.22, 1.4, 1.0)
+	FX.shockwave(self, player.global_position, Color(1.0, 0.85, 0.5, 1.0), 10.0, 1.0, 0.06)
+	FX.flash(self, player.global_position + Vector3(0, 2, 0), Color(1.0, 0.9, 0.6), 6.0, 12.0, 1.2)
+	if hud:
+		hud.flash(Color(1.0, 0.95, 0.8, 0.45))
 	var info := {"time": time, "chases": chases, "coins": coins, "fragments": fragments_found, "cat": cat_found}
 	var r := Game.record_result(int(def["id"]), info)
 	get_tree().create_timer(0.8).timeout.connect(func(): _show_result(r))
@@ -669,6 +789,7 @@ func _show_result(r: Dictionary) -> void:
 	_ui_layer.add_child(_overlay)
 	var p := UIKit.panel(Vector2(760, 0))
 	UIKit.center_of(_overlay).add_child(p)
+	UIKit.pop_in(p)
 	var v := UIKit.vbox(10)
 	p.add_child(v)
 	v.add_child(UIKit.title("破曉前脫身", 60))
@@ -682,7 +803,10 @@ func _show_result(r: Dictionary) -> void:
 		tw.tween_callback(func():
 			star_l.text = "★".repeat(mini(i + 1, stars)) + "☆".repeat(3 - mini(i + 1, stars))
 			if i < stars:
-				Audio.sfx("coin", -2.0))
+				Audio.sfx("coin", -2.0)
+				star_l.pivot_offset = star_l.size * 0.5
+				star_l.scale = Vector2(1.35, 1.35)
+				star_l.create_tween().tween_property(star_l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
 	var par: int = int(def.get("par", 300))
 	var rows := [
 		["用時", "%02d:%02d（標準 %d:%02d）%s" % [int(r["time"]) / 60, int(r["time"]) % 60, par / 60, par % 60, " ★" if r["time"] <= par else ""]],

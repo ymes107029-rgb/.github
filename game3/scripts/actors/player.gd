@@ -48,6 +48,9 @@ var _step_dist := 0.0
 var _facing := 0.0
 var _holding_interact: Node = null
 var _shake := 0.0
+var _ghost_t := 0.0
+var _ghosts_left := 0
+static var _ghost_mat: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -167,6 +170,12 @@ func _physics_process(delta: float) -> void:
 	elif sprinting: speed = SPRINT
 	elif flat: speed = Game.flat_speed()
 	if aiming: speed = minf(speed, CROUCH)
+	if _ghosts_left > 0:
+		_ghost_t -= delta
+		if _ghost_t <= 0.0:
+			_ghost_t = 0.05
+			_ghosts_left -= 1
+			_spawn_ghost()
 	if dashing:
 		_dash_t -= delta
 		velocity.x = _dash_dir.x * DASH_SPEED
@@ -217,6 +226,8 @@ func _footstep() -> void:
 		vol = -14.0
 	radius *= Game.noise_mult()
 	Audio.sfx("step_run" if sprinting else "step", vol, 0.15)
+	if sprinting and level:
+		FX.burst(level, global_position + Vector3(0, 0.1, 0), Color(0.6, 0.6, 0.68), 6, 1.2, 0.3, 0.6, 0.3, false, 60.0)
 	if radius > 0.1 and level:
 		level.emit_noise(global_position, radius, "step")
 
@@ -267,6 +278,11 @@ func set_flat(v: bool) -> void:
 		return
 	flat = v
 	collision_mask = MASK_FLAT if flat else MASK_NORMAL
+	if level:
+		FX.burst(level, global_position + Vector3(0, 0.9, 0), Color(0.95, 0.88, 0.7), 20, 2.4, 0.12, 0.8, -3.0, false)
+		FX.burst(level, global_position + Vector3(0, 0.9, 0), Color(1.0, 0.75, 0.4), 12, 1.5, 0.1, 0.5, 0.0)
+	var spin := create_tween()
+	spin.tween_property(model, "rotation:y", model.rotation.y + TAU, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	model.set_flat(flat)
 	Audio.sfx("flat_on" if flat else "flat_off", -4.0)
 
@@ -289,7 +305,36 @@ func _start_dash() -> void:
 	dash_cd = dash_cd_max
 	trail.emitting = true
 	Audio.sfx("dash", -3.0, 0.08)
+	if level:
+		FX.ink(level, global_position + Vector3(0, 0.9, 0), 18, 3.0)
+		FX.shockwave(level, global_position, Color(0.55, 0.3, 1.0, 0.8), 2.5, 0.35, 0.15)
+	_ghost_t = 0.0
+	_ghosts_left = 4
 	dashed.emit()
+
+## 影遁殘影：複製目前姿勢的剪影並淡出
+func _spawn_ghost() -> void:
+	if level == null:
+		return
+	if _ghost_mat == null:
+		_ghost_mat = StandardMaterial3D.new()
+		_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ghost_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_ghost_mat.albedo_color = Color(0.45, 0.2, 0.9, 0.45)
+	var root := Node3D.new()
+	level.add_child(root)
+	var mat := _ghost_mat.duplicate() as StandardMaterial3D
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var g := MeshInstance3D.new()
+		g.mesh = mi.mesh
+		g.material_override = mat
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(g)
+		g.global_transform = mi.global_transform
+	var tw := root.create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.4)
+	tw.tween_callback(root.queue_free)
 
 func _throw_origin() -> Vector3:
 	return global_position + Vector3(0, 1.4, 0) + Basis(Vector3.UP, yaw) * Vector3(0.3, 0, -0.3)

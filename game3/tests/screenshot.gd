@@ -47,6 +47,27 @@ func _shot(s: String) -> void:
 		await _wait(400)
 		await _save("ending")
 		t.queue_free()
+	elif s.begins_with("s"):
+		# 拾取魂火瞬間的特效
+		var id := int(s.substr(1))
+		Game.current_level = id
+		var lv = load("res://scenes/level.tscn").instantiate()
+		add_child(lv)
+		await _wait(10)
+		lv._begin_play()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		for g in lv.guards:
+			g.global_position = Vector3(-300, 0, -300)
+		var p: Player = lv.player
+		var o: Vector3 = LevelBuilder.cell_center(lv.builder.first("O"))
+		p.global_position = o + Vector3(0, 0, 2.5)
+		p.yaw = 0.0
+		p.pitch = -0.5
+		await _wait(30)
+		p.global_position = o
+		await _wait(45)
+		await _save(s)
+		lv.queue_free()
 	elif s.begins_with("g"):
 		# 守衛特寫：玩家站在守衛前方
 		var id := int(s.substr(1))

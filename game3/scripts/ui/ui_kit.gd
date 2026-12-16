@@ -25,8 +25,31 @@ static func button(text: String, cb: Callable, min_w := 320, size := 26) -> Butt
 	b.pressed.connect(func():
 		Audio.sfx("ui_click", -4.0)
 		cb.call())
-	b.mouse_entered.connect(func(): Audio.sfx("ui_hover", -14.0))
+	b.mouse_entered.connect(func():
+		Audio.sfx("ui_hover", -14.0)
+		_pop(b, 1.05))
+	b.mouse_exited.connect(func(): _pop(b, 1.0))
+	b.focus_entered.connect(func(): _pop(b, 1.04))
+	b.focus_exited.connect(func(): _pop(b, 1.0))
+	b.button_down.connect(func(): _pop(b, 0.95))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	return b
+
+static func _pop(b: Control, s: float) -> void:
+	if not b.is_inside_tree():
+		return
+	b.pivot_offset = b.size * 0.5
+	var tw := b.create_tween()
+	tw.tween_property(b, "scale", Vector2(s, s), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## 面板彈出動畫
+static func pop_in(c: Control) -> void:
+	c.modulate.a = 0.0
+	c.scale = Vector2(0.9, 0.9)
+	c.resized.connect(func(): c.pivot_offset = c.size * 0.5)
+	var tw := c.create_tween().set_parallel(true)
+	tw.tween_property(c, "modulate:a", 1.0, 0.25)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 static func panel(min_size := Vector2(0, 0)) -> PanelContainer:
 	var p := PanelContainer.new()

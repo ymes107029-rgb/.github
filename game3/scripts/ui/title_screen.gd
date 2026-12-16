@@ -11,6 +11,7 @@ var panel_holder: CenterContainer
 var main_panel: Control
 var _t := 0.0
 var _leaving := false
+var title_label: Label
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -144,6 +145,9 @@ func _process(delta: float) -> void:
 	puppet.animate(delta, absf(vx) * 3.0, 0.0)
 	back_light.light_energy = 3.0 + sin(_t * 7.0) * 0.15 + sin(_t * 17.0) * 0.1
 	cam.position.x = sin(_t * 0.2) * 0.25
+	if title_label:
+		var g := 0.5 + sin(_t * 1.6) * 0.5
+		title_label.add_theme_color_override("font_outline_color", Color(0.25, 0.05, 0.02).lerp(Color(0.7, 0.25, 0.05), g))
 
 # ---------------------------------------------------------------- 介面
 func _build_ui() -> void:
@@ -153,6 +157,7 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(root)
 	var title := UIKit.title("燈 下 黑", 110)
+	title_label = title
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.position = Vector2(-400, 40)
 	title.size = Vector2(800, 140)
@@ -191,6 +196,13 @@ func _fill_menu() -> void:
 	menu_box.add_child(UIKit.button("設定", func(): _sub(SettingsPanel.new()), 360))
 	menu_box.add_child(UIKit.button("離開遊戲", func(): get_tree().quit(), 360))
 	UIKit.focus_first(menu_box)
+	var i := 0
+	for b in menu_box.get_children():
+		b.modulate.a = 0.0
+		var tw := b.create_tween()
+		tw.tween_interval(0.08 * i)
+		tw.tween_property(b, "modulate:a", 1.0, 0.3)
+		i += 1
 
 func _sub(panel: Control) -> void:
 	main_panel.visible = false
@@ -207,6 +219,7 @@ func _slots(mode: String) -> void:
 	main_panel.visible = false
 	var p := UIKit.panel(Vector2(900, 0))
 	panel_holder.add_child(p)
+	UIKit.pop_in(p)
 	var v := UIKit.vbox(12)
 	p.add_child(v)
 	v.add_child(UIKit.title("新的旅程" if mode == "new" else "讀取進度", 48))
@@ -276,6 +289,8 @@ func _start_journey() -> void:
 	tw.tween_property(cam, "position", Vector3(0, 2.0, -1.5), 0.6)
 	tw.parallel().tween_property(screen_mat, "albedo_color:a", 0.0, 0.5)
 	tw.parallel().tween_property(back_light, "light_energy", 12.0, 0.6)
+	FX.burst(self, Vector3(0, 2.0, 0.2), Color(1.0, 0.85, 0.55), 60, 5.0, 0.12, 1.2, -1.0, false)
+	FX.burst(self, Vector3(0, 2.0, 0.2), Color(1.0, 0.7, 0.35), 40, 3.0, 0.15, 1.0, 0.0)
 	tw.tween_callback(func():
 		var first_time: bool = Game.data["cleared"].is_empty() and int(Game.data["unlocked"]) == 1
 		if first_time:

@@ -223,6 +223,7 @@ func _fill_shop() -> void:
 		c.queue_free()
 	var p := UIKit.panel(Vector2(980, 0))
 	cc.add_child(p)
+	UIKit.pop_in(p)
 	var v := UIKit.vbox(12)
 	p.add_child(v)
 	v.add_child(UIKit.title("影坊", 52))

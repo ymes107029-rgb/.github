@@ -164,6 +164,10 @@ func _enter(s: int) -> void:
 	var prev := state
 	state = s
 	_timer = 0.0
+	if s == S.CHASE or s == S.SUSPICIOUS:
+		mark.scale = Vector3.ONE * 2.2
+		var tw := mark.create_tween()
+		tw.tween_property(mark, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	match s:
 		S.CHASE:
 			alert = 100.0
@@ -395,12 +399,18 @@ func _update_visuals(delta: float) -> void:
 	if state == S.CHASE:
 		mark.text = "！"
 		mark.modulate = Color(1.0, 0.2, 0.15)
-		mark.scale = Vector3.ONE * (1.0 + sin(_timer * 12.0) * 0.08)
+		if _timer > 0.3:
+			mark.scale = Vector3.ONE * (1.0 + sin(_timer * 12.0) * 0.08)
+		if model.head_light:
+			model.head_light.light_energy = 1.6 + sin(_timer * 18.0) * 0.6
 	elif alert > 3.0 or state in [S.INVESTIGATE, S.SEARCH, S.SUSPICIOUS]:
 		mark.text = "？"
 		var a := clampf(maxf(alert, 40.0 if state != S.PATROL else 0.0) / 100.0, 0.25, 1.0)
 		mark.modulate = Color(1.0, 0.85, 0.25, a)
-		mark.scale = Vector3.ONE * (0.6 + a * 0.6)
+		if _timer > 0.3 or state == S.PATROL:
+			mark.scale = Vector3.ONE * (0.6 + a * 0.6)
+		if model.head_light:
+			model.head_light.light_energy = 0.9
 	elif state == S.RELIGHT:
 		mark.text = "…"
 		mark.modulate = Color(1, 1, 1, 0.8)

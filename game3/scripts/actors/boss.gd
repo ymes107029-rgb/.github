@@ -107,6 +107,26 @@ func _ready() -> void:
 		col.rotation.x = -0.4
 		b.add_child(col)
 	_apply_beams()
+	# 燈主周圍盤旋的火星
+	var sw := CPUParticles3D.new()
+	sw.amount = 50
+	sw.lifetime = 3.0
+	sw.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sw.emission_sphere_radius = 2.6
+	sw.gravity = Vector3(0, 0.6, 0)
+	sw.orbit_velocity_min = 0.15
+	sw.orbit_velocity_max = 0.35
+	sw.initial_velocity_min = 0.1
+	sw.initial_velocity_max = 0.4
+	sw.color = Color(1.0, 0.55, 0.2)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	q.material = FX._mat(Color.WHITE, true)
+	sw.mesh = q
+	body.add_child(sw)
+	_swirl = sw
+
+var _swirl: CPUParticles3D
 
 func _apply_beams() -> void:
 	for i in beams.size():
@@ -144,6 +164,9 @@ func _physics_process(delta: float) -> void:
 
 func on_brazier_out(remaining: int) -> void:
 	hurt_t = 1.2
+	var tw := create_tween()
+	tw.tween_property(body, "scale", Vector3(1.25, 0.8, 1.25), 0.12)
+	tw.tween_property(body, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	Audio.sfx("boss_hit", 2.0)
 	if remaining <= 0:
 		defeat()
@@ -154,6 +177,8 @@ func on_brazier_out(remaining: int) -> void:
 
 func defeat() -> void:
 	defeated = true
+	if _swirl:
+		_swirl.emitting = false
 	_apply_beams()
 	var tw := create_tween()
 	tw.tween_property(body, "position:y", 1.2, 2.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)

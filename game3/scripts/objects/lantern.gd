@@ -13,6 +13,8 @@ var _t := randf() * 10.0
 var claimed_by: Node = null   # 正前往重新點燈的守衛
 var dark_time := 0.0
 var body_rid: RID
+var embers: CPUParticles3D
+var paper: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("lanterns")
@@ -38,7 +40,7 @@ func _ready() -> void:
 	paper_mat.emission_energy_multiplier = 2.2
 	var lan := SphereMesh.new()
 	lan.radius = 0.3; lan.height = 0.7
-	_mi(lan, paper_mat, Vector3(0, 2.15, -0.55))
+	paper = _mi(lan, paper_mat, Vector3(0, 2.15, -0.55))
 	var cap := CylinderMesh.new()
 	cap.top_radius = 0.12; cap.bottom_radius = 0.16; cap.height = 0.08
 	var dark := StandardMaterial3D.new()
@@ -64,6 +66,26 @@ func _ready() -> void:
 	light.light_energy = 2.4
 	light.position = Vector3(0, 2.0, -0.55)
 	add_child(light)
+	# 燈籠上方飄起的小火星
+	embers = CPUParticles3D.new()
+	embers.amount = 7
+	embers.lifetime = 2.2
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	embers.emission_sphere_radius = 0.15
+	embers.direction = Vector3.UP
+	embers.spread = 20.0
+	embers.gravity = Vector3(0, 0.35, 0)
+	embers.initial_velocity_min = 0.15
+	embers.initial_velocity_max = 0.45
+	embers.scale_amount_min = 0.5
+	embers.scale_amount_max = 1.0
+	embers.color = Color(1.0, 0.6, 0.25)
+	var eq := QuadMesh.new()
+	eq.size = Vector2(0.06, 0.06)
+	eq.material = FX._mat(Color.WHITE, true)
+	embers.mesh = eq
+	embers.position = Vector3(0, 2.5, -0.55)
+	add_child(embers)
 	# 碰撞：細柱
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -106,6 +128,8 @@ func _process(delta: float) -> void:
 	if lit:
 		var flick := 1.0 + sin(_t * 9.0) * 0.04 + sin(_t * 23.0) * 0.03
 		light.light_energy = 2.4 * flick
+		paper.rotation.z = sin(_t * 1.3) * 0.06
+		paper.rotation.x = sin(_t * 0.9 + 1.0) * 0.05
 		dark_time = 0.0
 	else:
 		dark_time += delta
@@ -129,8 +153,15 @@ func set_lit(v: bool, play_sound := true) -> void:
 	glow.visible = v
 	paper_mat.emission_energy_multiplier = 2.2 if v else 0.0
 	paper_mat.albedo_color = Color.WHITE if v else Color(0.35, 0.3, 0.3)
+	embers.emitting = v
 	if play_sound and is_inside_tree():
 		Audio.sfx_at("relight" if v else "extinguish", light_pos(), get_parent())
+		if v:
+			FX.burst(get_parent(), light_pos(), Color(1.0, 0.7, 0.3), 26, 3.0, 0.14, 0.6, -2.0)
+			FX.flash(get_parent(), light_pos(), Color(1.0, 0.7, 0.35), 6.0, 7.0, 0.5)
+		else:
+			FX.smoke(get_parent(), light_pos() + Vector3(0, 0.2, 0), Color(0.45, 0.42, 0.45), 14, 2.0, 0.45)
+			FX.burst(get_parent(), light_pos(), Color(1.0, 0.5, 0.2), 14, 1.6, 0.1, 0.9, -3.0)
 	if v:
 		claimed_by = null
 	toggled.emit(self, v)

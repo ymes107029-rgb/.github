@@ -22,6 +22,10 @@ var _tip_t := 0.0
 var _toast_t := 0.0
 var _alert_level := 0.0
 var _tint := Color(1.0, 0.1, 0.05, 0.0)
+var _flash := Color(1, 1, 1, 0)
+var _aberr := 0.0
+var _time := 0.0
+var _tip_base_y := 110.0
 
 class Compass extends Control:
 	var angle := 0.0
@@ -64,6 +68,10 @@ class EyeMeter extends Control:
 			var x := lerpf(-w, w, t)
 			pts.append(c + Vector2(x, sin(t * PI) * w * 0.55 * open))
 		var col := Color(0.25, 0.2, 0.35).lerp(Color(1.0, 0.75, 0.3), clampf(shown, 0, 1))
+		if shown > 0.55:
+			var glow_a := (shown - 0.55) * 0.9 * (0.75 + sin(Time.get_ticks_msec() * 0.012) * 0.25)
+			for k in 3:
+				draw_circle(c, w * (0.55 + k * 0.18), Color(1.0, 0.6, 0.2, glow_a * (0.25 - k * 0.07)))
 		draw_colored_polygon(pts, Color(col, 0.35))
 		draw_polyline(pts, col, 3.0, true)
 		draw_circle(c, w * 0.28 * maxf(open, 0.3), col)
@@ -80,11 +88,36 @@ func _ready() -> void:
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
+// 後製：色差、暗角、底片顆粒、警戒色調、閃光
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0, 0.1, 0.05, 0.0);
+uniform vec4 flash_col : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform float aberration = 0.0;
+uniform float base_vignette = 0.45;
+uniform float grain = 0.035;
+uniform float t = 0.0;
+uniform bool post_on = true;
 void fragment() {
-	vec2 d = UV - vec2(0.5);
-	float v = smoothstep(0.32, 0.75, length(d * vec2(1.2, 1.0)));
-	COLOR = vec4(tint.rgb, tint.a * v);
+	vec2 uv = SCREEN_UV;
+	vec2 d = uv - vec2(0.5);
+	vec3 col;
+	if (post_on) {
+		vec2 off = d * (0.002 + aberration * 0.018) * length(d) * 2.0;
+		col.r = texture(screen_tex, uv + off).r;
+		col.g = texture(screen_tex, uv).g;
+		col.b = texture(screen_tex, uv - off).b;
+	} else {
+		col = texture(screen_tex, uv).rgb;
+	}
+	float v = smoothstep(0.28, 0.85, length(d * vec2(1.25, 1.0)));
+	if (post_on) {
+		col *= 1.0 - v * base_vignette;
+		float n = fract(sin(dot(floor(FRAGCOORD.xy * 0.5) + vec2(t * 61.0, t * 37.0), vec2(12.9898, 78.233))) * 43758.5453);
+		col += (n - 0.5) * grain;
+	}
+	col = mix(col, tint.rgb, tint.a * v);
+	col = mix(col, flash_col.rgb, flash_col.a);
+	COLOR = vec4(col, 1.0);
 }"""
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
@@ -201,16 +234,29 @@ void fragment() {
 	toast.modulate.a = 0.0
 	root.add_child(toast)
 
+func flash(c: Color) -> void:
+	_flash = c
+
+func pulse_aberration(a: float) -> void:
+	_aberr = maxf(_aberr, a)
+
 func show_tip(text: String) -> void:
 	if text == "":
 		return
 	tip_label.text = "【提示】" + text
 	_tip_t = 9.0
+	tip_panel.position.y = _tip_base_y - 40.0
+	var tw := tip_panel.create_tween()
+	tw.tween_property(tip_panel, "position:y", _tip_base_y, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Audio.sfx("ui_hover", -6.0)
 
 func show_toast(text: String, dur := 2.5) -> void:
 	toast.text = text
 	_toast_t = dur
+	toast.pivot_offset = toast.size * 0.5
+	toast.scale = Vector2(1.25, 1.25)
+	var tw := toast.create_tween()
+	tw.tween_property(toast, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func set_compass(cam_yaw: float, from: Vector3, to: Vector3, text: String) -> void:
 	var d := to - from
@@ -265,4 +311,13 @@ func _process(delta: float) -> void:
 	elif _alert_level > 0.05:
 		tint = Color(1.0, 0.7, 0.1, _alert_level * 0.45)
 	_tint = _tint.lerp(tint, 1.0 - exp(-6.0 * delta))
-	(vignette.material as ShaderMaterial).set_shader_parameter("tint", _tint)
+	_time += delta
+	_flash.a = maxf(0.0, _flash.a - delta * 1.6)
+	_aberr = maxf(0.0, _aberr - delta * 1.8)
+	var aberr := _aberr + (0.35 if _alert_level >= 1.0 else 0.0)
+	var sm := vignette.material as ShaderMaterial
+	sm.set_shader_parameter("tint", _tint)
+	sm.set_shader_parameter("flash_col", _flash)
+	sm.set_shader_parameter("aberration", aberr)
+	sm.set_shader_parameter("t", fmod(_time, 100.0))
+	sm.set_shader_parameter("post_on", Game.settings.get("post", true))

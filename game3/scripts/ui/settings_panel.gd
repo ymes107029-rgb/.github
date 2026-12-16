@@ -17,6 +17,7 @@ func _ready() -> void:
 	v.add_child(_check("全螢幕", "fullscreen"))
 	v.add_child(_check("顯示守衛視野範圍（V 鍵切換）", "show_cones"))
 	v.add_child(_check("光暈特效", "glow"))
+	v.add_child(_check("畫面後製（色差、暗角、顆粒）", "post"))
 	var back := UIKit.button("返回", _close)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(back)
