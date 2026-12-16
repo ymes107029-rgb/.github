@@ -54,6 +54,7 @@ func _ready() -> void:
 	add_child(board)
 	board.setup(pz, state, lv.chapter)
 	_apply_board_settings()
+	_build_vignette()
 	_build_hud()
 	overlay = CanvasLayer.new()
 	overlay.layer = 20
@@ -137,6 +138,14 @@ func _draw_bg() -> void:
 	# 太陽在東（右）→ 西（左）的實際方位，讓玩家對應影子方向
 	var sx := lerpf(s.x * 0.95, s.x * 0.05, t / 4.0)
 	var sy: float = s.y * (0.18 + 0.1 * abs(t - 2.0))
+	# 光束：從太陽（月亮）放射出的柔和光帶，緩慢旋轉
+	var sun_pos := Vector2(sx, sy)
+	for i in 9:
+		var a := i * TAU / 9.0 + _bg_time * 0.05
+		var w := 0.07 + 0.03 * sin(_bg_time * 0.7 + i * 1.7)
+		var far := 1600.0
+		var rc := Color(1.0, 0.97, 0.85, 0.07) if not moon else Color(0.8, 0.88, 1.0, 0.05)
+		bg.draw_polygon(PackedVector2Array([sun_pos, sun_pos + Vector2(cos(a - w), sin(a - w)) * far, sun_pos + Vector2(cos(a + w), sin(a + w)) * far]), PackedColorArray([rc, Color(rc, 0.0), Color(rc, 0.0)]))
 	if moon:
 		bg.draw_circle(Vector2(sx, sy), 46, Color(0.95, 0.95, 0.85, 0.9))
 		bg.draw_circle(Vector2(sx + 18, sy - 10), 40, top)
@@ -159,6 +168,30 @@ func _draw_bg() -> void:
 		x += w + 10
 		i2 += 1
 	bg.draw_rect(Rect2(0, by, s.x, 40), roof)
+
+
+func _build_vignette() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	var tr := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	gt.width = 256
+	gt.height = 256
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0))
+	g.set_color(1, Color(0.15, 0.05, 0.12, 0.45) if lv.chapter != 5 else Color(0.0, 0.0, 0.08, 0.6))
+	g.add_point(0.55, Color(0, 0, 0, 0))
+	gt.gradient = g
+	tr.texture = gt
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(tr)
 
 
 func _build_hud() -> void:
@@ -250,7 +283,12 @@ func _layout() -> void:
 func _update_hud() -> void:
 	var chn: String = Levels.CHAPTER_NAMES[lv.chapter - 1] if lv.chapter >= 1 else "祕境"
 	lbl_title.text = "%s　%s　%s" % [chn, lv.id if lv.chapter > 0 else "？", lv.name]
-	lbl_moves.text = "步數 %d　目標 %d　%s" % [actions.length(), lv.par, UI.time_name(state.t)]
+	var new_moves := "步數 %d　目標 %d　%s" % [actions.length(), lv.par, UI.time_name(state.t)]
+	if lbl_moves.text != new_moves and lbl_moves.text != "":
+		lbl_moves.pivot_offset = Vector2(0, lbl_moves.size.y * 0.5)
+		lbl_moves.scale = Vector2(1.08, 1.08)
+		create_tween().tween_property(lbl_moves, "scale", Vector2.ONE, 0.15)
+	lbl_moves.text = new_moves
 	if pz.has_shard:
 		var got := shard_step >= 0
 		var had: bool = Game.lv_rec(lv.id).shard
@@ -268,6 +306,9 @@ func toast(msg: String, dur: float = 2.2) -> void:
 	lbl_toast.text = msg
 	lbl_toast.modulate.a = 1.0
 	_toast_timer = dur
+	if msg != "":
+		lbl_toast.position.y = 110
+		create_tween().tween_property(lbl_toast, "position:y", 128.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # ── 遊戲邏輯 ─────────────────────────────────────
@@ -307,6 +348,7 @@ func _do(a: String, silent: bool) -> bool:
 			board.got_shard = true
 			if not silent:
 				board.shard_pop(pz.shard)
+				_fly_icon("☀", board.get_global_transform_with_canvas() * board.cell_center(pz.shard), lbl_shard.get_global_rect().get_center())
 				Audio.sfx("shard", 0.0)
 				toast("取得日輪碎片 ☀")
 		_hint_action = ""
@@ -341,6 +383,28 @@ func _do(a: String, silent: bool) -> bool:
 		else:
 			Audio.sfx("blocked", -8.0)
 	return false
+
+
+## 一個小圖示從棋盤飛到左上角的資訊欄。
+func _fly_icon(txt: String, from: Vector2, to: Vector2) -> void:
+	for i in 5:
+		var l := UI.label(txt, 34, Color(1.0, 0.75, 0.2))
+		l.add_theme_color_override("font_outline_color", Color(1, 1, 0.9))
+		l.add_theme_constant_override("outline_size", 6)
+		hud.add_child(l)
+		l.position = from - Vector2(17, 20) + Vector2(randf_range(-20, 20), randf_range(-20, 20))
+		l.pivot_offset = Vector2(17, 20)
+		var tw := create_tween()
+		tw.tween_interval(i * 0.06)
+		tw.tween_property(l, "position", to - Vector2(17, 20), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(l, "scale", Vector2(0.4, 0.4), 0.6)
+		tw.tween_callback(l.queue_free)
+	var tw2 := create_tween()
+	tw2.tween_interval(0.7)
+	tw2.tween_callback(func():
+		lbl_shard.pivot_offset = lbl_shard.size * 0.5
+		lbl_shard.scale = Vector2(1.25, 1.25)
+		create_tween().tween_property(lbl_shard, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK))
 
 
 func _meet_cat() -> void:
@@ -485,11 +549,25 @@ func _show_result(res: Dictionary) -> void:
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
 	v.add_child(UI.label("過關！", 40, UI.INK, HORIZONTAL_ALIGNMENT_CENTER))
-	var st := UI.label(UI.stars_text(res.stars), 56, Color(0.95, 0.62, 0.15), HORIZONTAL_ALIGNMENT_CENTER)
-	v.add_child(st)
-	st.pivot_offset = Vector2(250, 30)
-	st.scale = Vector2(0.3, 0.3)
-	create_tween().tween_property(st, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var star_row := HBoxContainer.new()
+	star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	star_row.add_theme_constant_override("separation", 6)
+	star_row.custom_minimum_size.y = 76
+	v.add_child(star_row)
+	for i in 3:
+		var got: bool = i < int(res.stars)
+		var sl := UI.label("★" if got else "☆", 60, Color(0.95, 0.62, 0.15) if got else Color(0.7, 0.62, 0.55), HORIZONTAL_ALIGNMENT_CENTER)
+		sl.custom_minimum_size = Vector2(70, 70)
+		sl.pivot_offset = Vector2(35, 38)
+		sl.scale = Vector2.ZERO
+		star_row.add_child(sl)
+		var tw := create_tween()
+		tw.tween_interval(0.25 + i * 0.22)
+		tw.tween_callback(func():
+			if got:
+				Audio.sfx("dial", -4.0, 1.3 + i * 0.2))
+		tw.tween_property(sl, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_confetti(root)
 	v.add_child(UI.label("步數 %d（目標 %d，最佳紀錄 %d）" % [actions.length(), lv.par, res.best], 22, UI.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var extra: Array[String] = []
 	if res.new_shard:
@@ -527,6 +605,35 @@ func _show_result(res: Dictionary) -> void:
 	hb.add_child(b_retry)
 	hb.add_child(b_map)
 	(b_next if nxt != "" else b_map).grab_focus.call_deferred()
+
+
+func _confetti(parent: Control) -> void:
+	var c := Control.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	var bits: Array = []
+	var vs := get_viewport_rect().size
+	for i in 80:
+		bits.append({"p": Vector2(vs.x * 0.5 + randf_range(-60, 60), vs.y * 0.45), "v": Vector2(randf_range(-420, 420), randf_range(-620, -200)), "r": randf() * TAU, "w": randf_range(-8, 8),
+			"c": [Color(0.95, 0.62, 0.15), Color(0.85, 0.3, 0.25), Color(0.45, 0.35, 0.7), Color(0.4, 0.7, 0.5), Color(1, 0.9, 0.6)][i % 5]})
+	var t := {"v": 0.0}
+	c.draw.connect(func():
+		for b in bits:
+			c.draw_set_transform(b.p, b.r, Vector2.ONE)
+			c.draw_rect(Rect2(-5, -3, 10, 6), Color(b.c, clampf(2.6 - t.v, 0.0, 1.0)))
+		c.draw_set_transform(Vector2.ZERO))
+	var tw := c.create_tween()
+	tw.tween_method(func(x: float):
+		var dt: float = x - t.v
+		t.v = x
+		for b in bits:
+			b.v.y += 900.0 * dt
+			b.v *= 0.99
+			b.p += b.v * dt
+			b.r += b.w * dt
+		c.queue_redraw(), 0.0, 2.6, 2.6)
+	tw.tween_callback(c.queue_free)
 
 
 # ── 暫停 ─────────────────────────────────────────
@@ -674,8 +781,7 @@ func _click(local: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	_bg_time += delta
-	if lv.chapter == 5:
-		bg.queue_redraw()
+	bg.queue_redraw()
 	board.preview = Input.is_key_pressed(KEY_SHIFT) and not busy
 	# 按住方向鍵連續移動
 	if _held != "" and Input.is_action_pressed(_held) and not busy and not finished:

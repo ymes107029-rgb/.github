@@ -124,6 +124,12 @@ func _draw() -> void:
 	var shc := Color(0.3, 0.25, 0.5, 0.6 + 0.2 * sin(_t * 2.0))
 	draw_colored_polygon(PackedVector2Array([Vector2(gx + 10, gy + 2), Vector2(gx + 150, gy + 40), Vector2(gx + 140, gy + 52), Vector2(gx - 4, gy + 6)]), shc)
 	draw_circle(Vector2(gx + 150, gy + 46), 12, shc)
+	# 飄浮光點（白天是花粉，夜裡是螢火）
+	for k in 26:
+		var p := Vector2(fmod(k * 149.0 + _t * (12 + k % 5), s.x), s.y * 0.62 - fmod(k * 53.0 + _t * (8 + k % 4), s.y * 0.6))
+		var a := 0.35 + 0.35 * sin(_t * 2.0 + k)
+		draw_circle(p, 6, Color(1, 0.95, 0.6, a * 0.25) if night else Color(1, 1, 0.9, a * 0.15))
+		draw_circle(p, 2.2, Color(1, 0.95, 0.6, a) if night else Color(1, 1, 0.92, a))
 	# 標題
 	if title_text != "":
 		draw_string(get_theme_default_font(), Vector2(40, 60), title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 0.97, 0.9, 0.9))

@@ -23,6 +23,24 @@ func _ready() -> void:
 	for p in plays:
 		Game.data.costume = ["none", "straw", "scarf", "lantern", "cat", "moon", "star"][p[2]]
 		await _shot_play(p[0], p[1])
+	# 特效瞬間：撥日晷的光帶
+	Game.play_level = "1-6"
+	Game.resume_actions = ""
+	var fx: Node = load("res://scenes/play.tscn").instantiate()
+	get_tree().root.add_child(fx)
+	for i in 20:
+		await get_tree().process_frame
+	var sol6: String = Game.level("1-6").sol
+	for k in sol6.length():
+		fx._input_action(sol6[k])
+		if sol6[k] in ["Q", "E"] and k > 4:
+			break
+		for j in 3:
+			await get_tree().process_frame
+	for i in 14:
+		await get_tree().process_frame
+	await _save("fx_dial")
+	fx.queue_free()
 	# 暫停選單與過關結算
 	Game.play_level = "1-1"
 	var pn: Node = load("res://scenes/play.tscn").instantiate()
@@ -36,7 +54,9 @@ func _ready() -> void:
 	pn._pause_root.get_meta("resume").call()
 	for a in "RRRRRR":
 		pn._input_action(a)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(0.5).timeout
+	await _save("win_fx")
+	await get_tree().create_timer(1.3).timeout
 	await _save("win")
 	pn.queue_free()
 	# 劇情卡與結局

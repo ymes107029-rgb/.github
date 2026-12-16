@@ -43,6 +43,13 @@ var _sun_t := 2.0
 var _seed_noise := {}
 var _cat_talk := 0.0
 var _win_t := 0.0
+var _cam := 0.0            # 畫面震動強度
+var _rings: Array = []     # 擴散光環
+var _motes: Array = []     # 陽光中的浮塵（月下為螢光）
+var _ghosts: Array = []    # 移動殘影
+var _sweep := 1.0          # 撥日晷時掃過棋盤的光帶進度（0→1）
+var _sweep_dir := Vector2.RIGHT
+var _gate_open := 0.0
 
 
 func setup(p: Puzzle, s: Dictionary, ch: int) -> void:
@@ -62,6 +69,9 @@ func setup(p: Puzzle, s: Dictionary, ch: int) -> void:
 	for f in s.flies:
 		_fly_vis.append(cell_center(Vector2i(f.x, f.y)))
 	_recompute_targets(true)
+	_motes = []
+	for i in 34:
+		_motes.append({"p": Vector2(randf() * pz.w * CELL, randf() * pz.h * CELL), "v": Vector2(randf_range(-6, 6), randf_range(-10, -2)), "ph": randf() * TAU, "r": randf_range(1.2, 2.8)})
 	queue_redraw()
 
 
@@ -84,6 +94,8 @@ func set_state(s: Dictionary, kind: String = "move") -> void:
 		var d: Vector2i = s.p - old.p
 		if abs(d.x) + abs(d.y) == 1:
 			_face = d
+			_ghosts.append({"p": _player_pos, "life": 0.35})
+			_dust(cell_center(old.p) + Vector2(0, 22), 6)
 			_player_from = _player_pos
 			_player_to = cell_center(s.p)
 			_move_t = 0.0
@@ -108,7 +120,15 @@ func set_state(s: Dictionary, kind: String = "move") -> void:
 	# 沉入水中的木箱：濺起水花
 	for f in s.filled:
 		if not (old.filled as Array).has(f):
-			_burst(cell_center(f), Color(0.6, 0.8, 1.0), 18, 120.0)
+			_burst(cell_center(f), Color(0.6, 0.8, 1.0), 26, 150.0)
+			ring(cell_center(f), Color(0.7, 0.9, 1.0, 0.9), 50.0, 0.7, 4.0)
+			ring(cell_center(f), Color(0.7, 0.9, 1.0, 0.6), 34.0, 0.9, 3.0)
+			shake(0.35)
+	if kind == "move" and s.crates != old.crates and (s.crates as Array).size() == (old.crates as Array).size():
+		for c in s.crates:
+			if not (old.crates as Array).has(c):
+				_dust(cell_center(c) + Vector2(0, 20), 12)
+				shake(0.18)
 	_crate_vis = new_vis
 	if kind == "undo" or kind == "restart":
 		for c in s.crates:
@@ -121,7 +141,21 @@ func set_state(s: Dictionary, kind: String = "move") -> void:
 		for f in s.flies:
 			_fly_vis.append(cell_center(Vector2i(f.x, f.y)))
 	if s.t != old.t:
-		_burst(_player_pos + Vector2(0, -20), SUN_TINT[s.t], 8, 60.0)
+		_burst(_player_pos + Vector2(0, -20), SUN_TINT[s.t], 14, 90.0)
+		ring(_player_pos, Color(1.0, 0.85, 0.5, 0.8), 70.0, 0.6, 3.0)
+		_sweep = 0.0
+		_sweep_dir = Vector2(Puzzle.SHADOW_DIR[s.t]).normalized()
+		shake(0.12)
+	if pz.plates.size() > 0 and pz.plates_pressed(s) != pz.plates_pressed(old):
+		for pl in pz.plates:
+			ring(cell_center(pl), Color(1.0, 0.85, 0.4, 0.9), 60.0, 0.6, 4.0)
+		for l in pz.lamps:
+			var lp := cell_center(l) + Vector2(0, -36)
+			if pz.plates_pressed(s):
+				_smoke(lp, 10)
+			else:
+				_burst(lp, Color(1.0, 0.7, 0.3), 16, 110.0)
+				ring(lp, Color(1.0, 0.7, 0.3, 0.8), 80.0, 0.5, 3.0)
 	_recompute_targets(kind == "restart")
 	queue_redraw()
 
@@ -133,6 +167,8 @@ func reject(kind: String, dir: Vector2i = Vector2i.ZERO) -> void:
 	if kind == "lit":
 		_flash = 1.0
 		_burst(_player_pos + Vector2(0, -10), Color(1.0, 0.9, 0.5), 14, 90.0)
+		_smoke(_player_pos + Vector2(0, -16), 6)
+		shake(0.15)
 
 
 func cat_talk() -> void:
@@ -143,16 +179,48 @@ func celebrate() -> void:
 	won = true
 	_win_t = 0.0
 	_burst(_player_pos, Color(1.0, 0.95, 0.7), 40, 200.0)
+	var gc := cell_center(pz.exit) + Vector2(0, -8)
+	for i in 3:
+		ring(gc, Color(0.8, 0.85, 1.0, 0.9), 90.0 + i * 40.0, 0.8 + i * 0.25, 4.0)
+	# 螺旋光點被月門吸進去
+	for i in 40:
+		var a := i * TAU / 20.0
+		var rr := 60.0 + i * 3.0
+		_parts.append({"p": gc + Vector2(cos(a), sin(a)) * rr, "v": Vector2(-sin(a), cos(a)) * 120.0 - Vector2(cos(a), sin(a)) * rr * 1.6, "life": 0.9, "max": 0.9, "c": [Color(1, 0.9, 0.6), Color(0.8, 0.85, 1.0), Color(1, 0.7, 0.8)][i % 3], "r": 3.5, "g": 0.0, "grow": -2.0})
+	shake(0.3)
 
 
 func shard_pop(p: Vector2i) -> void:
-	_burst(cell_center(p), Color(1.0, 0.85, 0.3), 30, 160.0)
+	_burst(cell_center(p), Color(1.0, 0.85, 0.3), 36, 180.0)
+	ring(cell_center(p), Color(1.0, 0.85, 0.3, 0.9), 70.0, 0.6, 5.0)
+	shake(0.15)
+
+
+func shake(amount: float) -> void:
+	if Game.settings.get("shake", true):
+		_cam = maxf(_cam, amount)
+
+
+func ring(at: Vector2, col: Color, max_r: float, life: float, w: float) -> void:
+	_rings.append({"p": at, "c": col, "max_r": max_r, "life": life, "max": life, "w": w})
+
+
+func _dust(at: Vector2, n: int) -> void:
+	var th := theme()
+	for i in n:
+		var a := randf_range(PI * 0.9, PI * 2.1)
+		_parts.append({"p": at + Vector2(randf_range(-10, 10), 0), "v": Vector2(cos(a) * randf_range(20, 70), sin(a) * randf_range(10, 40)), "life": randf_range(0.3, 0.55), "max": 0.55, "c": (th.ground2 as Color).darkened(0.25), "r": randf_range(2.0, 4.0), "g": -10.0, "grow": 6.0})
+
+
+func _smoke(at: Vector2, n: int) -> void:
+	for i in n:
+		_parts.append({"p": at + Vector2(randf_range(-8, 8), randf_range(-4, 4)), "v": Vector2(randf_range(-15, 15), randf_range(-60, -30)), "life": randf_range(0.6, 1.1), "max": 1.1, "c": Color(0.5, 0.48, 0.55, 0.6), "r": randf_range(3.0, 5.0), "g": -20.0, "grow": 10.0})
 
 
 func _burst(at: Vector2, col: Color, n: int, spd: float) -> void:
 	for i in n:
 		var a := randf() * TAU
-		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * spd * randf_range(0.3, 1.0) + Vector2(0, -40), "life": randf_range(0.4, 0.9), "max": 0.9, "c": col, "r": randf_range(2.0, 4.5)})
+		_parts.append({"p": at, "v": Vector2(cos(a), sin(a)) * spd * randf_range(0.3, 1.0) + Vector2(0, -40), "life": randf_range(0.4, 0.9), "max": 0.9, "c": col, "r": randf_range(2.0, 4.5), "g": 60.0, "grow": -1.0})
 
 
 func _recompute_targets(snap: bool) -> void:
@@ -197,9 +265,31 @@ func _process(delta: float) -> void:
 	for p in _parts:
 		p.p += p.v * delta
 		p.v *= 0.92
-		p.v.y += 60.0 * delta
+		p.v.y += p.get("g", 60.0) * delta
+		p.r = maxf(0.5, p.r + p.get("grow", 0.0) * delta)
 		p.life -= delta
 	_parts = _parts.filter(func(p): return p.life > 0)
+	for r in _rings:
+		r.life -= delta
+	_rings = _rings.filter(func(r): return r.life > 0)
+	for g in _ghosts:
+		g.life -= delta
+	_ghosts = _ghosts.filter(func(g): return g.life > 0)
+	_cam = maxf(0.0, _cam - delta)
+	_sweep = minf(1.0, _sweep + delta * 1.6 * spd)
+	if won:
+		_gate_open = minf(1.0, _gate_open + delta * 1.5)
+	var bw := pz.w * CELL
+	var bh := pz.h * CELL
+	for m in _motes:
+		m.p += m.v * delta
+		m.p.x += sin(_time * 0.8 + m.ph) * 4.0 * delta
+		if m.p.y < -10:
+			m.p.y = bh + 5
+		if m.p.x < 0:
+			m.p.x += bw
+		elif m.p.x > bw:
+			m.p.x -= bw
 	queue_redraw()
 
 
@@ -221,6 +311,11 @@ func theme() -> Dictionary:
 func _draw() -> void:
 	if pz == null:
 		return
+	if _cam > 0.0:
+		var k := _cam * 14.0
+		draw_set_transform(Vector2(randf_range(-k, k), randf_range(-k, k)))
+	else:
+		draw_set_transform(Vector2.ZERO)
 	var th := theme()
 	var moon := chapter == 5
 	var sun_col: Color = Color(0.78, 0.84, 1.0) if moon else _sun_color()
@@ -264,9 +359,51 @@ func _draw() -> void:
 				draw_rect(r, sc)
 				var shc := shadow_col
 				shc.a *= (1.0 - lit) * (1.0 - lv * 0.85)
-				draw_rect(r.grow(-1), shc)
+				draw_rect(r, shc)
 			if lv > 0.01:
 				draw_rect(r, Color(1.0, 0.8, 0.35, 0.32 * lv))
+	# 柔和的半影：陰影格往相鄰日照格滲出一點漸層
+	for y in pz.h:
+		for x in pz.w:
+			var c := Vector2i(x, y)
+			var dark: float = (1.0 - float(_lit.get(c, 1.0))) * (1.0 - float(_light.get(c, 0.0)))
+			if dark < 0.05 or pz.tile(c, st.filled) == "~":
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n: Vector2i = c + d
+				if not pz.inb(n.x, n.y) or pz.tile(n, st.filled) == "~":
+					continue
+				var nd: float = (1.0 - float(_lit.get(n, 1.0))) * (1.0 - float(_light.get(n, 0.0)))
+				if nd > dark - 0.3:
+					continue
+				var a0 := shadow_col
+				a0.a *= (dark - nd) * 0.75
+				var a1 := Color(a0, 0.0)
+				var e := 12.0
+				var r0 := Rect2(x * CELL, y * CELL, CELL, CELL)
+				var pts: PackedVector2Array
+				if d.x == 1:
+					pts = PackedVector2Array([Vector2(r0.end.x, r0.position.y), Vector2(r0.end.x + e, r0.position.y), Vector2(r0.end.x + e, r0.end.y), Vector2(r0.end.x, r0.end.y)])
+				elif d.x == -1:
+					pts = PackedVector2Array([Vector2(r0.position.x, r0.position.y), Vector2(r0.position.x - e, r0.position.y), Vector2(r0.position.x - e, r0.end.y), Vector2(r0.position.x, r0.end.y)])
+				elif d.y == 1:
+					pts = PackedVector2Array([Vector2(r0.position.x, r0.end.y), Vector2(r0.position.x, r0.end.y + e), Vector2(r0.end.x, r0.end.y + e), Vector2(r0.end.x, r0.end.y)])
+				else:
+					pts = PackedVector2Array([Vector2(r0.position.x, r0.position.y), Vector2(r0.position.x, r0.position.y - e), Vector2(r0.end.x, r0.position.y - e), Vector2(r0.end.x, r0.position.y)])
+				draw_polygon(pts, PackedColorArray([a0, a1, a1, a0]))
+	# 撥日晷時，一道光帶沿影子方向掃過棋盤
+	if _sweep < 1.0:
+		var diag := bs.length()
+		var ctr := bs * 0.5
+		var off := lerpf(-diag * 0.6, diag * 0.6, _sweep)
+		var nrm := _sweep_dir.orthogonal()
+		var band_c := Color(1.0, 0.95, 0.8, 0.22 * sin(_sweep * PI)) if not moon else Color(0.8, 0.88, 1.0, 0.25 * sin(_sweep * PI))
+		var p0 := ctr + _sweep_dir * off
+		var quad := PackedVector2Array([p0 - nrm * diag - _sweep_dir * 30, p0 + nrm * diag - _sweep_dir * 30, p0 + nrm * diag + _sweep_dir * 30, p0 - nrm * diag + _sweep_dir * 30])
+		var cl := Rect2(Vector2.ZERO, bs)
+		var clipped := Geometry2D.intersect_polygons(quad, PackedVector2Array([cl.position, Vector2(cl.end.x, 0), cl.end, Vector2(0, cl.end.y)]))
+		for poly in clipped:
+			draw_colored_polygon(poly, band_c)
 	# 格線（淡）
 	for x in pz.w + 1:
 		draw_line(Vector2(x * CELL, 0), Vector2(x * CELL, bs.y), Color(0, 0, 0, 0.06), 1.0)
@@ -284,6 +421,8 @@ func _draw() -> void:
 				_draw_gate(ctr, _lit.get(c, 1.0))
 	if pz.has_shard and not got_shard:
 		_draw_shard(cell_center(pz.shard))
+	for g in _ghosts:
+		_ellipse(g.p + Vector2(0, -6), Vector2(13, 18), Color(0.2, 0.15, 0.4, 0.35 * g.life / 0.35))
 	# 依列排序繪製立體物件
 	for y in pz.h:
 		for x in pz.w:
@@ -305,9 +444,23 @@ func _draw() -> void:
 		_draw_fly(_fly_vis[i], i)
 	if preview:
 		_draw_preview()
+	# 浮塵：只有在陽光（或月光）裡才閃閃發亮
+	for m in _motes:
+		var cc := cell_at(m.p)
+		var lit: float = _lit.get(cc, 0.0)
+		if lit <= 0.05:
+			continue
+		var tw := 0.5 + 0.5 * sin(_time * 3.0 + m.ph)
+		var mc := Color(1.0, 0.97, 0.85, 0.55 * lit * tw) if not moon else Color(0.85, 0.95, 1.0, 0.7 * lit * tw)
+		draw_circle(m.p, m.r, mc)
+	for r in _rings:
+		var k: float = 1.0 - r.life / r.max
+		var col: Color = r.c
+		col.a *= 1.0 - k
+		draw_arc(r.p, maxf(1.0, r.max_r * (1.0 - pow(1.0 - k, 3.0))), 0, TAU, 40, col, r.w * (1.0 - k * 0.6))
 	for p in _parts:
 		var col: Color = p.c
-		col.a = clampf(p.life / p.max, 0.0, 1.0)
+		col.a *= clampf(p.life / p.max, 0.0, 1.0)
 		draw_circle(p.p, p.r, col)
 	if _cat_talk > 0.0 and not pz.cats.is_empty():
 		pass
@@ -348,6 +501,12 @@ func _draw_gate(ctr: Vector2, lit: float) -> void:
 	draw_circle(ctr + Vector2(0, -8), 20, Color(0.1, 0.08, 0.2))
 	var pulse := 0.5 + 0.5 * sin(_time * 3.0)
 	draw_circle(ctr + Vector2(0, -8), 16, Color(0.75, 0.8, 1.0, 0.25 + 0.25 * pulse))
+	if _gate_open > 0.0:
+		draw_circle(ctr + Vector2(0, -8), 40 * _gate_open, Color(0.85, 0.9, 1.0, 0.25 * _gate_open))
+		draw_circle(ctr + Vector2(0, -8), 18 * _gate_open, Color(1.0, 1.0, 0.95, 0.9 * _gate_open))
+		for i in 8:
+			var a := i * TAU / 8 + _time * 1.5
+			draw_line(ctr + Vector2(0, -8) + Vector2(cos(a), sin(a)) * 22, ctr + Vector2(0, -8) + Vector2(cos(a), sin(a)) * (30 + 30 * _gate_open), Color(1, 1, 0.9, 0.6 * _gate_open), 2.0)
 	draw_circle(ctr + Vector2(4, -12), 8, Color(0.95, 0.95, 0.8, 0.9))
 	draw_circle(ctr + Vector2(8, -15), 7, Color(0.1, 0.08, 0.2))
 	draw_rect(Rect2(ctr + Vector2(-26, 10), Vector2(52, 8)), col.darkened(0.45))
@@ -367,6 +526,9 @@ func _draw_shard(ctr: Vector2) -> void:
 		pts.append(p + Vector2(cos(a), sin(a)) * rr)
 	draw_colored_polygon(pts, Color(1.0, 0.78, 0.2))
 	draw_circle(p, 4, Color(1, 1, 0.85))
+	for i in 3:
+		var a := _time * 2.0 + i * TAU / 3
+		draw_circle(p + Vector2(cos(a) * 22, sin(a) * 9), 2.0, Color(1, 0.95, 0.6, 0.8))
 
 
 func _block_faces(ctr: Vector2, hgt: float, top: Color, side: Color, inset := 4.0) -> Rect2:
@@ -432,6 +594,9 @@ func _draw_lamp(ctr: Vector2, on: bool) -> void:
 	draw_rect(Rect2(lp.x - 13, lp.y - 13, 26, 4), Color(0.2, 0.12, 0.1))
 	draw_circle(lp, 12, Color(0.85, 0.2, 0.15) if on else Color(0.42, 0.22, 0.2))
 	draw_circle(lp, 7, Color(1.0, 0.85, 0.4) if on else Color(0.3, 0.22, 0.2))
+	if on:
+		var fl := 3.0 + sin(_time * 13.0 + lp.x) * 1.2
+		draw_colored_polygon(PackedVector2Array([lp + Vector2(-3, 2), lp + Vector2(0, -fl - 4), lp + Vector2(3, 2)]), Color(1, 1, 0.8, 0.9))
 	draw_rect(Rect2(lp.x - 13, lp.y + 10, 26, 4), Color(0.2, 0.12, 0.1))
 	draw_line(lp + Vector2(0, 14), lp + Vector2(0, 22), Color(0.9, 0.7, 0.2), 2.0)
 
@@ -486,6 +651,9 @@ func _draw_fly(p: Vector2, i: int) -> void:
 	var b := sin(_time * 4.0 + i) * 4.0
 	var q := p + Vector2(0, -18 + b)
 	_ellipse(p + Vector2(0, 14), Vector2(8, 3), Color(0, 0, 0, 0.15))
+	for k in 4:
+		var tp := q - Vector2(sin(_time * 3.0 + i + k * 0.4) * 10.0, -k * 3.0) * float(k) * 0.6
+		draw_circle(tp, 3.0 - k * 0.6, Color(1.0, 0.95, 0.5, 0.35 - k * 0.08))
 	draw_circle(q, 26, Color(1.0, 0.95, 0.5, 0.12))
 	draw_circle(q, 14, Color(1.0, 0.95, 0.5, 0.25))
 	var wing: float = 4.0 + abs(sin(_time * 18.0 + i)) * 5.0
@@ -497,6 +665,8 @@ func _draw_fly(p: Vector2, i: int) -> void:
 
 func _draw_player() -> void:
 	var p := _player_pos
+	if won:
+		p += Vector2(0, -sin(clampf(_win_t, 0.0, 1.0) * PI * 0.5) * 14.0)
 	if _shake > 0.0:
 		p.x += sin(_time * 70.0) * 4.0 * (_shake / 0.25)
 	var hop := sin(_move_t * PI) * 10.0 if _move_t < 1.0 else 0.0

@@ -119,8 +119,15 @@ func _refresh() -> void:
 	_desc.text = descs.get(_chapter, "")
 	for c in _grid.get_children():
 		c.queue_free()
+	var i := 0
 	for l in Game.chapter_levels(_chapter):
-		_grid.add_child(_level_card(l))
+		var card := _level_card(l)
+		_grid.add_child(card)
+		card.modulate.a = 0.0
+		var tw := card.create_tween()
+		tw.tween_interval(i * 0.05)
+		tw.tween_property(card, "modulate:a", 1.0, 0.25)
+		i += 1
 
 
 func _level_card(l: Dictionary) -> Button:

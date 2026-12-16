@@ -11,6 +11,8 @@ var _buttons: VBoxContainer
 var _toast: Label
 var _toast_t := 0.0
 var _overlay: Control
+var _petals: Array = []
+var _title: Label
 
 
 func _ready() -> void:
@@ -21,6 +23,14 @@ func _ready() -> void:
 	title.add_theme_color_override("font_outline_color", Color(1, 0.95, 0.85))
 	title.add_theme_constant_override("outline_size", 10)
 	add_child(title)
+	_title = title
+	for i in 40:
+		_petals.append(_new_petal(true))
+	# 標題輕輕浮動
+	var tw := create_tween().set_loops()
+	tw.tween_property(title, "position:y", 62.0, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(title, "position:y", 70.0, 2.2).set_trans(Tween.TRANS_SINE)
+	# 按鈕依序滑入
 	var sub := UI.label("SHADOW OF THE SUNDIAL　·　影子只能走在陰影裡", 22, UI.DUSK)
 	sub.position = Vector2(96, 178)
 	add_child(sub)
@@ -40,6 +50,12 @@ func _ready() -> void:
 		b.pressed.connect(it[1])
 		_buttons.add_child(b)
 	(_buttons.get_child(0) as Button).grab_focus.call_deferred()
+	for i in _buttons.get_child_count():
+		var b := _buttons.get_child(i) as Control
+		b.modulate.a = 0.0
+		var bt := create_tween()
+		bt.tween_interval(0.15 + i * 0.08)
+		bt.tween_property(b, "modulate:a", 1.0, 0.3)
 	var ver := UI.label("v1.0　Godot 4　全部美術與音樂皆由程式產生", 16, Color(0.4, 0.32, 0.3, 0.8))
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	ver.position = Vector2(20, -34)
@@ -51,8 +67,20 @@ func _ready() -> void:
 	add_child(_toast)
 
 
+func _new_petal(anywhere: bool) -> Dictionary:
+	var vs := get_viewport_rect().size
+	return {"p": Vector2(randf() * vs.x, randf() * vs.y if anywhere else -20.0), "v": Vector2(randf_range(10, 40), randf_range(25, 60)),
+		"r": randf() * TAU, "w": randf_range(-2, 2), "s": randf_range(4, 8), "c": [Color(1, 0.75, 0.8, 0.8), Color(1, 0.9, 0.7, 0.8), Color(0.95, 0.6, 0.55, 0.7)][randi() % 3]}
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	for i in _petals.size():
+		var pt: Dictionary = _petals[i]
+		pt.p += (pt.v + Vector2(sin(_t * 1.3 + pt.r) * 20.0, 0)) * delta
+		pt.r += pt.w * delta
+		if pt.p.y > size.y + 20 or pt.p.x > size.x + 20:
+			_petals[i] = _new_petal(false)
 	_spin = maxf(0.0, _spin - delta)
 	if _toast_t > 0.0:
 		_toast_t -= delta
@@ -76,6 +104,11 @@ func _draw() -> void:
 	var c := _dial_center()
 	var sun_a := PI + fmod(_t * 0.15, 1.0) * PI + _spin * 12.0
 	var sun_p := c + Vector2(cos(sun_a), sin(sun_a) * 0.55) * 380
+	for i in 10:
+		var a := i * TAU / 10.0 + _t * 0.04
+		var w := 0.06 + 0.03 * sin(_t * 0.6 + i)
+		var rc := Color(1.0, 0.97, 0.85, 0.09)
+		draw_polygon(PackedVector2Array([sun_p, sun_p + Vector2(cos(a - w), sin(a - w)) * 1800, sun_p + Vector2(cos(a + w), sin(a + w)) * 1800]), PackedColorArray([rc, Color(rc, 0), Color(rc, 0)]))
 	draw_circle(sun_p, 90, Color(1, 0.95, 0.7, 0.2))
 	draw_circle(sun_p, 44, Color(1, 0.9, 0.6))
 	# 地面
@@ -108,6 +141,11 @@ func _draw() -> void:
 		else:
 			draw_circle(sp + Vector2(sx, -10), 4, Color.WHITE)
 			draw_circle(sp + Vector2(sx + shadow_dir.x * 1.5, -10), 2, Color(0.1, 0.08, 0.2))
+	# 飄落的花瓣
+	for pt in _petals:
+		draw_set_transform(pt.p, pt.r, Vector2(1.0, 0.55 + 0.45 * sin(_t * 3.0 + pt.r)))
+		draw_circle(Vector2.ZERO, pt.s, pt.c)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:

@@ -36,9 +36,34 @@ static func button(text: String, size: int = 24, min_w: int = 0) -> Button:
 	b.add_theme_color_override("font_disabled_color", Color(0.5, 0.45, 0.45))
 	if min_w > 0:
 		b.custom_minimum_size.x = min_w
-	b.mouse_entered.connect(func(): Audio.sfx("hover", -12.0))
+	b.mouse_entered.connect(func():
+		Audio.sfx("hover", -12.0)
+		_scale_to(b, 1.06))
+	b.mouse_exited.connect(func(): _scale_to(b, 1.0))
+	b.focus_entered.connect(func(): _scale_to(b, 1.04))
+	b.focus_exited.connect(func(): _scale_to(b, 1.0))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.button_down.connect(func(): _scale_to(b, 0.95))
+	b.button_up.connect(func(): _scale_to(b, 1.04))
 	b.pressed.connect(func(): Audio.sfx("click", -4.0))
 	return b
+
+
+static func _scale_to(c: Control, k: float) -> void:
+	if not c.is_inside_tree():
+		return
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2(k, k), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## 面板彈出動畫。
+static func pop(c: Control) -> void:
+	c.modulate.a = 0.0
+	c.scale = Vector2(0.88, 0.88)
+	c.resized.connect(func(): c.pivot_offset = c.size * 0.5)
+	var tw := c.create_tween()
+	tw.tween_property(c, "modulate:a", 1.0, 0.18)
+	tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 static func label(text: String, size: int = 22, col: Color = INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -75,6 +100,7 @@ static func center(parent: Node, child: Control) -> CenterContainer:
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(cc)
 	cc.add_child(child)
+	pop(child)
 	return cc
 
 

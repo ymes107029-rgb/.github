@@ -37,7 +37,7 @@ func _ready() -> void:
 	sp.custom_minimum_size = Vector2(260, 28)
 	sp.value_changed.connect(func(val): Game.settings.anim_speed = val)
 	g.add_child(sp)
-	for item in [["全螢幕（F11）", "fullscreen"], ["高對比陰影", "high_contrast"], ["顯示關卡提示文字", "show_tips"]]:
+	for item in [["全螢幕（F11）", "fullscreen"], ["高對比陰影", "high_contrast"], ["顯示關卡提示文字", "show_tips"], ["畫面震動", "shake"]]:
 		g.add_child(UI.label(item[0], 24))
 		var cb := CheckButton.new()
 		var key2: String = item[1]

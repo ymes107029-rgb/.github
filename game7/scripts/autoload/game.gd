@@ -19,7 +19,7 @@ const COSTUMES := [
 
 var settings := {
 	"master": 0.8, "music": 0.7, "sfx": 0.8,
-	"fullscreen": false, "high_contrast": false, "anim_speed": 1.0, "show_tips": true, "secret": false,
+	"fullscreen": false, "high_contrast": false, "anim_speed": 1.0, "show_tips": true, "secret": false, "shake": true,
 }
 var slot := 0
 var data: Dictionary = {}
@@ -385,20 +385,43 @@ func play_time_text() -> String:
 var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
 
+const IRIS_SHADER := """
+shader_type canvas_item;
+uniform float progress = 0.0;
+uniform vec2 ratio = vec2(1.7778, 1.0);
+uniform vec4 tint : source_color = vec4(0.12, 0.09, 0.16, 1.0);
+void fragment() {
+	vec2 uv = (UV - 0.5) * ratio;
+	float r = (1.0 - progress) * 1.15;
+	float a = smoothstep(r - 0.03, r + 0.03, length(uv));
+	float ring = (1.0 - smoothstep(0.0, 0.025, abs(length(uv) - r))) * (1.0 - progress) * step(0.001, progress);
+	COLOR = mix(vec4(tint.rgb, a), vec4(1.0, 0.85, 0.5, 1.0), ring * 0.8);
+}
+"""
+
+## 圓形光圈轉場：收縮成一點 → 換場景 → 再張開。
 func goto(scene: String) -> void:
 	if _fade_layer == null:
 		_fade_layer = CanvasLayer.new()
 		_fade_layer.layer = 100
 		add_child(_fade_layer)
 		_fade_rect = ColorRect.new()
-		_fade_rect.color = Color(0.12, 0.09, 0.16, 0)
 		_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sh := Shader.new()
+		sh.code = IRIS_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		_fade_rect.material = mat
 		_fade_layer.add_child(_fade_rect)
 	get_tree().paused = false
+	var vs := get_viewport().get_visible_rect().size
+	var mat2 := _fade_rect.material as ShaderMaterial
+	mat2.set_shader_parameter("ratio", Vector2(vs.x / maxf(vs.y, 1.0), 1.0))
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween()
-	tw.tween_property(_fade_rect, "color:a", 1.0, 0.25)
+	tw.tween_method(func(v): mat2.set_shader_parameter("progress", v), 0.0, 1.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func(): get_tree().change_scene_to_file("res://scenes/%s.tscn" % scene))
-	tw.tween_property(_fade_rect, "color:a", 0.0, 0.3)
+	tw.tween_interval(0.05)
+	tw.tween_method(func(v): mat2.set_shader_parameter("progress", v), 1.0, 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func(): _fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE)
