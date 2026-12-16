@@ -40,6 +40,76 @@ func _ready() -> void:
 	tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	trail_inst.material_override = tm
 	add_child(trail_inst)
+	_setup_fx()
+
+var boost_fx: CPUParticles3D
+var wind_fx: CPUParticles3D
+var boosting := false
+var tip_glow: Array = []
+
+func _make_emitter(col: Color, amount: int, life: float, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.local_coords = false
+	p.emitting = false
+	p.direction = Vector3(0, 0, 1)
+	p.spread = 8.0
+	p.initial_velocity_min = 4.0
+	p.initial_velocity_max = 9.0
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = size * 0.5
+	p.scale_amount_max = size
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	var g := Gradient.new()
+	g.set_color(0, col)
+	g.set_color(1, Color(col.r, col.g, col.b, 0.0))
+	p.color_ramp = g
+	var qm := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Fx.soft_texture()
+	qm.material = m
+	p.mesh = qm
+	add_child(p)
+	return p
+
+func _setup_fx() -> void:
+	# 風能加速：機尾噴出的青白色氣流
+	boost_fx = _make_emitter(Color(0.6, 1.0, 0.95, 0.55), 60, 0.5, 0.55)
+	boost_fx.position = Vector3(0, 0.2, 1.6)
+	boost_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	boost_fx.emission_sphere_radius = 0.5
+	# 高速時機身周圍掠過的風
+	wind_fx = _make_emitter(Color(1, 1, 1, 0.35), 40, 0.35, 0.25)
+	wind_fx.position = Vector3(0, 0.3, -3.0)
+	wind_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	wind_fx.emission_box_extents = Vector3(4.5, 2.0, 0.5)
+	# 翼尖的小光點
+	for sx in [-3.3, 3.3]:
+		var sm := SphereMesh.new()
+		sm.radius = 0.12
+		sm.height = 0.24
+		var mi := MeshInstance3D.new()
+		mi.mesh = sm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.6, 0.4) if sx < 0 else Color(0.5, 1.0, 0.7)
+		m.emission_enabled = true
+		m.emission = m.albedo_color
+		m.emission_energy_multiplier = 3.0
+		mi.material_override = m
+		mi.position = Vector3(sx, 0.38, 1.25)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		tip_glow.append(mi)
 
 func set_paint(id: String) -> void:
 	var p: Dictionary = Game.PAINTS.get(id, Game.PAINTS["classic"])
@@ -95,6 +165,12 @@ func rebuild() -> void:
 
 func _process(delta: float) -> void:
 	scarf_phase += delta * 9.0
+	if boost_fx:
+		boost_fx.emitting = boosting
+		wind_fx.emitting = speed_hint > 58.0 or boosting
+		var blink := 0.5 + 0.5 * sin(scarf_phase * 0.6)
+		for g in tip_glow:
+			(g as MeshInstance3D).scale = Vector3.ONE * (0.7 + blink * 0.6)
 	_update_ribbons()
 	_update_trails(delta)
 

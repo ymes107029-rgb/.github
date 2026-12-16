@@ -40,6 +40,8 @@ func build(is_lite: bool = false) -> void:
 	_build_clouds()
 	_build_thermals()
 	_build_duck()
+	_build_birds()
+	_build_sparkles()
 	whale = WhaleScript.new()
 	add_child(whale)
 
@@ -697,6 +699,87 @@ func _build_duck() -> void:
 	duck.add_child(mi)
 	add_child(duck)
 
+# ── 鳥群：繞著島嶼盤旋、會拍翅膀 ──────────────────
+var flocks: Array = []   # {node, center, r, speed, ang, birds:[MeshInstance3D]}
+
+func _bird_mesh() -> ArrayMesh:
+	var k := MeshKit.new()
+	var c := Color(0.95, 0.95, 0.97)
+	k.tri(Vector3(0, 0, -0.6), Vector3(-2.2, 0.3, 0.4), Vector3(0, 0, 0.5), c)
+	k.tri(Vector3(0, 0, -0.6), Vector3(0, 0, 0.5), Vector3(2.2, 0.3, 0.4), c)
+	k.tri(Vector3(0, 0, -0.6), Vector3(0, 0, 0.5), Vector3(-2.2, 0.3, 0.4), c.darkened(0.3))
+	k.tri(Vector3(0, 0, -0.6), Vector3(2.2, 0.3, 0.4), Vector3(0, 0, 0.5), c.darkened(0.3))
+	return k.commit(MeshKit.vc_material())
+
+func _build_birds() -> void:
+	var mesh := _bird_mesh()
+	var spots := [Vector3(0, 175, 0), Vector3(360, 200, -220), Vector3(1000, 260, -150), Vector3(1150, 240, 260), Vector3(0, 300, -1260), Vector3(-320, 150, 240), Vector3(380, 380, -1520)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	for sp in spots:
+		var root := Node3D.new()
+		add_child(root)
+		var birds: Array = []
+		for i in rng.randi_range(5, 9):
+			var b := MeshInstance3D.new()
+			b.mesh = mesh
+			b.position = Vector3(rng.randf_range(-8, 8), rng.randf_range(-3, 3), rng.randf_range(-10, 10))
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(b)
+			birds.append(b)
+		flocks.append({"node": root, "center": sp, "r": rng.randf_range(60, 120), "speed": rng.randf_range(0.12, 0.2) * (1 if rng.randf() < 0.5 else -1), "ang": rng.randf() * TAU, "birds": birds, "phase": rng.randf() * 10.0})
+
+## 高空中隨風飄動的光塵，讓天空更有層次
+func _build_sparkles() -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 160
+	p.lifetime = 12.0
+	p.preprocess = 12.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1800, 250, 1800)
+	p.position = Vector3(0, 280, -300)
+	p.direction = Vector3(1, 0.2, 0)
+	p.spread = 30
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 8.0
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.2
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(1, 0.95, 0.8, 0.0), Color(1, 0.95, 0.8, 0.7), Color(1, 0.95, 0.8, 0.0)])
+	p.color_ramp = g
+	var qm := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _dot_texture()
+	qm.material = m
+	p.mesh = qm
+	p.visibility_aabb = AABB(Vector3(-2000, -400, -2000), Vector3(4000, 800, 4000))
+	add_child(p)
+
+func _update_birds(delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	for f in flocks:
+		f["ang"] = float(f["ang"]) + float(f["speed"]) * delta
+		var a: float = f["ang"]
+		var c: Vector3 = f["center"]
+		var pos := c + Vector3(cos(a) * float(f["r"]), sin(t * 0.3 + float(f["phase"])) * 6.0, sin(a) * float(f["r"]))
+		var node: Node3D = f["node"]
+		node.position = pos
+		var tangent := Vector3(-sin(a), 0, cos(a)) * signf(float(f["speed"]))
+		node.look_at(pos + tangent, Vector3.UP)
+		var i := 0
+		for b in f["birds"]:
+			var flap := sin(t * 9.0 + i * 1.3 + float(f["phase"]))
+			(b as Node3D).scale = Vector3(1.0, 1.0 + flap * 0.9, 1.0)
+			(b as Node3D).rotation.z = flap * 0.15
+			i += 1
+
 # ── 天氣與每格更新 ────────────────────────────────────
 func set_vortex(v: float) -> void:
 	vortex_open = v
@@ -729,6 +812,7 @@ func update_weather(cam_pos: Vector3, delta: float, mission_storm: bool, mission
 func _process(delta: float) -> void:
 	for s in spinners:
 		(s[0] as Node3D).rotate_object_local(s[1], float(s[2]) * delta)
+	_update_birds(delta)
 	if duck:
 		duck.position.y = WorldData.DUCK.y + sin(Time.get_ticks_msec() * 0.001) * 1.5
 		duck.rotation.y += delta * 0.05

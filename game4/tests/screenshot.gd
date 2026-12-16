@@ -86,6 +86,21 @@ func _flight() -> void:
 	f._clear_mission_objects()
 	f.state = f.S.FREE
 	f.m_running = false
+	# 特效：加速＋收集＋煙火
+	g.frozen = false
+	g.place(Vector3(-150, 200, 260), Vector3(0, 0, 1), 75.0)
+	g.in_input_override = true
+	g.input_override = {"boost": true}
+	f.cam.snap()
+	await _wait(25)
+	f._collect_fx(g.global_position + g.forward() * 40.0, Color(1.0, 0.85, 0.35), true)
+	f._celebrate(g.global_position + g.forward() * 60.0, 4)
+	f.hud.ring_pulse()
+	f.hud.toast("送達！還剩 1 封", Color(1.0, 0.9, 0.5))
+	await _wait(12)
+	await _shot("fx")
+	g.in_input_override = false
+	f.m_running = false
 	get_tree().paused = false
 	f.open_pause()
 	await _wait(5)

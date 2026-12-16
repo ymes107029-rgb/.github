@@ -172,6 +172,7 @@ func _physics_process(dt: float) -> void:
 		model.trail_strength = clampf((speed - 50.0) / 30.0, 0.0, 1.0)
 		model.bank_hint = bank
 		model.speed_hint = speed
+		model.boosting = boosting
 
 func _handle_collision(col: KinematicCollision3D, vel: Vector3) -> void:
 	var n := col.get_normal()

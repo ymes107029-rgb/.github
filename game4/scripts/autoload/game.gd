@@ -495,9 +495,27 @@ func make_button(text: String, cb: Callable, min_w: float = 280) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(min_w, 48)
-	b.pressed.connect(func(): Audio.sfx("click"); cb.call())
-	b.mouse_entered.connect(func(): if not b.disabled: Audio.sfx("hover", -8.0))
+	b.pressed.connect(func():
+		Audio.sfx("click")
+		_bounce(b, 0.94)
+		cb.call())
+	b.mouse_entered.connect(func():
+		if not b.disabled:
+			Audio.sfx("hover", -8.0)
+			_bounce(b, 1.05))
+	b.mouse_exited.connect(func(): _bounce(b, 1.0))
+	b.focus_entered.connect(func(): _bounce(b, 1.04))
+	b.focus_exited.connect(func(): _bounce(b, 1.0))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	return b
+
+## 按鈕的彈性縮放動畫
+func _bounce(c: Control, to: float) -> void:
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size * 0.5
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE * to, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func make_label(text: String, size: int = 22, color: Color = C_INK) -> Label:
 	var l := Label.new()
@@ -506,7 +524,32 @@ func make_label(text: String, size: int = 22, color: Color = C_INK) -> Label:
 	l.add_theme_color_override("font_color", color)
 	return l
 
+var _fade_layer: CanvasLayer
+var _fade_rect: ColorRect
+var _changing := false
+
+## 換場景：先淡出到紙白色，換好之後再淡入
 func change_scene(path: String) -> void:
-	get_tree().paused = false
+	if _changing:
+		return
+	_changing = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _fade_layer == null:
+		_fade_layer = CanvasLayer.new()
+		_fade_layer.layer = 100
+		_fade_rect = ColorRect.new()
+		_fade_rect.color = Color(0.97, 0.96, 0.92, 0.0)
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_fade_layer.add_child(_fade_rect)
+		add_child(_fade_layer)
+	var tw := create_tween()
+	tw.tween_property(_fade_rect, "color:a", 1.0, 0.35)
+	await tw.finished
+	get_tree().paused = false
 	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var tw2 := create_tween()
+	tw2.tween_property(_fade_rect, "color:a", 0.0, 0.5)
+	_changing = false

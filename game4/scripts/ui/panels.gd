@@ -26,6 +26,13 @@ static func modal(parent: Node, title: String, width: float = 760.0, height: flo
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	parent.add_child(root)
+	# 彈出動畫
+	root.modulate.a = 0.0
+	panel.scale = Vector2.ONE * 0.92
+	var tw := root.create_tween().set_parallel(true)
+	tw.tween_property(root, "modulate:a", 1.0, 0.18)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	panel.resized.connect(func(): panel.pivot_offset = panel.size * 0.5)
 	return [root, v]
 
 static func _close_btn(root: Control, v: VBoxContainer, on_close: Callable, text: String = "返回") -> Button:

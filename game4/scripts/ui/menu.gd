@@ -80,6 +80,17 @@ func _build_ui() -> void:
 	main_box.add_child(Game.make_button("製作群", _credits, 320))
 	main_box.add_child(Game.make_button("離開遊戲", func(): get_tree().quit(), 320))
 	start.call_deferred("grab_focus")
+	# 標題與按鈕依序淡入
+	left.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(left, "modulate:a", 1.0, 0.8)
+	var i := 0
+	for b in main_box.get_children():
+		(b as Control).modulate.a = 0.0
+		var tb := create_tween()
+		tb.tween_interval(0.35 + i * 0.08)
+		tb.tween_property(b, "modulate:a", 1.0, 0.3)
+		i += 1
 	var ver := Game.make_label("v1.0　Godot 4.5　所有美術與音樂皆由程式即時產生", 16, Color(1, 1, 1, 0.85))
 	ver.anchor_top = 1.0
 	ver.anchor_bottom = 1.0

@@ -22,6 +22,36 @@ func _ready() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)
+	# 身上飄落的星光
+	var p := CPUParticles3D.new()
+	p.amount = 80
+	p.lifetime = 5.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(RAD, RAD * 0.6, LEN * 0.45)
+	p.position = Vector3(0, 0, LEN * 0.1)
+	p.direction = Vector3.DOWN
+	p.spread = 30.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 4.0
+	p.gravity = Vector3(0, -1.0, 0)
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 2.0
+	var g := Gradient.new()
+	g.set_color(0, Color(0.6, 0.95, 1.0, 0.9))
+	g.set_color(1, Color(0.6, 0.95, 1.0, 0.0))
+	p.color_ramp = g
+	var qm := QuadMesh.new()
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pm.vertex_color_use_as_albedo = true
+	pm.albedo_texture = Fx.soft_texture()
+	qm.material = pm
+	p.mesh = qm
+	add_child(p)
 	_update_pose(0.0)
 
 func set_storm_eye(on: bool) -> void:

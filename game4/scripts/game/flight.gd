@@ -62,7 +62,10 @@ func _ready() -> void:
 	add_child(glider)
 	glider.model.set_paint(Game.data["paint"])
 	glider.impact.connect(_on_impact)
-	glider.dodged.connect(func(): Audio.sfx("dodge"); Game.data["stats"]["dodges"] = int(Game.data["stats"]["dodges"]) + 1)
+	glider.dodged.connect(func():
+		Audio.sfx("dodge")
+		Fx.burst(self, glider.global_position, Color(0.85, 0.95, 1.0, 0.7), 18, 10.0, 1.4, 0.5)
+		Game.data["stats"]["dodges"] = int(Game.data["stats"]["dodges"]) + 1)
 	glider.stalled.connect(func(): Audio.sfx("stall", -4.0))
 	cam = CamScript.new()
 	add_child(cam)
@@ -89,6 +92,8 @@ func _ready() -> void:
 	prev_pos = glider.global_position
 	_cooldown_nearby()
 	_capture_mouse(true)
+	hud.fade = 1.0
+	hud.fade_to(0.0)
 	if not Game.flag("intro_seen"):
 		play_dialog(MissionDB.INTRO_DIALOG, func():
 			Game.set_flag("intro_seen", true)
@@ -361,6 +366,7 @@ func _check_pickups(a: Vector3, b: Vector3) -> void:
 			Game.add_stamps(5)
 			var n := (Game.data["feathers"] as Array).size()
 			Audio.sfx("feather")
+			_collect_fx(WorldData.FEATHERS[i], Color(0.45, 1.0, 1.0))
 			hud.toast("風羽 %d / %d　＋5 郵票" % [n, WorldData.FEATHERS.size()], Color(0.6, 1.0, 1.0))
 			for name in Game.refresh_paints():
 				hud.toast("解鎖新塗裝：%s" % name, Color(1.0, 0.85, 0.5))
@@ -372,6 +378,8 @@ func _check_pickups(a: Vector3, b: Vector3) -> void:
 			Game.add_unique("letters", i)
 			Game.add_stamps(10)
 			Audio.sfx("letter")
+			_collect_fx(WorldData.LETTERS[i], Color(1.0, 0.65, 0.35))
+			hud.flash(Color(1.0, 0.8, 0.5), 0.5)
 			Game.save_game()
 			var t: Array = WorldData.LETTER_TEXTS[i]
 			var n := (Game.data["letters"] as Array).size()
@@ -384,6 +392,8 @@ func _check_pickups(a: Vector3, b: Vector3) -> void:
 			glider.add_boost(45.0)
 			hud.boost_flash = 1.0
 			Audio.sfx("orb")
+			Fx.burst(self, o["pos"], Color(0.45, 1.0, 0.6), 30, 16.0, 1.2, 0.7)
+			Fx.shock_ring(self, o["pos"], glider.forward(), Color(0.5, 1.0, 0.65, 0.8), 2.0, 12.0, 0.45)
 
 func _check_markers(p: Vector3) -> void:
 	for id in markers.keys():
@@ -399,6 +409,24 @@ func _check_markers(p: Vector3) -> void:
 			return
 
 ## 出生或重生時，若剛好在任務光柱旁邊，先不要跳出任務視窗
+## 收集／送達的特效：粒子＋光環＋光源
+func _collect_fx(p: Vector3, col: Color, big: bool = false) -> void:
+	Fx.burst(self, p, col, 90 if big else 50, 30.0 if big else 18.0, 3.2 if big else 2.0, 1.2)
+	Fx.burst(self, p, Color(1, 1, 1, 0.9), 16, 8.0, 5.0 if big else 3.5, 0.35)
+	Fx.shock_ring(self, p, Vector3.UP, Color(col.r, col.g, col.b, 0.9), 3.0, 34.0 if big else 18.0, 0.7)
+	Fx.flash_light(self, p, col, 5.0 if big else 3.0, 50.0, 0.6)
+
+## 慶祝的煙火：在周圍依序爆開幾團彩色粒子
+func _celebrate(center: Vector3, count: int) -> void:
+	var cols := [Color(1.0, 0.8, 0.3), Color(0.5, 0.9, 1.0), Color(1.0, 0.5, 0.6), Color(0.6, 1.0, 0.6), Color(0.85, 0.65, 1.0)]
+	for i in count:
+		var off := Vector3(randf_range(-30, 30), randf_range(8, 30), randf_range(-30, 30))
+		var col: Color = cols[i % cols.size()]
+		get_tree().create_timer(0.12 * i, true).timeout.connect(func():
+			if is_inside_tree():
+				Fx.burst(self, center + off, col, 80, 28.0, 2.6, 1.5, true, Vector3(0, -6, 0))
+				Fx.flash_light(self, center + off, col, 3.0, 60.0, 0.5))
+
 func _cooldown_nearby() -> void:
 	for m in MissionDB.MISSIONS:
 		if glider.global_position.distance_to(m["marker"]) < 40.0:
@@ -443,12 +471,14 @@ func _check_secrets(a: Vector3, b: Vector3) -> void:
 			Game.add_stamps(30)
 			Game.save_game()
 			Audio.sfx("secret")
+			_celebrate(b, 3)
 			hud.toast("秘密：從天門底下穿過！據說這樣的信差永遠不會迷路。＋30 郵票", Color(1.0, 0.9, 0.6))
 	# 小黃鴨
 	if not Game.flag("duck") and b.distance_to(world.duck.global_position + Vector3(0, 10, 0)) < 42.0:
 		Game.set_flag("duck", true)
 		Game.add_stamps(30)
 		Audio.sfx("quack")
+		_celebrate(b, 4)
 		for name in Game.refresh_paints():
 			hud.toast("解鎖新塗裝：%s" % name, Color(1.0, 0.85, 0.5))
 		Game.save_game()
@@ -477,6 +507,9 @@ func _update_lightning(dt: float) -> void:
 			n.add_child(bolt)
 			(n.get_node("Col") as Node3D).visible = false
 			world.flash = 1.0
+			hud.flash(Color(0.9, 0.92, 1.0), 0.45)
+			Fx.burst(self, n.global_position + Vector3(0, -150, 0), Color(1.0, 0.95, 0.6), 50, 40.0, 3.0, 0.8)
+			Fx.flash_light(self, n.global_position, Color(0.85, 0.9, 1.0), 8.0, 300.0, 0.35)
 			Audio.sfx_at("thunder", n.global_position, 4.0, randf_range(0.85, 1.1), 1400.0)
 			var gp := glider.global_position
 			if Vector2(gp.x - n.global_position.x, gp.z - n.global_position.z).length() < 19.0 and abs(gp.y - n.global_position.y) < 160.0 and not glider.is_dodging():
@@ -518,10 +551,17 @@ func _update_lightning(dt: float) -> void:
 		Audio.sfx_at("warn", pos, -6.0, 1.0, 400.0)
 
 # ── 碰撞 ──────────────────────────────────────────────
-func _on_impact(strength: float, _n: Vector3) -> void:
+func _on_impact(strength: float, n: Vector3) -> void:
 	var dmg := 0.0
 	if strength > 7.0:
 		dmg = (strength - 7.0) * 1.5
+	var hit_pos := glider.global_position - n * 1.5
+	Fx.burst(self, hit_pos, Color(0.85, 0.78, 0.65, 0.8), 16, 8.0, 1.8, 0.8, false, Vector3(0, -4, 0))
+	if dmg > 0.0:
+		var pc: Color = Game.PAINTS[Game.data["paint"]]["body"]
+		Fx.paper_debris(self, hit_pos, n * 10.0, pc, int(clampf(dmg, 6.0, 30.0)))
+		Fx.burst(self, hit_pos, Color(1.0, 0.85, 0.5), 20, 14.0, 0.7, 0.4)
+		hud.flash(Color(1.0, 0.4, 0.3), clampf(dmg / 40.0, 0.15, 0.5))
 	if dmg > 0.0:
 		glider.take_damage(dmg)
 		hud.damage_flash = clampf(dmg / 25.0, 0.3, 1.0)
@@ -538,6 +578,10 @@ func _crash(reason: String) -> void:
 	Game.data["stats"]["crashes"] = int(Game.data["stats"]["crashes"]) + 1
 	Audio.sfx("crash")
 	cam.add_shake(1.2)
+	var pc: Color = Game.PAINTS[Game.data["paint"]]["body"]
+	Fx.paper_debris(self, glider.global_position, glider.velocity, pc, 40)
+	Fx.burst(self, glider.global_position, Color(1, 1, 1, 0.8), 40, 20.0, 2.5, 1.0, false)
+	hud.flash(Color(1, 1, 1), 0.8)
 	if state == S.MISSION:
 		_fail(reason)
 		return
@@ -559,6 +603,8 @@ func _crash(reason: String) -> void:
 	b.call_deferred("grab_focus")
 
 func _respawn_hub() -> void:
+	hud.fade = 1.0
+	hud.fade_to(0.0)
 	state = S.FREE
 	glider.frozen = false
 	glider.reset_stats()
@@ -613,6 +659,8 @@ func _close_overlay() -> void:
 	_capture_mouse(true)
 
 func start_mission(id: String) -> void:
+	hud.fade = 0.85
+	hud.fade_to(0.0)
 	_clear_mission_objects()
 	mission = MissionDB.by_id(id)
 	state = S.MISSION
@@ -671,6 +719,8 @@ func _countdown() -> void:
 		if state != S.MISSION:
 			return
 	hud.countdown("出發！")
+	Fx.shock_ring(self, glider.global_position + glider.forward() * 6.0, glider.forward(), Color(1.0, 0.85, 0.4, 0.9), 3.0, 30.0, 0.7)
+	Fx.burst(self, glider.global_position, Color(1.0, 0.9, 0.5), 40, 20.0, 1.0, 0.8)
 	Audio.sfx("go")
 	glider.frozen = false
 	glider.speed = 36.0
@@ -723,6 +773,13 @@ func _update_mission(dt: float, a: Vector3, b: Vector3) -> void:
 			ring_idx += 1
 			Game.data["stats"]["rings"] = int(Game.data["stats"]["rings"]) + 1
 			Audio.sfx("ring", 0.0, 1.0 + 0.04 * ring_idx)
+			var rp: Vector3 = mission["rings"][ring_idx - 1]
+			var rn: Node3D = ring_nodes[ring_idx - 1]
+			Fx.burst(self, rp, Color(1.0, 0.82, 0.35), 60, 24.0, 2.4, 0.9)
+			Fx.shock_ring(self, rp, -rn.global_transform.basis.z, Color(1.0, 0.85, 0.4, 0.9), 10.0, 26.0, 0.55)
+			Fx.flash_light(self, rp, Color(1.0, 0.85, 0.5), 3.0, 35.0, 0.4)
+			hud.ring_pulse()
+			cam.add_shake(0.15)
 			glider.add_boost(8.0)
 			_update_ring_states()
 			if mission["id"] == "m_tutorial" and ring_idx < (mission["hints"] as Array).size():
@@ -746,6 +803,8 @@ func _update_mission(dt: float, a: Vector3, b: Vector3) -> void:
 				(tn["node"] as Node3D).visible = false
 				Game.data["stats"]["deliveries"] = int(Game.data["stats"]["deliveries"]) + 1
 				Audio.sfx("deliver")
+				_collect_fx(tn["pos"], Color(1.0, 0.85, 0.35), true)
+				hud.flash(Color(1.0, 0.9, 0.55), 0.4)
 				glider.add_boost(20.0)
 				var left := target_nodes.filter(func(x): return not x["done"]).size()
 				hud.toast("送達！" + ("還剩 %d 封" % left if left > 0 else ""), Color(1.0, 0.9, 0.5))
@@ -810,6 +869,7 @@ func _complete() -> void:
 	var paints := Game.refresh_paints()
 	Game.save_game()
 	Audio.sfx("complete")
+	_celebrate(glider.global_position, 6)
 	_show_result(true, "", medal, t, stamps, new_best, beat, paints)
 
 func _fail(reason: String) -> void:
