@@ -7,6 +7,49 @@ var doodle: Doodle
 var sub: Control = null
 var t := 0.0
 
+## 主選單氛圍：飄落的梅瓣、浮動的墨塵、暖色光束與暗角。
+func _add_atmosphere() -> void:
+	var petals := CPUParticles2D.new()
+	petals.texture = Vfx.leaf()
+	petals.amount = 22
+	petals.lifetime = 11.0
+	petals.preprocess = 11.0
+	petals.position = Vector2(760, -30)
+	petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	petals.emission_rect_extents = Vector2(700, 10)
+	petals.direction = Vector2(-0.6, 1)
+	petals.spread = 25
+	petals.gravity = Vector2(-8, 22)
+	petals.initial_velocity_min = 25
+	petals.initial_velocity_max = 55
+	petals.angle_min = -180
+	petals.angle_max = 180
+	petals.angular_velocity_min = -80
+	petals.angular_velocity_max = 80
+	petals.scale_amount_min = 0.35
+	petals.scale_amount_max = 0.6
+	petals.color = Color(0.78, 0.22, 0.2, 0.75)
+	petals.color_ramp = Vfx.fade_ramp()
+	add_child(petals)
+	var motes := CPUParticles2D.new()
+	motes.texture = Vfx.soft_dot(8)
+	motes.amount = 30
+	motes.lifetime = 8.0
+	motes.preprocess = 8.0
+	motes.position = Vector2(640, 360)
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(660, 380)
+	motes.direction = Vector2(0.3, -1)
+	motes.gravity = Vector2(0, -3)
+	motes.initial_velocity_min = 4
+	motes.initial_velocity_max = 14
+	motes.scale_amount_min = 0.3
+	motes.scale_amount_max = 0.8
+	motes.color = Color(0.1, 0.09, 0.11, 0.25)
+	motes.color_ramp = Vfx.fade_ramp()
+	add_child(motes)
+	add_child(Vfx.ScreenFx.new("desk"))
+
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -22,6 +65,7 @@ func _ready() -> void:
 	scenery.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scenery.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scenery)
+	_add_atmosphere()
 	doodle = Doodle.new()
 	doodle.menu = self
 	doodle.set_anchors_preset(Control.PRESET_FULL_RECT)

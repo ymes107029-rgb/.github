@@ -285,7 +285,9 @@ func test_boss() -> void:
 	for i in BookDemon.MAX_HP:
 		lv.boss.invuln = 0
 		lv.boss.damage(1)
-	await frames(240)
+	# 擊敗時有約 0.26 秒的慢動作，再加上 16 節身體依序爆開
+	await frames(320)
+	ok(is_equal_approx(Engine.time_scale, 1.0), "命中停頓結束後恢復正常速度")
 	ok(lv.boss.dead, "書魔可以被擊敗")
 	ok(lv.exit_node != null, "擊敗後出現出口")
 

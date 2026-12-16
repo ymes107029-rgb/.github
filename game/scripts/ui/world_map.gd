@@ -26,6 +26,24 @@ func _ready() -> void:
 	art.map = self
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(art)
+	var motes := CPUParticles2D.new()
+	motes.texture = Vfx.soft_dot(8)
+	motes.amount = 30
+	motes.lifetime = 8.0
+	motes.preprocess = 8.0
+	motes.position = Vector2(640, 360)
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(660, 380)
+	motes.direction = Vector2(0.3, -1)
+	motes.gravity = Vector2(0, -3)
+	motes.initial_velocity_min = 4
+	motes.initial_velocity_max = 14
+	motes.scale_amount_min = 0.3
+	motes.scale_amount_max = 0.8
+	motes.color = Color(0.1, 0.09, 0.11, 0.2)
+	motes.color_ramp = Vfx.fade_ramp()
+	add_child(motes)
+	add_child(Vfx.ScreenFx.new(""))
 	var title := UiKit.label("千里江山・長卷", 44, UiKit.INK)
 	title.position = Vector2(40, 24)
 	add_child(title)

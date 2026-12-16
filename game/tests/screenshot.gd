@@ -61,6 +61,21 @@ func _ready() -> void:
 				await frames(2)
 			await snap("lv%d_%d" % [lv, i])
 			i += 1
+		if lv == 0 or lv == 2:
+			# 特效展示：打擊墨環、火花、閃光、飄字、標題、受傷紅暈
+			var pp: Vector2 = level.player.global_position
+			level.splats.ring(pp + Vector2(90, -10), 70.0, Color(0.08, 0.07, 0.09), 7.0, 0.4)
+			level.splats.sparks(pp + Vector2(90, -10), 14, Color(0.72, 0.15, 0.12), 520.0)
+			level.splats.glint(pp + Vector2(-60, -40), Color(1, 0.95, 0.75), 26.0, 4)
+			level.splats.float_text(pp + Vector2(0, -50), "+1 ×3", Color(0.1, 0.09, 0.11), 22)
+			level.splats.dust(pp + Vector2(0, 26), 6, 1.2)
+			level.hud.banner("獲得印章「竹」", "本卷印章 1 / 3　　全部 1 / 12")
+			if lv == 2:
+				level.player.hearts = 1
+				level.screen_fx.hurt_pulse()
+			await frames(10)
+			await snap("lv%d_fx" % lv)
+			level.player.hearts = 99
 		if lv == 3:
 			level.player.global_position = Vector2(level.arena_gate_x + 160, level.boss.floor_y - 30)
 			level.player.invuln = 999

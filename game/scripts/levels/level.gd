@@ -43,6 +43,9 @@ var arena_gate_x := 0.0
 var arena_top := 0.0
 var exit_node
 var _thorn_cd := 0.0
+var screen_fx
+var _hitstop_until := 0
+var _hitstop_id := 0
 var _fell := false
 
 func _ready() -> void:
@@ -122,42 +125,12 @@ func _build_decor() -> void:
 	var d := Decor.new()
 	d.level = self
 	world.add_child(d)
-	if theme_name == "snow":
-		var snow := CPUParticles2D.new()
-		snow.amount = 90
-		snow.lifetime = 7.0
-		snow.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		snow.emission_rect_extents = Vector2(900, 10)
-		snow.direction = Vector2(-0.3, 1)
-		snow.spread = 15
-		snow.gravity = Vector2(0, 20)
-		snow.initial_velocity_min = 40
-		snow.initial_velocity_max = 80
-		snow.scale_amount_min = 1.5
-		snow.scale_amount_max = 3.5
-		snow.color = Color(1, 1, 1, 0.85)
-		snow.position = Vector2(0, -420)
-		snow.preprocess = 7.0
-		snow.z_index = 12
-		snow.name = "Snow"
-		add_child(snow)
-	if theme_name == "nest" or theme_name == "desk":
-		var motes := CPUParticles2D.new()
-		motes.amount = 40
-		motes.lifetime = 6.0
-		motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		motes.emission_rect_extents = Vector2(900, 400)
-		motes.direction = Vector2(0, -1)
-		motes.gravity = Vector2(0, -6)
-		motes.initial_velocity_min = 5
-		motes.initial_velocity_max = 15
-		motes.scale_amount_min = 1.0
-		motes.scale_amount_max = 2.5
-		motes.color = Color(0.75, 0.25, 0.15, 0.5) if theme_name == "nest" else Color(1, 0.9, 0.6, 0.45)
-		motes.preprocess = 6.0
-		motes.z_index = 12
-		motes.name = "Snow"
-		add_child(motes)
+	var amb := Vfx.Ambient.new()
+	amb.name = "Ambient"
+	amb.setup(theme_name)
+	add_child(amb)
+	screen_fx = Vfx.ScreenFx.new(theme_name)
+	add_child(screen_fx)
 
 func _build_tiles() -> void:
 	var solid := StaticBody2D.new()
@@ -434,9 +407,11 @@ func _physics_process(delta: float) -> void:
 		_env_checks()
 	_update_camera(delta)
 	_boss_logic()
-	var snow := get_node_or_null("Snow")
-	if snow:
-		snow.global_position = camera.get_screen_center_position() + Vector2(0, -420)
+	var amb := get_node_or_null("Ambient")
+	if amb:
+		amb.global_position = camera.get_screen_center_position()
+	if screen_fx and player:
+		screen_fx.danger = 1.0 if (player.hearts == 1 and not player.dead) else 0.0
 
 func _env_checks() -> void:
 	var pr := player.get_rect()
@@ -502,6 +477,30 @@ func splat(pos: Vector2, size: float, count: int) -> void:
 func footprint(pos: Vector2) -> void:
 	splats.footprint(pos)
 
+## 命中停頓：極短時間把遊戲放慢，讓打擊更有份量。
+func hitstop(ms: int, slow := 0.05) -> void:
+	if not Game.settings.get("shake", true) and ms > 60:
+		ms = 60
+	var until := Time.get_ticks_msec() + ms
+	if until <= _hitstop_until:
+		return
+	_hitstop_until = until
+	_hitstop_id += 1
+	var my := _hitstop_id
+	Engine.time_scale = slow
+	await get_tree().create_timer(ms / 1000.0, true, false, true).timeout
+	# 只有最後（也就是結束最晚）的那次停頓負責恢復正常速度
+	if my == _hitstop_id:
+		Engine.time_scale = 1.0
+		_hitstop_until = 0
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+func impact(pos: Vector2, power := 1.0, col := Color(0.08, 0.07, 0.09)) -> void:
+	splats.ring(pos, 34.0 * power, col, 5.0 * power, 0.3)
+	splats.sparks(pos, int(6 * power) + 2, col, 420.0 * power)
+
 func hint(text: String) -> void:
 	if hud:
 		hud.show_hint(text)
@@ -542,6 +541,9 @@ func _break_region(id: int) -> void:
 		x_regions.erase(c)
 		grid[c.y][c.x] = " "
 		splats.paper_bits(Vector2((c.x + 0.5) * T, (c.y + 0.5) * T))
+		if randf() < 0.5:
+			splats.dust(Vector2((c.x + 0.5) * T, (c.y + 0.5) * T), 2, 1.2)
+	hitstop(40)
 	Audio.play("crumble", 0.1)
 	shake(5.0)
 	tile_art.queue_redraw()
@@ -568,6 +570,11 @@ func collect_pearl() -> void:
 	stats["pearls"] += 1
 	Game.add_pearls(1)
 	pearl_combo = 0.6
+	if player:
+		var pp := player.global_position + Vector2(0, -30)
+		splats.glint(pp + Vector2(randf_range(-8, 8), 10), Color(1, 1, 1), 16.0)
+		var combo := int(round((pearl_pitch - 1.0) / 0.06)) + 1
+		splats.float_text(pp, "+1" if combo < 3 else "+1 ×%d" % combo, Color(0.1, 0.09, 0.11), 20)
 	Audio.play("pearl", 0.0, -3.0, pearl_pitch)
 	pearl_pitch = minf(pearl_pitch + 0.06, 2.0)
 
@@ -581,6 +588,12 @@ func collect_seal(idx: int, ch: String) -> void:
 	Game.save_game()
 	Audio.play("seal")
 	shake(4.0)
+	if player:
+		splats.ring(player.global_position, 120.0, Color(0.72, 0.15, 0.12), 8.0, 0.6)
+		splats.ring(player.global_position, 70.0, Color(0.72, 0.15, 0.12, 0.7), 5.0, 0.45)
+		splats.glint(player.global_position, Color(1, 0.85, 0.7), 26.0, 6)
+		splats.colored_burst(player.global_position, 22, 14, Color(0.72, 0.15, 0.12))
+	screen_fx.hit_flash(Color(0.95, 0.75, 0.65), 0.35)
 	var n := 0
 	for v in Game.seal_list(level_id):
 		if v:
@@ -595,6 +608,11 @@ func collect_gold() -> void:
 	Game.unlock("gold_ink")
 	Game.save_game()
 	Audio.play("seal")
+	if player:
+		splats.ring(player.global_position, 140.0, Color(0.86, 0.66, 0.18), 9.0, 0.7)
+		splats.glint(player.global_position, Color(1, 0.9, 0.55), 30.0, 8)
+		splats.colored_burst(player.global_position, 24, 18, Color(0.9, 0.72, 0.25))
+	screen_fx.hit_flash(Color(1, 0.92, 0.6), 0.45)
 	hud.banner("獲得金墨", "按 Q 或 Tab 切換墨色。金色墨跡會把你高高彈起！")
 	hud.set_gold(false)
 
@@ -610,6 +628,9 @@ func touch_checkpoint(cp) -> void:
 	Game.data["checkpoint"] = {"level": level_id, "index": cp.index}
 	Game.save_game()
 	Audio.play("checkpoint")
+	splats.ring(cp.global_position + Vector2(-5, -10), 90.0, Color(0.72, 0.15, 0.12, 0.8), 6.0, 0.55)
+	splats.glint(cp.global_position + Vector2(-5, -30), Color(1, 0.9, 0.8), 20.0, 4)
+	splats.float_text(cp.global_position + Vector2(0, -60), "墨已補滿", Color(0.72, 0.15, 0.12), 22)
 	hint("墨已補滿，進度已自動存檔。")
 	if devourer and devourer.active and cp.global_position.x >= devourer.stop_x:
 		devourer.finish()
@@ -1067,9 +1088,10 @@ class Decor extends Node2D:
 
 
 class Splats extends Node2D:
-	## 墨點粒子與腳印（集中繪製，效能友善）。
+	## 墨點粒子、腳印與各種打擊特效（集中繪製，效能友善）。
 	var parts: Array = []
 	var prints: Array = []
+	var fx: Array = []   # 衝擊環、火花、塵煙、閃光、飄字
 
 	func _ready() -> void:
 		z_index = 6
@@ -1079,6 +1101,12 @@ class Splats extends Node2D:
 			var a := randf() * TAU
 			var sp := randf_range(60, 220) * (size / 20.0)
 			parts.append({"p": pos, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "r": randf_range(2.0, 5.0) * (size / 18.0), "life": randf_range(0.4, 0.9), "c": Color(0.08, 0.07, 0.09)})
+
+	func colored_burst(pos: Vector2, size: float, count: int, col: Color) -> void:
+		for i in count:
+			var a := randf() * TAU
+			var sp := randf_range(60, 240) * (size / 20.0)
+			parts.append({"p": pos, "v": Vector2(cos(a), sin(a) - 0.6) * sp, "r": randf_range(1.5, 4.0) * (size / 18.0), "life": randf_range(0.35, 0.8), "c": col})
 
 	func paper_bits(pos: Vector2) -> void:
 		for i in 6:
@@ -1090,6 +1118,38 @@ class Splats extends Node2D:
 		if prints.size() > 40:
 			prints.pop_front()
 
+	## 向外擴散的墨環
+	func ring(pos: Vector2, r1: float, col := Color(0.08, 0.07, 0.09), width := 5.0, life := 0.35) -> void:
+		fx.append({"k": "ring", "p": pos, "r1": r1, "c": col, "w": width, "life": life, "max": life})
+
+	## 放射狀的筆鋒火花
+	func sparks(pos: Vector2, count: int, col := Color(0.08, 0.07, 0.09), speed := 520.0, dir := Vector2.ZERO) -> void:
+		for i in count:
+			var a := randf() * TAU
+			var d := Vector2(cos(a), sin(a))
+			if dir != Vector2.ZERO:
+				d = (dir.normalized() + d * 0.7).normalized()
+			var life := randf_range(0.12, 0.28)
+			fx.append({"k": "spark", "p": pos, "v": d * speed * randf_range(0.5, 1.0), "c": col, "life": life, "max": life, "len": randf_range(10, 22)})
+
+	## 落地、起跳揚起的淡墨煙
+	func dust(pos: Vector2, count := 5, spread := 1.0) -> void:
+		for i in count:
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var life := randf_range(0.35, 0.6)
+			fx.append({"k": "puff", "p": pos + Vector2(randf_range(-6, 6), -2), "v": Vector2(side * randf_range(40, 120) * spread, randf_range(-50, -15)), "r": randf_range(5, 9), "c": Color(0.15, 0.14, 0.16, 0.32), "life": life, "max": life})
+
+	## 收集物的四角閃光
+	func glint(pos: Vector2, col := Color(1, 0.95, 0.75), size := 18.0, count := 1) -> void:
+		for i in count:
+			var off := Vector2.ZERO if count == 1 else Vector2(randf_range(-22, 22), randf_range(-22, 22))
+			var life := randf_range(0.3, 0.5)
+			fx.append({"k": "glint", "p": pos + off, "v": Vector2(0, -20), "c": col, "s": size * randf_range(0.7, 1.1), "life": life, "max": life, "rot": randf() * 0.6})
+
+	## 往上飄的小字（例：+1）
+	func float_text(pos: Vector2, text: String, col := Color(0.1, 0.09, 0.11), size := 22) -> void:
+		fx.append({"k": "text", "p": pos, "v": Vector2(randf_range(-15, 15), -70), "c": col, "t": text, "fs": size, "life": 0.9, "max": 0.9})
+
 	func _process(delta: float) -> void:
 		for p in parts:
 			p["v"].y += 900.0 * delta
@@ -1099,6 +1159,19 @@ class Splats extends Node2D:
 		for f in prints:
 			f["life"] -= delta
 		prints = prints.filter(func(f): return f["life"] > 0.0)
+		for e in fx:
+			e["life"] -= delta
+			if e.has("v"):
+				if e["k"] == "spark":
+					e["v"] *= 1.0 - minf(1.0, 6.0 * delta)
+				elif e["k"] == "puff":
+					e["v"] *= 1.0 - minf(1.0, 4.0 * delta)
+				elif e["k"] == "text":
+					e["v"].y *= 1.0 - minf(1.0, 2.5 * delta)
+				e["p"] += e["v"] * delta
+		fx = fx.filter(func(e): return e["life"] > 0.0)
+		if fx.size() > 400:
+			fx = fx.slice(fx.size() - 400)
 		queue_redraw()
 
 	func _draw() -> void:
@@ -1107,6 +1180,39 @@ class Splats extends Node2D:
 		for p in parts:
 			var c: Color = p["c"]
 			draw_circle(p["p"], p["r"] * clampf(p["life"] * 2.0, 0.2, 1.0), Color(c, clampf(p["life"] * 2.0, 0.0, 0.9)))
+		for e in fx:
+			var k: float = 1.0 - float(e["life"]) / float(e["max"])   # 0 → 1
+			var c: Color = e["c"]
+			match e["k"]:
+				"ring":
+					var r: float = float(e["r1"]) * (1.0 - pow(1.0 - k, 3.0))
+					draw_arc(e["p"], maxf(1.0, r), 0.0, TAU, 40, Color(c, c.a * (1.0 - k)), maxf(1.0, float(e["w"]) * (1.0 - k)), true)
+				"spark":
+					var v: Vector2 = e["v"]
+					var tail: Vector2 = e["p"] - v.normalized() * float(e["len"]) * (1.0 - k * 0.5)
+					draw_line(tail, e["p"], Color(c, c.a * (1.0 - k)), maxf(1.0, 3.0 * (1.0 - k)), true)
+				"puff":
+					draw_circle(e["p"], float(e["r"]) * (1.0 + k * 1.6), Color(c, c.a * (1.0 - k)))
+				"glint":
+					var s: float = float(e["s"]) * sin(k * PI)
+					if s < 1.5:
+						continue
+					var rot: float = e["rot"]
+					var pc: Vector2 = e["p"]
+					var a := Color(c, 0.95 * (1.0 - k * 0.5))
+					for i in 2:
+						var ax := Vector2.from_angle(rot + i * PI * 0.5)
+						var px := ax.orthogonal() * s * 0.16
+						draw_colored_polygon(PackedVector2Array([pc - ax * s, pc + px, pc + ax * s, pc - px]), a)
+					draw_circle(pc, s * 0.18, Color(1, 1, 1, a.a))
+				"text":
+					var f: Font = Game.font
+					var fs: int = e["fs"]
+					var alpha := 1.0 if k < 0.6 else (1.0 - k) / 0.4
+					var tw := f.get_string_size(e["t"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					var pos: Vector2 = e["p"] - Vector2(tw * 0.5, 0)
+					draw_string_outline(f, pos, e["t"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.97, 0.94, 0.86, alpha))
+					draw_string(f, pos, e["t"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(c, alpha))
 
 
 class Devourer extends Node2D:

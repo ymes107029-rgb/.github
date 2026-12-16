@@ -52,6 +52,7 @@ var _fall_speed := 0.0
 var _scarf: Array[Vector2] = []
 var _step_timer := 0.0
 var _look := Vector2.RIGHT
+var _trail: Array = []   # 高速移動時留下的墨影
 
 func _ready() -> void:
 	collision_layer = 2
@@ -147,6 +148,7 @@ func _physics_process(delta: float) -> void:
 			_do_jump(DOUBLE_JUMP_V)
 			if level:
 				level.splat(global_position + Vector2(0, HALF.y), 10, 5)
+				level.splats.ring(global_position + Vector2(0, HALF.y), 30.0, Color(0.08, 0.07, 0.09, 0.8), 4.0, 0.3)
 
 	# 下穿竹台
 	if not frozen and on_floor and Input.is_action_pressed("down") and _on_oneway():
@@ -173,12 +175,20 @@ func _physics_process(delta: float) -> void:
 				_squash = Vector2(1.4, 0.65)
 				Audio.play("bounce", 0.08)
 				col.pulse()
+				if level:
+					var fp := global_position + Vector2(0, HALF.y)
+					level.splats.ring(fp, 46.0, Color(0.86, 0.66, 0.18), 5.0, 0.35)
+					level.splats.sparks(fp, 8, Color(0.95, 0.78, 0.3), 380.0, Vector2.UP)
+					level.splats.glint(fp + Vector2(0, -10), Color(1, 0.9, 0.55), 22.0, 2)
 	var now_floor := is_on_floor()
 	if now_floor and not _was_floor and _fall_speed > 250.0:
 		_squash = Vector2(1.0 + clampf(_fall_speed / 2200.0, 0.1, 0.4), 1.0 - clampf(_fall_speed / 2600.0, 0.08, 0.3))
 		Audio.play("land", 0.1, -8.0)
 		if level:
 			level.splat(global_position + Vector2(0, HALF.y), 12, 4)
+			level.splats.dust(global_position + Vector2(0, HALF.y), 4 + int(_fall_speed / 300.0), clampf(_fall_speed / 700.0, 0.6, 1.6))
+			if _fall_speed > 900.0:
+				level.shake(3.0)
 	_was_floor = now_floor
 	_squash = _squash.lerp(Vector2.ONE, minf(1.0, 12.0 * delta))
 
@@ -195,6 +205,13 @@ func _physics_process(delta: float) -> void:
 		var rate := 34.0 if now_floor else 12.0
 		set_ink(ink + rate * delta)
 
+	# 墨影殘像：金墨彈飛、高速墜落、上升氣流時出現
+	for tr in _trail:
+		tr["life"] -= delta * 3.0
+	_trail = _trail.filter(func(tr): return tr["life"] > 0.0)
+	if velocity.length() > 640.0 and Engine.get_physics_frames() % 3 == 0:
+		_trail.append({"p": global_position, "life": 1.0, "gold": velocity.y < -700.0})
+
 	_update_scarf(delta)
 	_blink -= delta
 	if _blink < -0.12:
@@ -209,6 +226,8 @@ func _do_jump(v: float) -> void:
 	coyote = 0.0
 	_squash = Vector2(0.7, 1.3)
 	Audio.play("jump", 0.06, -4.0)
+	if level and is_on_floor():
+		level.splats.dust(global_position + Vector2(0, HALF.y), 3, 0.7)
 
 func _on_oneway() -> bool:
 	for i in get_slide_collision_count():
@@ -256,6 +275,9 @@ func hurt(from: Vector2, dmg := 1) -> void:
 	if level:
 		level.on_player_hurt()
 		level.splat(global_position, 18, 8)
+		level.splats.sparks(global_position, 8, Color(0.72, 0.15, 0.12), 420.0)
+		level.screen_fx.hurt_pulse()
+		level.hitstop(70)
 	if hearts <= 0:
 		die()
 
@@ -268,6 +290,9 @@ func die() -> void:
 	Audio.play("death")
 	if level:
 		level.splat(global_position, 30, 16)
+		level.splats.ring(global_position, 110.0, Color(0.08, 0.07, 0.09), 10.0, 0.6)
+		level.screen_fx.hurt_pulse()
+		level.hitstop(220, 0.03)
 		level.on_player_dead()
 
 func revive(pos: Vector2, full := false) -> void:
@@ -310,6 +335,11 @@ func _draw() -> void:
 	var lean := clampf(velocity.x / SPEED, -1.0, 1.0)
 	var run := absf(velocity.x) > 30.0 and is_on_floor()
 	var bob := sin(_anim * 16.0) * 1.5 if run else sin(_anim * 3.0) * 0.8
+	for tr in _trail:
+		var lp := to_local(tr["p"])
+		var gc := Color(0.86, 0.66, 0.18) if tr["gold"] else INK
+		var tl: float = tr["life"]
+		draw_circle(lp + Vector2(0, 2), 13.0 * (0.6 + 0.4 * tl), Color(gc, 0.18 * tl))
 	# 圍巾（在身體後面）
 	var pts := PackedVector2Array()
 	for p in _scarf:

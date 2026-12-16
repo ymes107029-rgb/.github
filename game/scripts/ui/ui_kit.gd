@@ -101,8 +101,45 @@ static func button(text: String, cb: Callable, size := 26) -> Button:
 	b.pressed.connect(func():
 		Audio.play("click", 0.05)
 		cb.call())
-	b.mouse_entered.connect(func(): Audio.play("hover", 0.1, -6.0))
+	b.mouse_entered.connect(func():
+		Audio.play("hover", 0.1, -6.0)
+		_hover(b, true))
+	b.mouse_exited.connect(func(): _hover(b, false))
+	b.focus_entered.connect(func(): _hover(b, true))
+	b.focus_exited.connect(func(): _hover(b, false))
+	b.button_down.connect(func(): _press(b))
+	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
 	return b
+
+## 懸停時微微放大、按下時往下一壓（只改 scale，不影響容器排版）。
+static func _hover(b: Button, on: bool) -> void:
+	if not b.is_inside_tree():
+		return
+	b.pivot_offset = b.size * 0.5
+	var tw := b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector2(1.05, 1.05) if on else Vector2.ONE, 0.16)
+
+static func _press(b: Button) -> void:
+	if not b.is_inside_tree():
+		return
+	b.pivot_offset = b.size * 0.5
+	var tw := b.create_tween()
+	tw.tween_property(b, "scale", Vector2(0.95, 0.95), 0.05)
+	tw.tween_property(b, "scale", Vector2(1.05, 1.05), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## 面板彈出：由小放大並淡入，背後遮罩同時淡入。
+static func pop_in(panel: Control, dim: Control = null) -> void:
+	panel.modulate.a = 0.0
+	panel.scale = Vector2(0.92, 0.92)
+	var tw := panel.create_tween().set_parallel(true)
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_callback(func(): panel.pivot_offset = panel.size * 0.5)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.18)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if dim:
+		var target := dim.modulate.a
+		dim.modulate.a = 0.0
+		tw.tween_property(dim, "modulate:a", target, 0.2)
 
 static func label(text: String, size := 24, color := INK, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
@@ -141,4 +178,5 @@ static func modal(parent: Node, title: String, min_size := Vector2(620, 0)) -> A
 		var sep := HSeparator.new()
 		v.add_child(sep)
 	parent.add_child(root)
+	pop_in(p, dim)
 	return [root, v]

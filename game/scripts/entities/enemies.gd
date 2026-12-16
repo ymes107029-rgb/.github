@@ -31,6 +31,8 @@ func damage(n: int, from: Vector2) -> void:
 	Audio.play("hit", 0.1)
 	if level:
 		level.splat(center(), 10, 5)
+		level.impact(center(), 0.8)
+		level.hitstop(45)
 	if hp <= 0:
 		die()
 	else:
@@ -49,7 +51,11 @@ func die(silent := false) -> void:
 		if level:
 			level.stats["kills"] += 1
 			level.splat(center(), 26, 12)
+			level.splats.ring(center(), 70.0, Color(0.08, 0.07, 0.09), 7.0, 0.4)
+			level.splats.sparks(center(), 12, Color(0.72, 0.15, 0.12), 520.0)
+			level.splats.float_text(center() + Vector2(0, -24), "破！", Color(0.72, 0.15, 0.12), 26)
 			level.shake(4.0)
+			level.hitstop(80)
 			for i in drop:
 				level.drop_pearl(center() + Vector2(randf_range(-10, 10), -6))
 	var tw := create_tween()

@@ -146,6 +146,9 @@ func damage(n: int) -> void:
 	flash = 0.2
 	Audio.play("hit", 0.05, 2.0, 0.6)
 	level.splat(head, 24, 10)
+	level.impact(head, 1.6, Color(0.72, 0.15, 0.12))
+	level.screen_fx.hit_flash(Color(1, 0.95, 0.9), 0.35)
+	level.hitstop(90)
 	level.shake(5.0)
 	hp_changed.emit(hp, MAX_HP)
 	if hp <= 0:
@@ -157,12 +160,16 @@ func _die() -> void:
 	holes.clear()
 	Audio.play("roar", 0.0, 0.0, 0.7)
 	level.shake(16.0)
+	level.screen_fx.hit_flash(Color(1, 1, 1), 0.9)
+	level.hitstop(260, 0.02)
 	var tw := create_tween()
 	for i in SEGMENTS:
 		var idx := mini(i * 4, trail.size() - 1)
 		var pos: Vector2 = trail[idx]
 		tw.tween_callback(func():
 			level.splat(pos, 30, 12)
+			level.splats.ring(pos, 90.0, Color(0.72, 0.15, 0.12), 8.0, 0.5)
+			level.splats.sparks(pos, 10, Color(0.08, 0.07, 0.09), 600.0)
 			Audio.play("enemy_die", 0.2, -4.0))
 		tw.tween_interval(0.09)
 	tw.tween_property(self, "modulate:a", 0.0, 0.4)

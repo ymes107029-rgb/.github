@@ -117,9 +117,14 @@ func banner(title: String, sub := "") -> void:
 	if _banner_tw:
 		_banner_tw.kill()
 	banner_box.modulate.a = 0.0
-	banner_box.scale = Vector2(1.0, 1.0)
+	banner_box.pivot_offset = banner_box.size * 0.5
+	banner_box.scale = Vector2(1.25, 1.25)
+	draw_node.banner_t = 0.0
 	_banner_tw = create_tween()
-	_banner_tw.tween_property(banner_box, "modulate:a", 1.0, 0.5)
+	_banner_tw.set_parallel(true)
+	_banner_tw.tween_property(banner_box, "modulate:a", 1.0, 0.35)
+	_banner_tw.tween_property(banner_box, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner_tw.chain()
 	_banner_tw.tween_interval(2.4)
 	_banner_tw.tween_property(banner_box, "modulate:a", 0.0, 0.8)
 
@@ -263,11 +268,48 @@ class HudDraw extends Control:
 	var hud
 	var ink_flash := 0.0
 	var shown_ink := 100.0
+	var lag_ink := 100.0       # 消耗時殘留的淡色墨條
+	var t := 0.0
+	var banner_t := 99.0
+	var last_hearts := -1
+	var heart_pop: Array = []  # 每顆心的跳動計時
+	var heart_shards: Array = []
+	var last_pearls := -1
+	var pearl_pop := 0.0
 
 	func _process(delta: float) -> void:
+		t += delta
+		banner_t += delta
 		ink_flash = maxf(0.0, ink_flash - delta)
-		if hud.player:
-			shown_ink = lerpf(shown_ink, hud.player.ink, minf(1.0, delta * 12.0))
+		pearl_pop = maxf(0.0, pearl_pop - delta)
+		var p: Player = hud.player
+		if p:
+			shown_ink = lerpf(shown_ink, p.ink, minf(1.0, delta * 12.0))
+			lag_ink = p.ink if p.ink > lag_ink else move_toward(lag_ink, p.ink, delta * 60.0)
+			if heart_pop.size() != p.max_hearts:
+				heart_pop.resize(p.max_hearts)
+				heart_pop.fill(0.0)
+			if last_hearts >= 0 and p.hearts != last_hearts:
+				if p.hearts > last_hearts:
+					for i in range(last_hearts, mini(p.hearts, p.max_hearts)):
+						heart_pop[i] = 0.35
+				else:
+					for i in range(maxi(p.hearts, 0), mini(last_hearts, p.max_hearts)):
+						for k in 6:
+							var a := randf() * TAU
+							heart_shards.append({"p": Vector2(36 + i * 38, 36), "v": Vector2(cos(a), sin(a) - 0.8) * randf_range(60, 160), "life": 0.6})
+			last_hearts = p.hearts
+			for i in heart_pop.size():
+				heart_pop[i] = maxf(0.0, heart_pop[i] - delta)
+		for s in heart_shards:
+			s["v"].y += 500.0 * delta
+			s["p"] += s["v"] * delta
+			s["life"] -= delta
+		heart_shards = heart_shards.filter(func(s): return s["life"] > 0.0)
+		var pearls := int(Game.data.get("pearls", 0))
+		if last_pearls >= 0 and pearls > last_pearls:
+			pearl_pop = 0.25
+		last_pearls = pearls
 		queue_redraw()
 
 	func _draw() -> void:
@@ -279,18 +321,55 @@ class HudDraw extends Control:
 		for i in p.max_hearts:
 			var c := Vector2(36 + i * 38, 36)
 			var full := i < p.hearts
-			_heart(c, 14.0, Color(0.75, 0.14, 0.12) if full else Color(0.12, 0.11, 0.12, 0.18))
+			var r := 14.0
+			if i < heart_pop.size() and heart_pop[i] > 0.0:
+				r *= 1.0 + sin(heart_pop[i] / 0.35 * PI) * 0.4
+			if full and p.hearts == 1:
+				# 只剩一顆心：隨心跳搏動
+				r *= 1.0 + pow(absf(sin(t * 3.2)), 6.0) * 0.18
+			_heart(c, r, Color(0.75, 0.14, 0.12) if full else Color(0.12, 0.11, 0.12, 0.18))
+			if full:
+				draw_circle(c + Vector2(-r * 0.45, -r * 0.4), r * 0.18, Color(1, 1, 1, 0.45))
+		# 大標題背後的一抹淡墨
+		var bb: Control = hud.banner_box
+		if bb.modulate.a > 0.01:
+			var k := 1.0 - pow(1.0 - clampf(banner_t / 0.45, 0.0, 1.0), 3.0)
+			var rr := bb.get_global_rect()
+			var cy := rr.position.y + 44.0
+			var half := 340.0 * k
+			var cx := rr.get_center().x
+			var pts := PackedVector2Array()
+			for i in 17:
+				var u := float(i) / 16.0
+				pts.append(Vector2(cx - half + u * half * 2.0, cy - 30.0 * sin(u * PI) - 4.0 + sin(u * 9.0) * 2.0))
+			for i in 17:
+				var u := 1.0 - float(i) / 16.0
+				pts.append(Vector2(cx - half + u * half * 2.0, cy + 26.0 * sin(u * PI) + 4.0))
+			if half > 4.0:
+				draw_colored_polygon(pts, Color(0.12, 0.11, 0.12, 0.09 * bb.modulate.a))
+		for s in heart_shards:
+			draw_rect(Rect2(s["p"] - Vector2(3, 3), Vector2(6, 6)), Color(0.75, 0.14, 0.12, clampf(s["life"] * 2.0, 0.0, 1.0)))
 		# 墨量（毛筆形狀）
 		var x0 := 22.0
 		var y0 := 64.0
 		var w := 220.0 * (p.max_ink / 100.0) * 0.75 + 60.0
 		draw_rect(Rect2(x0, y0, w, 16), Color(0.12, 0.11, 0.12, 0.15))
 		var ratio := clampf(shown_ink / p.max_ink, 0.0, 1.0)
+		var lag := clampf(lag_ink / p.max_ink, 0.0, 1.0)
+		if lag > ratio:
+			draw_rect(Rect2(x0 + w * ratio, y0, w * (lag - ratio), 16), Color(0.72, 0.15, 0.12, 0.45))
 		var gold: bool = hud.level.brush.gold_mode
 		var ink_col := Color(0.86, 0.66, 0.18) if gold else Color(0.1, 0.09, 0.11)
 		if ink_flash > 0.0 and fmod(ink_flash, 0.2) < 0.1:
 			ink_col = Color(0.75, 0.14, 0.12)
 		draw_rect(Rect2(x0, y0, w * ratio, 16), ink_col)
+		# 墨條表面流動的光澤
+		if ratio > 0.02:
+			var sx := fmod(t * 120.0, w + 80.0) - 40.0
+			var gx0 := clampf(sx, 0.0, w * ratio)
+			var gx1 := clampf(sx + 40.0, 0.0, w * ratio)
+			if gx1 > gx0:
+				draw_rect(Rect2(x0 + gx0, y0 + 2, gx1 - gx0, 5), Color(1, 1, 1, 0.22 if not gold else 0.4))
 		draw_rect(Rect2(x0, y0, w, 16), Color(0.12, 0.11, 0.12, 0.8), false, 2.0)
 		draw_colored_polygon(PackedVector2Array([Vector2(x0 + w, y0 - 2), Vector2(x0 + w + 22, y0 + 8), Vector2(x0 + w, y0 + 18)]), Color(0.45, 0.3, 0.15))
 		var label := "金墨" if gold else "墨"
@@ -299,9 +378,12 @@ class HudDraw extends Control:
 			draw_string(f, Vector2(x0 + 150, y0 + 42), "［Q］換墨", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.72, 0.15, 0.12, 0.8))
 		# 墨珠
 		var sw := size.x
-		draw_circle(Vector2(sw - 150, 34), 11.0, Color(0.1, 0.09, 0.11))
-		draw_circle(Vector2(sw - 154, 30), 3.5, Color(1, 1, 1, 0.7))
-		draw_string(f, Vector2(sw - 130, 44), "× %d" % int(Game.data.get("pearls", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.12, 0.11, 0.12))
+		var pk := 1.0 + sin(pearl_pop / 0.25 * PI) * 0.35
+		draw_circle(Vector2(sw - 150, 34), 11.0 * pk, Color(0.1, 0.09, 0.11))
+		draw_circle(Vector2(sw - 154, 30), 3.5 * pk, Color(1, 1, 1, 0.7))
+		if pearl_pop > 0.0:
+			draw_arc(Vector2(sw - 150, 34), 11.0 + (0.25 - pearl_pop) * 80.0, 0, TAU, 24, Color(0.1, 0.09, 0.11, pearl_pop * 2.4), 2.0, true)
+		draw_string(f, Vector2(sw - 130, 44), "× %d" % int(Game.data.get("pearls", 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * (1.0 + (pk - 1.0) * 0.4)), Color(0.12, 0.11, 0.12))
 		# 本卷印章
 		var lid: int = hud.level.level_id
 		if lid < Game.MAIN_LEVELS:

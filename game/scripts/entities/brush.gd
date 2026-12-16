@@ -160,6 +160,8 @@ func _slash(mouse: Vector2) -> void:
 	fx.b = end
 	level.world.add_child(fx)
 	Audio.play("slash", 0.1)
+	level.splats.sparks(end, 6, Color(0.78, 0.14, 0.1), 300.0, dir)
+	level.shake(1.5)
 	level.slash_hit(origin, end, Game.slash_damage())
 
 func _draw() -> void:
