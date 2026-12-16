@@ -6,6 +6,13 @@ var final := false
 var can_close := false
 
 
+var grace := 0.4   # 開啟後短暫忽略輸入，避免衝刺時按空白鍵誤選
+
+
+func _process(delta: float) -> void:
+	grace -= delta
+
+
 func open(r: Run, items: Array, gold: int, is_final: bool) -> void:
 	run = r
 	final = is_final
@@ -108,6 +115,8 @@ func open(r: Run, items: Array, gold: int, is_final: bool) -> void:
 
 
 func _close() -> void:
+	if grace > 0.0:
+		return
 	if not can_close:
 		return
 	can_close = false

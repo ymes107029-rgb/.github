@@ -15,13 +15,14 @@ func open(_args: Dictionary) -> void:
 	title.position = Vector2(16, 10)
 	add_child(title)
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(260, 14)
+	tabs.position = Vector2(272, 14)
 	tabs.add_theme_constant_override("separation", 6)
 	add_child(tabs)
-	tabs.add_child(UiKit.button("妖怪", func() -> void: _show("enemy"), 70))
-	tabs.add_child(UiKit.button("首領", func() -> void: _show("boss"), 70))
-	tabs.add_child(UiKit.button("成就", func() -> void: _show("ach"), 70))
-	tabs.add_child(UiKit.button("紀錄", func() -> void: _show("rec"), 70))
+	tabs.add_child(UiKit.button("妖怪", func() -> void: _show("enemy"), 60))
+	tabs.add_child(UiKit.button("首領", func() -> void: _show("boss"), 60))
+	tabs.add_child(UiKit.button("忍術", func() -> void: _show("wpn"), 60))
+	tabs.add_child(UiKit.button("成就", func() -> void: _show("ach"), 60))
+	tabs.add_child(UiKit.button("紀錄", func() -> void: _show("rec"), 60))
 	var p := UiKit.panel(2, Vector4(10, 8, 10, 8))
 	add_child(p)
 	p.position = Vector2(16, 46)
@@ -108,6 +109,27 @@ func _show(t: String) -> void:
 				h.add_child(v)
 				body.add_child(h)
 			info.text = "首領會在 4 分鐘（中頭目）與 8 分鐘（首領）出現。"
+		"wpn":
+			for wid in DB.WEAPONS:
+				var w: Dictionary = DB.WEAPONS[wid]
+				var e: Dictionary = DB.EVOLUTIONS[w["evo"]]
+				var hw := HBoxContainer.new()
+				hw.add_theme_constant_override("separation", 6)
+				hw.add_child(UiKit.icon(UiKit._atlas(w["icon"], int(w["icon_frames"])), 18))
+				var wn := UiKit.label(w["name"], 11, Color(1, 0.9, 0.6))
+				wn.custom_minimum_size = Vector2(80, 0)
+				hw.add_child(wn)
+				hw.add_child(UiKit.label("＋" + String(DB.PASSIVES[w["evo_need"]]["name"]) + "　→", 11, Color(0.75, 0.8, 0.9)))
+				hw.add_child(UiKit.icon(UiKit._atlas(e["icon"], int(e["icon_frames"])), 18))
+				var en := UiKit.label(e["name"], 11, Color(0.6, 0.9, 1.0))
+				en.custom_minimum_size = Vector2(96, 0)
+				hw.add_child(en)
+				body.add_child(hw)
+				var dl := UiKit.label("　　" + String(w["desc"][0]) + "　進化後：" + String(e["desc"]), 11, Color(0.7, 0.72, 0.8))
+				dl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+				dl.custom_minimum_size = Vector2(570, 0)
+				body.add_child(dl)
+			info.text = "武器升到 5 級並持有對應道具後，打開寶箱就會進化。"
 		"ach":
 			var got := 0
 			for id in DB.ACHIEVEMENTS:
@@ -135,6 +157,7 @@ func _show(t: String) -> void:
 				"總遊玩時間：%d 小時 %d 分" % [pt / 3600, (pt / 60) % 60],
 				"累計擊敗：%d 隻" % int(G.meta["kills_total"]),
 				"最高等級：%d" % int(G.meta["best_level"]),
+				"最高連斬：%d" % int(G.meta.get("best_combo", 0)),
 				"秘卷：%d / 9" % G.meta["scrolls"].size(),
 				"已解鎖角色：%d / %d" % [G.meta["unlocked_chars"].size(), DB.CHAR_ORDER.size()],
 			]
@@ -142,6 +165,12 @@ func _show(t: String) -> void:
 				if G.is_stage_unlocked(n2):
 					var b: float = float(G.meta["best_time"].get(str(n2), 0.0))
 					lines.append("%s 最佳存活：%02d:%02d%s" % [DB.STAGES[n2]["name"], int(b) / 60, int(b) % 60, "（已通關）" if ("clear_%d" % n2) in G.meta["cleared"] else ""])
+			for n3 in [1, 2, 3, 4]:
+				var eb: float = float(G.meta["endless_best"].get(str(n3), 0.0))
+				if eb > 0.0:
+					lines.append("%s 無盡最佳：%02d:%02d" % [DB.STAGES[n3]["name"], int(eb) / 60, int(eb) % 60])
+			if not G.meta["hard_cleared"].is_empty():
+				lines.append("修羅難度通關：%d 關" % G.meta["hard_cleared"].size())
 			for l in lines:
 				body.add_child(UiKit.label(l, 11))
 			info.text = "秘卷散落在每張地圖的邊緣地帶，找齊 9 卷會發生好事。"

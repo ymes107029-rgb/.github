@@ -523,3 +523,68 @@ func hide_tutorial() -> void:
 	if is_instance_valid(tut):
 		tut.queue_free()
 	tut = null
+
+
+# ------------------------------------------------------------ 連斬
+var combo_box: Control
+var combo_num: Label
+var combo_sub: Label
+var combo_bar: ColorRect
+
+
+func combo(n: int, ratio: float) -> void:
+	if combo_box == null:
+		combo_box = Control.new()
+		combo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(combo_box)
+		combo_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		combo_box.offset_left = -96
+		combo_box.offset_top = 52
+		combo_box.offset_right = -6
+		combo_box.offset_bottom = 92
+		combo_box.pivot_offset = Vector2(80, 16)
+		combo_num = lbl("", 22, Color(1, 0.85, 0.35))
+		combo_num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		combo_num.size = Vector2(60, 24)
+		combo_num.position = Vector2(-6, 0)
+		combo_box.add_child(combo_num)
+		combo_sub = lbl("連斬", 11, Color(1, 0.95, 0.8))
+		combo_sub.position = Vector2(58, 9)
+		combo_box.add_child(combo_sub)
+		var bg := ColorRect.new()
+		bg.color = Color(0, 0, 0, 0.45)
+		bg.position = Vector2(14, 28)
+		bg.size = Vector2(74, 3)
+		combo_box.add_child(bg)
+		combo_bar = ColorRect.new()
+		combo_bar.color = Color(1, 0.8, 0.3)
+		combo_bar.position = Vector2(14, 28)
+		combo_bar.size = Vector2(74, 3)
+		combo_box.add_child(combo_bar)
+	if n <= 0:
+		if combo_box.visible:
+			var tw := combo_box.create_tween()
+			tw.tween_property(combo_box, "modulate:a", 0.0, 0.3)
+			tw.tween_callback(func() -> void: combo_box.visible = false)
+		return
+	combo_bar.size.x = 74.0 * clampf(ratio, 0.0, 1.0)
+	var txt := str(n)
+	if combo_num.text == txt and combo_box.visible:
+		return
+	combo_box.visible = true
+	combo_box.modulate.a = 1.0
+	combo_num.text = txt
+	var heat := clampf(n / 300.0, 0.0, 1.0)
+	combo_num.add_theme_color_override("font_color", Color(1, 0.85, 0.35).lerp(Color(1, 0.3, 0.25), heat))
+	combo_box.scale = Vector2(1.25, 1.25)
+	combo_box.create_tween().tween_property(combo_box, "scale", Vector2.ONE, 0.12)
+
+
+func mode_tag(text: String, color: Color) -> void:
+	var l := lbl(text, 11, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	l.offset_left = -80
+	l.offset_right = 80
+	l.offset_top = 40

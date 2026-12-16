@@ -78,7 +78,7 @@ func _save_quit() -> void:
 func _give_up() -> void:
 	queue_free()
 	run.over = true
-	run._end_run(false)
+	run._end_run(run.boss_dead or run.bosses_killed > 0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -117,6 +117,117 @@ func _sim(r: Run, seconds: float) -> void:
 		await get_tree().physics_frame
 
 
+func _test_new_systems() -> void:
+	# 新武器（未進化）
+	var ra := _make_run({"stage": 1, "char": "iwabo", "seed": 3, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	ra.add_weapon("arrow")
+	ra.time = 90.0
+	await _sim(ra, 12.0)
+	ok(ra.dmg_stats.has("rock"), "岩突造成傷害")
+	ok(ra.dmg_stats.has("arrow"), "破魔矢造成傷害")
+	# 連斬
+	var c0 := ra.combo
+	for i in 50:
+		ra._add_combo()
+	ok(ra.combo >= 50 and ra.best_combo >= 50, "連斬累計（%d）" % ra.combo)
+	ra.combo_t = 0.01
+	ra._update_combo(0.05)
+	ok(ra.combo == 0, "連斬逾時歸零")
+	# 鬼火雨
+	ra._ev_meteor()
+	ok(ra.meteors.size() == 26, "鬼火雨排程")
+	await _sim(ra, 7.5)
+	ok(ra.meteors.is_empty() and ra.dmg_stats.has("meteor"), "鬼火雨落下並造成傷害")
+	# 雪女之淚
+	var tear := ra._make_pickup("tear", 1, ra.player.position)
+	await _sim(ra, 0.3)
+	var frozen := 0
+	for e in ra.enemies:
+		if (e as Enemy).freeze_t > 0.0:
+			frozen += 1
+	ok(frozen > 0, "雪女之淚冰封妖怪（%d）" % frozen)
+	# 兩個寶箱同一格：不會同時開兩個介面
+	ra.auto_test = false
+	ra._make_pickup("chest", 1, ra.player.position)
+	ra._make_pickup("chest", 1, ra.player.position)
+	get_tree().paused = false
+	for i in 6:
+		await get_tree().physics_frame
+	var uis := ra.overlay_layer.get_child_count()
+	var names := []
+	for c in ra.overlay_layer.get_children():
+		names.append(c.get_script().resource_path.get_file())
+	ok(uis == 1, "兩個寶箱不會同時開啟（介面 %d 個 %s）" % [uis, str(names)])
+	ok(Engine.time_scale == 1.0, "開啟介面時時間流速正常")
+	for c in ra.overlay_layer.get_children():
+		c.queue_free()
+	get_tree().paused = false
+	await _sim(ra, 0.2)
+	get_tree().paused = false
+	ra.auto_test = true
+	ra.queue_free()
+	await get_tree().process_frame
+	get_tree().paused = false
+	# 無盡＋修羅
+	var re := _make_run({"stage": 1, "char": "aoi", "seed": 9, "auto_test": true, "god": true, "endless": true, "hard": true})
+	await get_tree().process_frame
+	ok(re.endless and re.hard, "模式參數")
+	re.time = DB.STAGE_TIME - 0.5
+	await _sim(re, 4.0)
+	ok(re.boss != null and not re.boss.is_mid, "無盡：首領出現")
+	if re.boss:
+		re.damage_enemy(re.boss, 99999999.0, re.boss.position, 0.0, "test")
+	await _sim(re, 1.0)
+	ok(re.bosses_killed == 1 and not re.boss_dead and not re.over, "無盡：首領擊破後繼續")
+	for p in re.pickups:
+		if (p as Pickup).kind == "chest":
+			(p as Pickup).position = re.player.position
+	await _sim(re, 0.5)
+	ok(not re.over, "無盡：寶箱不會結束遊戲")
+	re.time = re.next_boss_t - 0.2
+	await _sim(re, 1.0)
+	ok(re.boss != null and is_instance_valid(re.boss) and not re.boss.dead, "無盡：下一隻首領出現")
+	re.time = 905.0
+	await _sim(re, 0.5)
+	ok("endless_15" in G.meta["achievements"], "無盡 15 分鐘成就")
+	var sv := re.to_save()
+	var js2: Variant = JSON.parse_string(JSON.stringify(sv))
+	re.queue_free()
+	await get_tree().process_frame
+	var re2 := _make_run({"resume": js2, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	ok(re2.endless and re2.hard and re2.bosses_killed == 1, "無盡存讀檔")
+	re2.test_god = false
+	re2.revives_left = 0
+	re2.player.invuln = 0.0
+	re2.hurt_player(99999.0, re2.player.position)
+	await get_tree().create_timer(2.5).timeout
+	ok(re2.over and re2.victory, "無盡模式擊破首領後倒下算勝利（over=%s victory=%s hp=%.1f）" % [re2.over, re2.victory, re2.player.hp])
+	ok(float(G.meta["endless_best"].get("1", 0.0)) > 800.0, "記錄無盡最佳時間")
+	get_tree().paused = false
+	re2.queue_free()
+	await get_tree().process_frame
+	# 讀檔：中頭目存活時存檔 → 重新出現
+	var rm := _make_run({"stage": 2, "char": "aoi", "seed": 4, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	rm.time = DB.MIDBOSS_TIME - 0.2
+	await _sim(rm, 1.0)
+	var svm: Variant = JSON.parse_string(JSON.stringify(rm.to_save()))
+	rm.queue_free()
+	await get_tree().process_frame
+	var rm2 := _make_run({"resume": svm, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	await _sim(rm2, 3.0)
+	ok(rm2.boss != null and is_instance_valid(rm2.boss) and rm2.boss.is_mid, "讀檔後中頭目重新出現")
+	rm2.queue_free()
+	await get_tree().process_frame
+	ok(G.check_unlocks() is Array, "解鎖檢查")
+	G.meta["best_combo"] = 250
+	G.check_unlocks()
+	ok(G.is_char_unlocked("hayate"), "200 連斬解鎖疾矢")
+
+
 func _test_runs() -> void:
 	# 1. 升級與進化邏輯
 	var r := _make_run({"stage": 1, "char": "aoi", "seed": 1, "auto_test": true, "god": true})
@@ -144,16 +255,34 @@ func _test_runs() -> void:
 	await _sim(r, 20.0)
 	ok(r.kills > 10, "進化武器全開 20 秒擊殺 > 10（實際 %d）" % r.kills)
 	ok(r.dmg_stats.size() >= 6, "多種武器造成傷害（%d 種）" % r.dmg_stats.size())
+	# 進化後的新武器：直接在妖怪群中發動
+	for i in 20:
+		var tank := r.spawn_enemy("slime", r.player.position + Vector2.from_angle(i * 0.6) * (40.0 + i * 6.0), false)
+		tank.hp = 1e7
+		tank.max_hp = 1e7
+	r._build_grid()
+	r.wpn.fire(r.wpn.has("rock"))
+	r.wpn.fire(r.wpn.has("arrow"))
+	await _sim(r, 1.0)
+	ok(r.dmg_stats.has("chiretsu"), "地裂天崩造成傷害 " + str(r.dmg_stats.keys()))
+	ok(r.dmg_stats.has("hamaya"), "天之破魔矢造成傷害")
+	r.pending_levels = 2
+	var sv0 := r.to_save()
+	ok(int(sv0["pending"]) == 2, "存檔保留待選升級")
+	r.pending_levels = 0
 	# 存讀檔往返
 	var save := r.to_save()
 	var js: Variant = JSON.parse_string(JSON.stringify(save))
 	r.queue_free()
 	await get_tree().process_frame
 	var r2 := _make_run({"resume": js, "auto_test": true, "god": true})
-	ok(r2.weapons.size() == 8, "讀檔後武器數量")
+	ok(r2.weapons.size() == DB.WEAPONS.size(), "讀檔後武器數量")
 	ok(r2.level == int(save["level"]) and absf(r2.time - float(save["time"])) < 0.01, "讀檔後等級與時間（%d/%d %.2f/%.2f）" % [r2.level, int(save["level"]), r2.time, float(save["time"])])
 	await get_tree().process_frame
-	ok(int(r2.passives.get("amount", 0)) == 2, "讀檔後道具")
+	var same := r2.passives.size() == (save["passives"] as Dictionary).size()
+	for k in save["passives"]:
+		same = same and int(r2.passives.get(k, -1)) == int(save["passives"][k])
+	ok(same, "讀檔後道具 %s / %s" % [str(r2.passives), str(save["passives"])])
 	r2.queue_free()
 	await get_tree().process_frame
 	# 2. 各關卡快轉到首領
@@ -196,6 +325,8 @@ func _test_runs() -> void:
 		r3.queue_free()
 		await get_tree().process_frame
 	ok(G.is_char_unlocked("akamaru"), "通關後解鎖赤丸")
+	ok(G.is_char_unlocked("iwabo") and G.is_char_unlocked("yukimaru"), "通關後解鎖岩坊與雪丸")
+	await _test_new_systems()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame

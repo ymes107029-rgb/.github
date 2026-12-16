@@ -48,7 +48,7 @@ func _reset_meta() -> void:
 		"gold": 0, "shop": {}, "unlocked_chars": ["aoi"], "cleared": [],
 		"achievements": [], "scrolls": [], "seen_enemies": {}, "kills_total": 0,
 		"best_level": 0, "runs": 0, "best_time": {}, "pet": false,
-		"tutorial_done": false, "play_time": 0.0, "story_seen": [],
+		"tutorial_done": false, "play_time": 0.0, "story_seen": [], "best_combo": 0, "endless_best": {}, "hard_cleared": [],
 	}
 
 
@@ -146,9 +146,14 @@ func check_unlocks() -> Array:
 			"level_20": ok = int(meta["best_level"]) >= 20
 			"kills_3000": ok = int(meta["kills_total"]) >= 3000
 			"scrolls_9": ok = meta["scrolls"].size() >= 9
+			"clear_2": ok = "clear_2" in meta["cleared"]
+			"clear_3": ok = "clear_3" in meta["cleared"]
+			"combo_200": ok = int(meta.get("best_combo", 0)) >= 200
 		if ok:
 			meta["unlocked_chars"].append(id)
 			newly.append(id)
+	if meta["unlocked_chars"].size() >= DB.CHAR_ORDER.size():
+		add_achievement("all_chars")
 	return newly
 
 
@@ -186,7 +191,7 @@ func goto(screen: String, args: Dictionary = {}) -> void:
 	if _changing or _main == null:
 		return
 	_changing = true
-	get_tree().paused = false
+	# 淡出期間維持暫停，避免遊戲在轉場中繼續進行（show_screen 會解除暫停）
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tw.finished

@@ -9,6 +9,7 @@ var orb_burst_t := 0.0
 var aura_node: Node2D
 var aura_t := 0.0
 var zero_t := 6.0
+var quakes: Array = []        # 岩突排程 [延遲, 位置, 半徑, 傷害, 暈眩秒數]
 
 
 func _init(r: Run) -> void:
@@ -32,6 +33,7 @@ func update(delta: float) -> void:
 			w["t"] = fire(w) * st("cooldown")
 	_update_orbs(delta)
 	_update_aura(delta)
+	_update_quakes(delta)
 
 
 func has(id: String) -> Dictionary:
@@ -207,7 +209,90 @@ func fire(w: Dictionary) -> float:
 					zero_t = 6.0
 					run.absolute_zero(30.0 * st("might"))
 			return 2.0
+		"rock":
+			var ad2 := run.aim_dir()
+			if evo:
+				for k in 8:
+					var dv3 := ad2.rotated(TAU * k / 8.0)
+					for j in 6:
+						quakes.append([j * 0.06, run.player.position + dv3 * (26.0 + j * 24.0) * st("area"), 20.0 * st("area"), 26.0 * st("might"), 0.6])
+				run.shake(3.0)
+				Snd.play("explode", -4.0, 0.1, 0.7)
+				return 2.2
+			var n6 := 5 + (2 if lv >= 2 else 0)
+			var dmg6 := 14.0 * (1.4 if lv >= 3 else 1.0) * (1.3 if lv >= 5 else 1.0) * st("might")
+			var rr6 := 15.0 * (1.3 if lv >= 5 else 1.0) * st("area")
+			var lines := [ad2] if lv < 4 else [ad2.rotated(-0.3), ad2.rotated(0.3)]
+			for dv4 in lines:
+				for j in n6:
+					quakes.append([j * 0.07, run.player.position + (dv4 as Vector2) * (22.0 + j * rr6 * 1.4), rr6, dmg6, 0.0])
+			Snd.play("explode", -9.0, 0.1, 0.8)
+			return 1.6
+		"arrow":
+			var na := 1 + (1 if lv >= 2 else 0) + (1 if lv >= 4 else 0) + amount()
+			var da := 22.0 * (1.5 if lv >= 3 else 1.0) * (1.5 if lv >= 5 else 1.0) * st("might")
+			var big2 := evo
+			if big2:
+				na = 3 + amount()
+				da = 46.0 * st("might")
+			var tg := _strongest(320.0)
+			var base_d := ((tg.position + Vector2(0, -6) - p).normalized()) if tg else run.aim_dir()
+			for i in na:
+				var ang := base_d.angle() + (i - (na - 1) * 0.5) * 0.09
+				var pa: Proj = run.spawn_proj("FX/Projectile/Arrow.png", 1, p, Vector2.from_angle(ang) * 430.0, da,
+						(9.0 if big2 else 5.0) * st("area"), -1, 1.2, Color(1.0, 0.9, 0.5, 0.5), 30.0 if big2 else 18.0, 2.2 if big2 else 1.3)
+				pa.weapon = "hamaya" if big2 else "arrow"
+				pa.trail_color = Color(1.0, 0.9, 0.5, 0.3)
+				pa.knock = 30.0
+			if big2:
+				for e in run.random_enemies(10, 300.0):
+					sky_arrow((e as Node2D).position, 30.0 * st("might"))
+			Snd.play("throw", -2.0, 0.1, 1.6)
+			return (1.4 * (0.8 if lv >= 5 else 1.0)) if not big2 else 1.3
 	return 1.0
+
+
+func _strongest(r: float) -> Enemy:
+	var best: Enemy = null
+	for e in run.query(run.player.position, r):
+		var en: Enemy = e
+		if best == null or en.hp > best.hp:
+			best = en
+	return best
+
+
+## 從天而降的破魔箭（天之破魔矢、疾矢的奧義）
+func sky_arrow(pos: Vector2, dmg: float) -> void:
+	var pr: Proj = run.spawn_proj("FX/Projectile/Arrow.png", 1, pos + Vector2(randf_range(-30, 30), -200), Vector2.ZERO, dmg,
+			0.5, 0, 0.0, Color(1.0, 0.95, 0.6, 0.6), 24.0, 1.6)
+	pr.vel = (pos - pr.position).normalized() * 600.0
+	pr.ttl = pr.position.distance_to(pos) / 600.0
+	pr.target = pos
+	pr.explode_r = 18.0 * st("area")
+	pr.weapon = "hamaya_rain"
+	pr.trail_color = Color(1.0, 0.9, 0.5, 0.35)
+
+
+func _update_quakes(delta: float) -> void:
+	if quakes.is_empty():
+		return
+	var keep: Array = []
+	for q in quakes:
+		q[0] -= delta
+		if q[0] > 0.0:
+			keep.append(q)
+			continue
+		var pos: Vector2 = q[1]
+		var r: float = q[2]
+		Fx.anim(run.fx_layer, "FX/Elemental/Rock/SpriteSheet.png", pos + Vector2(0, 4), 14, 34.0, r / 12.0)
+		Fx.burst(run.fx_layer, pos, Color(0.75, 0.65, 0.55), 4, 70.0, 0.45, 1.0, "FX/Particle/Rock.png", 5, 220.0)
+		for e in run.query(pos, r):
+			var en: Enemy = e
+			run.damage_enemy(en, q[3], pos + Vector2(0, 8), 35.0, "chiretsu" if q[4] > 0.0 else "rock")
+			if q[4] > 0.0:
+				en.freeze_t = maxf(en.freeze_t, q[4] if not en.is_boss else 0.15)
+		run._hit_breakables(pos, r)
+	quakes = keep
 
 
 func _update_orbs(delta: float) -> void:

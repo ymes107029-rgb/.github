@@ -12,6 +12,11 @@ var stage_desc: Label
 var go_btn: Button
 var weapon_box: PanelContainer
 var boss_row: HBoxContainer
+var endless_btn: Button
+var hard_btn: Button
+var mode_info: Label
+var endless_on := false
+var hard_on := false
 
 
 func open(_args: Dictionary) -> void:
@@ -24,7 +29,7 @@ func open(_args: Dictionary) -> void:
 	title.position = Vector2(16, 10)
 	# 角色列
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 0)
 	add_child(row)
 	row.position = Vector2(16, 44)
 	for cid in DB.CHAR_ORDER:
@@ -32,23 +37,29 @@ func open(_args: Dictionary) -> void:
 		if cid == "kage" and not unlocked:
 			pass
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(56, 64)
+		b.custom_minimum_size = Vector2(38, 40)
 		b.add_theme_stylebox_override("normal", UiKit.TB.np(6, 5))
 		b.add_theme_stylebox_override("hover", UiKit.TB.np(2, 5))
 		b.add_theme_stylebox_override("focus", UiKit.TB.np(2, 5))
 		b.add_theme_stylebox_override("pressed", UiKit.TB.np(10, 5))
 		var f := TextureRect.new()
 		f.texture = Fx.tex(DB.CHARACTERS[cid]["face"]) if unlocked else Fx.tex("Actor/Characters/NinjaGray/Faceset.png")
-		f.position = Vector2(9, 6)
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		f.position = Vector2(5, 6)
+		f.size = Vector2(28, 28)
 		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not unlocked:
 			f.modulate = Color(0.1, 0.1, 0.12)
 		b.add_child(f)
 		var nm := UiKit.label(DB.CHARACTERS[cid]["name"] if unlocked else "？？？", 11)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.position = Vector2(0, 46)
-		nm.size = Vector2(56, 12)
+		nm.position = Vector2(-4, 44)
+		nm.size = Vector2(42, 12)
+		nm.add_theme_font_size_override("font_size", 11)
+		nm.clip_text = true
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nm.visible = false
 		b.add_child(nm)
 		var id: String = cid
 		b.pressed.connect(func() -> void:
@@ -60,8 +71,8 @@ func open(_args: Dictionary) -> void:
 	# 角色詳情
 	var dp := UiKit.panel(2, Vector4(12, 10, 12, 10))
 	add_child(dp)
-	dp.position = Vector2(16, 116)
-	dp.size = Vector2(300, 190)
+	dp.position = Vector2(16, 92)
+	dp.size = Vector2(300, 212)
 	var dvb := VBoxContainer.new()
 	dvb.add_theme_constant_override("separation", 6)
 	dp.add_child(dvb)
@@ -122,6 +133,23 @@ func open(_args: Dictionary) -> void:
 	stage_desc.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	stage_desc.custom_minimum_size = Vector2(260, 40)
 	sv.add_child(stage_desc)
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 6)
+	add_child(mrow)
+	mrow.position = Vector2(16, 310)
+	endless_btn = UiKit.button("", func() -> void:
+		endless_on = not endless_on
+		_refresh_modes(), 128)
+	hard_btn = UiKit.button("", func() -> void:
+		hard_on = not hard_on
+		_refresh_modes(), 128)
+	mrow.add_child(endless_btn)
+	mrow.add_child(hard_btn)
+	mode_info = UiKit.label("", 11, Color(0.75, 0.8, 0.9))
+	mode_info.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	mode_info.custom_minimum_size = Vector2(300, 0)
+	add_child(mode_info)
+	mode_info.position = Vector2(18, 336)
 	boss_row = HBoxContainer.new()
 	boss_row.add_theme_constant_override("separation", 8)
 	sv.add_child(boss_row)
@@ -213,6 +241,8 @@ func _pick_stage(n: int) -> void:
 		(stage_btns[k] as Button).modulate = Color(1, 1, 1) if k == n else Color(0.8, 0.8, 0.85)
 	var d: Dictionary = DB.STAGES[n]
 	stage_desc.text = d["desc"] + "\n難度：" + "★".repeat(n)
+	if endless_btn:
+		_refresh_modes()
 	for c in boss_row.get_children():
 		c.queue_free()
 	for pair in [["中頭目", d["midboss"]], ["首領", d["boss"]]]:
@@ -242,7 +272,8 @@ func _go() -> void:
 	if not G.is_char_unlocked(sel_char):
 		Snd.play("ui_back")
 		return
-	G.pending_run = {"stage": sel_stage, "char": sel_char}
+	var cleared: bool = ("clear_%d" % sel_stage) in G.meta["cleared"]
+	G.pending_run = {"stage": sel_stage, "char": sel_char, "endless": endless_on and cleared, "hard": hard_on and cleared}
 	G.delete_run_save()
 	G.goto("run")
 
@@ -250,3 +281,30 @@ func _go() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 		G.goto("title")
+
+
+func _refresh_modes() -> void:
+	var cleared: bool = ("clear_%d" % sel_stage) in G.meta["cleared"]
+	endless_btn.disabled = not cleared
+	hard_btn.disabled = not cleared
+	endless_btn.text = "無盡模式：" + ("開" if endless_on and cleared else "關")
+	hard_btn.text = "修羅難度：" + ("開" if hard_on and cleared else "關")
+	endless_btn.modulate = Color(0.75, 0.9, 1.15) if endless_on and cleared else Color.WHITE
+	hard_btn.modulate = Color(1.25, 0.75, 0.7) if hard_on and cleared else Color.WHITE
+	if not cleared:
+		mode_info.text = "通關此戰場後可選擇無盡模式與修羅難度。"
+		return
+	var best: float = float(G.meta["endless_best"].get(str(sel_stage), 0.0))
+	var rec := ""
+	if best > 0.0:
+		rec = "無盡最佳 %02d:%02d　" % [int(best) / 60, int(best) % 60]
+	if str(sel_stage) in G.meta["hard_cleared"]:
+		rec += "◆修羅已通關"
+	if endless_on and hard_on:
+		mode_info.text = "無盡＋修羅：最嚴酷的長夜，金幣 ×1.5"
+	elif endless_on:
+		mode_info.text = "首領倒下後繼續戰鬥，更強的首領接連出現"
+	elif hard_on:
+		mode_info.text = "妖怪血量 +60%、攻擊 +30%，金幣 ×1.5"
+	else:
+		mode_info.text = rec if rec != "" else "已通關：可切換無盡模式與修羅難度"

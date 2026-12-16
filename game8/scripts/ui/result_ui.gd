@@ -8,7 +8,7 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := UiKit.dim(self, 0.0)
 	create_tween().tween_property(bg, "color:a", 0.78, 0.5)
-	var title := UiKit.label("凱旋！" if win else "力盡倒下……", 22, Color(1, 0.85, 0.4) if win else Color(1, 0.5, 0.5), 4)
+	var title := UiKit.label(("無盡之夜・終" if run.endless and win else "凱旋！") if win else "力盡倒下……", 22, Color(1, 0.85, 0.4) if win else Color(1, 0.5, 0.5), 4)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -49,8 +49,11 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 		["存活時間", "%02d:%02d" % [t / 60, t % 60]],
 		["等級", str(run.level)],
 		["擊敗妖怪", str(run.kills)],
-		["獲得金幣", str(run.gold)],
+		["獲得金幣", str(run.gold) + ("（×1.5）" if run.hard else "")],
+		["最高連斬", str(run.best_combo)],
 	]
+	if run.endless:
+		stats.append(["擊破首領", str(run.bosses_killed)])
 	for s in stats:
 		var row := HBoxContainer.new()
 		var a := UiKit.label(s[0], 11, Color(0.8, 0.8, 0.85))
@@ -66,7 +69,8 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	right.add_child(UiKit.label("—— 傷害統計 ——", 11, Color(0.6, 0.85, 1.0)))
 	var names := {"shuriken": "手裡劍", "fuma": "風魔大手裡劍", "kunai": "苦無", "senbon": "千本苦無", "katana": "居合斬",
 		"mikazuki": "月牙・居合", "fireball": "火遁", "fireball5": "火遁", "gouka": "業火", "fire_zone": "火焰地帶", "thunder": "雷遁",
-		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "revive": "替身術"}
+		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "revive": "替身術",
+		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨"}
 	var merged := {}
 	for k in run.dmg_stats:
 		var nm: String = names.get(k, k)
@@ -119,8 +123,10 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	btns.offset_bottom = -10
 	var st_id := run.stage
 	var ch_id := run.char_id
+	var en_m := run.endless
+	var hd_m := run.hard
 	var again := UiKit.button("再戰一次", func() -> void:
-		G.pending_run = {"stage": st_id, "char": ch_id}
+		G.pending_run = {"stage": st_id, "char": ch_id, "endless": en_m, "hard": hd_m}
 		G.goto("run"), 110)
 	btns.add_child(again)
 	btns.add_child(UiKit.button("選擇角色", func() -> void: G.goto("select"), 110))

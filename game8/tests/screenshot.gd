@@ -38,6 +38,13 @@ func _ready() -> void:
 		main.show_screen("codex", {})
 		await _wait(0.6)
 		await _shot("09_codex")
+		main.current.call("_show", "wpn")
+		await _wait(0.3)
+		await _shot("14_codex_weapons")
+	if only == "all" or only == "howto":
+		main.show_screen("howto", {})
+		await _wait(0.6)
+		await _shot("16_howto")
 	if only == "all" or only == "run":
 		await _run_shots()
 	get_tree().quit()
@@ -151,3 +158,23 @@ func _run_shots() -> void:
 	r._end_run(true)
 	await _wait(1.2)
 	await _shot("12_result")
+	get_tree().paused = false
+	# 新角色與新武器：岩坊（地裂天崩）＋疾矢的破魔矢，鬼火雨與連斬
+	G.pending_run = {"stage": 2, "char": "iwabo", "seed": 21, "auto_test": true, "god": true, "endless": true, "hard": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["arrow", "katana", "spirit"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+	r.weapons[0]["evo"] = true
+	r.weapons[1]["evo"] = true
+	r.passives = {"vital": 2, "luck": 2, "area": 2}
+	r.recalc_stats()
+	r.level = 21
+	r.time = 255.0
+	await _wait(6.0)
+	r._ev_meteor()
+	await _wait(2.6)
+	await _shot("15_new_weapons_meteor")

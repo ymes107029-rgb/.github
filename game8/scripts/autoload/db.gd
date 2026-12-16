@@ -45,14 +45,41 @@ const CHARACTERS := {
 		"bonus": {"might": 0.15, "cooldown": 0.10}, "unlock": "scrolls_9",
 		"ult": "影・百鬼夜行",
 	},
+	"iwabo": {
+		"name": "岩坊", "title": "金剛力僧兵",
+		"sheet": "Actor/Characters/Monk2/SpriteSheet.png",
+		"face": "Actor/Characters/Monk2/Faceset.png",
+		"weapon": "rock", "desc": "起始武器：土遁・岩突\n特性：生命上限 +50，但移動速度 -8%",
+		"bonus": {"max_hp": 50.0, "speed": -0.08}, "unlock": "clear_2",
+		"ult": "金剛・大地鳴動",
+	},
+	"hayate": {
+		"name": "疾矢", "title": "破魔的獵人",
+		"sheet": "Actor/Characters/Hunter/SpriteSheet.png",
+		"face": "Actor/Characters/Hunter/Faceset.png",
+		"weapon": "arrow", "desc": "起始武器：破魔矢\n特性：暴擊率 +8%、移動速度 +5%",
+		"bonus": {"crit": 0.08, "speed": 0.05}, "unlock": "combo_200",
+		"ult": "破魔・流星千矢",
+	},
+	"yukimaru": {
+		"name": "雪丸", "title": "雪國的冰忍",
+		"sheet": "Actor/Characters/NinjaEskimo/SpriteSheet.png",
+		"face": "Actor/Characters/NinjaEskimo/Faceset.png",
+		"weapon": "ice", "desc": "起始武器：冰遁\n特性：拾取範圍 +30%、冷卻 -5%",
+		"bonus": {"magnet": 0.3, "cooldown": 0.05}, "unlock": "clear_3",
+		"ult": "雪華・六花封陣",
+	},
 }
-const CHAR_ORDER := ["aoi", "akamaru", "kitsune", "master", "kage"]
+const CHAR_ORDER := ["aoi", "akamaru", "kitsune", "master", "iwabo", "hayate", "yukimaru", "kage"]
 
 const UNLOCK_TEXT := {
 	"clear_1": "通關「竹林之丘」後解鎖",
 	"level_20": "在任一局中達到 20 級後解鎖",
 	"kills_3000": "累計擊敗 3000 隻妖怪後解鎖",
 	"scrolls_9": "？？？（傳說散落各地的秘卷能喚醒他）",
+	"clear_2": "通關「黃沙古城」後解鎖",
+	"clear_3": "通關「雪見神社」後解鎖",
+	"combo_200": "在任一局中達成 200 連斬後解鎖",
 }
 
 # ---------------- 武器 ----------------
@@ -82,6 +109,12 @@ const WEAPONS := {
 	"aura": {"name": "結界", "icon": "Items/Scroll/ScrollPlant.png", "icon_frames": 1,
 		"desc": ["在身邊展開持續傷害的結界。", "範圍 +20%。", "傷害 +40%。", "範圍 +20%、敵人減速。", "傷害 +60%。"],
 		"evo": "kyuukon", "evo_need": "magnet"},
+	"rock": {"name": "土遁・岩突", "icon": "Items/Scroll/ScrollRock.png", "icon_frames": 1,
+		"desc": ["朝瞄準方向接連隆起岩槍。", "岩槍 +2 根。", "傷害 +40%。", "同時隆起兩道岩槍。", "範圍 +30%、傷害 +30%。"],
+		"evo": "chiretsu", "evo_need": "vital"},
+	"arrow": {"name": "破魔矢", "icon": "Items/Weapons/Bow/Sprite.png", "icon_frames": 1,
+		"desc": ["朝血量最多的敵人射出無限穿透的箭。", "多射 1 支。", "傷害 +50%。", "多射 1 支。", "傷害 +50%、冷卻 -20%。"],
+		"evo": "hamaya", "evo_need": "luck"},
 }
 const EVOLUTIONS := {
 	"fuma": {"name": "風魔大手裡劍", "from": "shuriken", "desc": "巨大的迴旋手裡劍，無限穿透並會飛回手中。", "icon": "FX/Projectile/BigShuriken.png", "icon_frames": 2},
@@ -92,6 +125,8 @@ const EVOLUTIONS := {
 	"zero": {"name": "絕對零度", "from": "ice", "desc": "週期性冰封全畫面敵人。", "icon": "Items/Scroll/ScrollIce.png", "icon_frames": 1},
 	"hyakki": {"name": "百鬼護法", "from": "spirit", "desc": "八道鬼火環繞並向外爆發。", "icon": "Items/Scroll/ScrollFire.png", "icon_frames": 1},
 	"kyuukon": {"name": "吸魂結界", "from": "aura", "desc": "巨大結界吸引敵人，擊殺時回復生命。", "icon": "Items/Scroll/ScrollPlant.png", "icon_frames": 1},
+	"chiretsu": {"name": "地裂天崩", "from": "rock", "desc": "八方同時隆起巨岩，暈眩命中的敵人。", "icon": "Items/Scroll/ScrollRock.png", "icon_frames": 1},
+	"hamaya": {"name": "天之破魔矢", "from": "arrow", "desc": "巨箭齊射，並從天降下破魔箭雨。", "icon": "Items/Weapons/Bow2/Sprite.png", "icon_frames": 1},
 }
 
 # ---------------- 被動 ----------------
@@ -231,6 +266,11 @@ const ACHIEVEMENTS := {
 	"scroll_all": {"name": "秘卷收藏家", "desc": "收集全部 9 卷秘卷。"},
 	"lucky_cat": {"name": "招財貓", "desc": "在標題畫面發現招財貓的秘密。"},
 	"no_hit_boss": {"name": "完美閃避", "desc": "不受傷擊敗任一關卡首領。"},
+	"combo_100": {"name": "百人斬", "desc": "單局達成 100 連斬。"},
+	"combo_500": {"name": "修羅之舞", "desc": "單局達成 500 連斬。"},
+	"endless_15": {"name": "長夜不盡", "desc": "在無盡模式中存活 15 分鐘。"},
+	"hard_clear": {"name": "修羅之道", "desc": "以修羅難度通關任一關卡。"},
+	"all_chars": {"name": "八方忍眾", "desc": "解鎖全部 8 名角色。"},
 }
 
 

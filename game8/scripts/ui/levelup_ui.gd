@@ -8,6 +8,13 @@ var reroll_btn: Button
 var done := false
 
 
+var grace := 0.4   # 開啟後短暫忽略輸入，避免衝刺時按空白鍵誤選
+
+
+func _process(delta: float) -> void:
+	grace -= delta
+
+
 func open(r: Run, o: Array) -> void:
 	run = r
 	opts = o
@@ -134,6 +141,8 @@ func _build_cards() -> void:
 
 
 func _choose(i: int) -> void:
+	if grace > 0.0:
+		return
 	if done or i >= opts.size():
 		return
 	done = true
@@ -157,6 +166,8 @@ func _reroll() -> void:
 
 
 func _skip() -> void:
+	if grace > 0.0:
+		return
 	if done:
 		return
 	done = true

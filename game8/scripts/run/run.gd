@@ -71,8 +71,21 @@ var near_breakables: Array = []
 var near_t := 0.0
 var auto_test := false            # 測試用：自動選升級
 var test_god := false
+var ai_move := false             # 測試用：自動走位但升級與寶箱走正常介面
 var pet: Node2D
 var lights_on := false
+# 模式與新系統
+var endless := false              # 無盡模式
+var hard := false                 # 修羅難度
+var bosses_killed := 0
+var next_boss_t := -1.0
+var combo := 0
+var combo_t := 0.0
+var best_combo := 0
+var ult_active := false
+var meteors: Array = []           # 鬼火雨 [剩餘秒數, 位置, 已預警]
+const COMBO_WINDOW := 2.5
+const ENDLESS_BOSSES := ["giantfrog", "giantflam", "giantspirit", "giantracoon", "bluesamurai", "tengu", "demoncyclop", "redsamurai"]
 
 
 # ============================================================ 建立
@@ -83,12 +96,17 @@ func _ready() -> void:
 		stage = int(resume["stage"])
 		char_id = String(resume["char"])
 		seed_v = int(resume["seed"])
+		endless = bool(resume.get("endless", false))
+		hard = bool(resume.get("hard", false))
 	else:
 		stage = int(args.get("stage", 1))
 		char_id = String(args.get("char", "aoi"))
 		seed_v = int(args.get("seed", randi()))
+		endless = bool(args.get("endless", false))
+		hard = bool(args.get("hard", false))
 	auto_test = bool(args.get("auto_test", false))
 	test_god = bool(args.get("god", false))
+	ai_move = bool(args.get("ai_move", false))
 	_build_world()
 	_build_layers()
 	revives_left = G.shop_level("revive")
@@ -107,6 +125,8 @@ func _ready() -> void:
 		_spawn_pet()
 	Snd.music(DB.STAGES[stage]["music"])
 	hud.call("setup", self)
+	if endless or hard:
+		hud.call("mode_tag", ("無盡模式" if endless else "") + ("・" if endless and hard else "") + ("修羅難度" if hard else ""), Color(1.0, 0.55, 0.5) if hard else Color(0.7, 0.85, 1.0))
 	if resume.is_empty():
 		hud.call("banner", DB.STAGES[stage]["sub"], DB.STAGES[stage]["name"], Color(1, 0.9, 0.6))
 		var seen: Array = G.meta.get("story_seen", [])
@@ -412,6 +432,8 @@ func to_save() -> Dictionary:
 		"weapons": ws, "passives": passives, "blessings": blessings, "dmg": dmg_stats,
 		"shrines": shrines_used, "scrolls": scrolls_got, "midboss": midboss_done, "boss": boss_spawned,
 		"events": events_done.keys(), "racoon": racoon_time, "racoon_done": racoon_done,
+		"pending": pending_levels, "endless": endless, "hard": hard, "bosses_killed": bosses_killed,
+		"next_boss": next_boss_t, "best_combo": best_combo,
 	}
 
 
@@ -444,9 +466,19 @@ func _apply_resume(r: Dictionary) -> void:
 	revives_left = int(r.get("revives", revives_left))
 	rerolls_left = int(r.get("rerolls", rerolls_left))
 	player.hp = minf(float(r["hp"]), st["max_hp"])
-	if bool(r.get("boss", false)):
+	pending_levels = int(r.get("pending", 0))
+	bosses_killed = int(r.get("bosses_killed", 0))
+	next_boss_t = float(r.get("next_boss", -1.0))
+	best_combo = int(r.get("best_combo", 0))
+	# 存檔時首領還活著 → 讀檔後重新出現
+	if bool(r.get("boss", false)) and bosses_killed == 0:
 		events_done.erase("boss")
 		time = minf(time, DB.STAGE_TIME - 3.0)
+	if events_done.has("midboss") and not midboss_done:
+		events_done.erase("midboss")
+		time = minf(time, DB.MIDBOSS_TIME - 2.0) if time < DB.STAGE_TIME - 3.0 else time
+	if endless and bosses_killed > 0:
+		next_boss_t = minf(next_boss_t, time + 20.0) if next_boss_t > 0.0 else time + 20.0
 
 
 func save_and_quit() -> void:
@@ -469,9 +501,8 @@ func recalc_stats() -> void:
 	s["might"] = 1.0 + float(cb.get("might", 0.0)) + pl.call("might") * 0.1 + G.shop_level("might") * 0.05 + bl.call("might") * 0.15
 	s["area"] = 1.0 + pl.call("area") * 0.1
 	s["cooldown"] = maxf(0.4, 1.0 - float(cb.get("cooldown", 0.0)) - pl.call("haste") * 0.08 - G.shop_level("cooldown") * 0.03)
-	s["amount"] = int(pl.call("amount") / 2) + (1 if pl.call("amount") >= 4 else 0) - (1 if pl.call("amount") >= 4 else 0)
 	s["amount"] = int(floor(pl.call("amount") / 2.0))
-	s["magnet"] = 36.0 * (1.0 + pl.call("magnet") * 0.3 + G.shop_level("magnet") * 0.15)
+	s["magnet"] = 48.0 * (1.0 + float(cb.get("magnet", 0.0)) + pl.call("magnet") * 0.3 + G.shop_level("magnet") * 0.15)
 	s["luck"] = 1.0 + pl.call("luck") * 0.1
 	s["crit"] = 0.05 + float(cb.get("crit", 0.0)) + pl.call("luck") * 0.05
 	s["xp"] = 1.0 + float(cb.get("xp", 0.0)) + G.shop_level("xp") * 0.06
@@ -483,7 +514,7 @@ func recalc_stats() -> void:
 
 
 func _xp_req(lv: int) -> float:
-	return 5.0 + (lv - 1) * 9.0 + maxf(0.0, lv - 20.0) * 10.0
+	return 5.0 + (lv - 1) * 8.0 + maxf(0.0, lv - 20.0) * 10.0
 
 
 # ============================================================ 主迴圈
@@ -510,6 +541,8 @@ func _physics_process(delta: float) -> void:
 	var t5 := Time.get_ticks_usec()
 	_update_zones(dt)
 	_update_misc(dt)
+	_update_combo(dt)
+	_update_meteors(dt)
 	var t6 := Time.get_ticks_usec()
 	wpn.update(dt)
 	var t7 := Time.get_ticks_usec()
@@ -560,7 +593,7 @@ func aim_dir() -> Vector2:
 
 func _update_player(dt: float) -> void:
 	var mv := Vector2.ZERO
-	if auto_test:
+	if auto_test or ai_move:
 		mv = _auto_move()
 	else:
 		mv = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -613,26 +646,32 @@ func try_dash() -> void:
 
 
 func _auto_move() -> Vector2:
-	# 測試用簡易 AI：遠離最近的敵人群、吸收寶石
+	# 測試用 AI：繞圈風箏、避開敵群、順路撿寶石與寶箱
 	var push := Vector2.ZERO
-	for e in nearest_enemies(player.position, 8, 120.0):
+	var danger := 0.0
+	for e in nearest_enemies(player.position, 10, 110.0):
 		var d: Vector2 = player.position - (e as Node2D).position
-		push += d.normalized() / maxf(10.0, d.length()) * 60.0
+		var w := 1.0 / maxf(8.0, d.length())
+		push += d.normalized() * w * 70.0
+		danger += w * 70.0
+	# 繞圈：沿著敵群切線方向移動，不會被逼到角落
+	if push.length() > 0.01:
+		push += push.orthogonal().normalized() * minf(1.0, danger) * 0.8
 	var center := Vector2(WorldGen.SIZE, WorldGen.SIZE) * 0.5
-	push += (center - player.position).normalized() * 0.15
-	# 沒有威脅時去撿最近的寶石
-	if push.length() < 0.6:
-		var best: Pickup = null
-		var bd := 1e9
-		for p in pickups:
-			var pk: Pickup = p
-			if pk.kind == "xp" or pk.kind == "chest":
-				var d2 := pk.position.distance_squared_to(player.position)
-				if d2 < bd:
-					bd = d2
-					best = pk
-		if best and bd < 300.0 * 300.0:
-			push += (best.position - player.position).normalized()
+	var off := player.position - center
+	if off.length() > 700.0:
+		push -= off.normalized() * 0.6
+	var best: Pickup = null
+	var bd := 1e9
+	for p in pickups:
+		var pk: Pickup = p
+		if pk.kind == "xp" or pk.kind == "chest" or pk.kind == "food":
+			var d2 := pk.position.distance_squared_to(player.position)
+			if d2 < bd:
+				bd = d2
+				best = pk
+	if best and bd < 260.0 * 260.0:
+		push += (best.position - player.position).normalized() * (1.0 if danger < 1.2 else 0.35)
 	if push.length() < 0.2:
 		push += Vector2.from_angle(time * 0.7)
 	return push.normalized()
@@ -642,9 +681,9 @@ func _auto_move() -> Vector2:
 func _director(dt: float) -> void:
 	var sdef: Dictionary = DB.STAGES[stage]
 	var minute := time / 60.0
-	var target_alive := int(minf(16.0 + time * 0.5, 280.0))
-	if boss_spawned and not boss_dead:
-		target_alive = mini(target_alive, 60)
+	var target_alive := int(minf(16.0 + time * 0.5, 330.0 if endless and time > 600.0 else 280.0))
+	if boss_spawned and not boss_dead and is_instance_valid(boss) and not boss.dead:
+		target_alive = mini(target_alive, 60 if bosses_killed == 0 else 140)
 	if boss_dead:
 		target_alive = 0
 	spawn_t -= dt
@@ -667,7 +706,20 @@ func _director(dt: float) -> void:
 	_event_at(DB.MIDBOSS_TIME, "midboss", _ev_midboss)
 	_event_at(320.0, "ring2", _ev_ring)
 	_event_at(400.0, "parade2", _ev_parade)
+	_event_at(270.0, "meteor1", _ev_meteor)
 	_event_at(DB.STAGE_TIME, "boss", _ev_boss)
+	if endless and bosses_killed > 0:
+		var k := int((time - DB.STAGE_TIME) / 100.0)
+		if k >= 1:
+			_event_at(DB.STAGE_TIME + k * 100.0, "endless_ev%d" % k, [_ev_ring, _ev_parade, _ev_meteor][k % 3])
+		if next_boss_t > 0.0 and time >= next_boss_t and (not is_instance_valid(boss) or boss.dead):
+			next_boss_t = time + 150.0
+			var bid: String = ENDLESS_BOSSES[(bosses_killed - 1) % ENDLESS_BOSSES.size()]
+			hud.call("warning")
+			Snd.play("alert")
+			spawn_boss(bid, false)
+		if time >= 900.0:
+			_achieve("endless_15")
 	if racoon_time > 0.0 and not racoon_done and time >= racoon_time:
 		racoon_done = true
 		var r := spawn_enemy("goldracoon", player.position + Vector2.from_angle(randf() * TAU) * 160.0, false)
@@ -685,7 +737,7 @@ func _event_at(t: float, key: String, f: Callable) -> void:
 
 func _hp_mul() -> float:
 	var m := time / 60.0
-	return float(DB.STAGES[stage]["hp_mul"]) * (1.0 + m * 0.33 + maxf(0.0, m - 5.0) * 0.25)
+	return float(DB.STAGES[stage]["hp_mul"]) * (1.0 + m * 0.33 + maxf(0.0, m - 5.0) * 0.25) * (1.6 if hard else 1.0)
 
 
 func _pick_enemy(sdef: Dictionary) -> String:
@@ -711,6 +763,8 @@ func clamp_world(p: Vector2) -> Vector2:
 func spawn_enemy(id: String, pos: Vector2, elite: bool) -> Enemy:
 	var e := Enemy.new()
 	e.setup(id, _hp_mul(), 1.0 + minf(time / 600.0, 0.35), elite)
+	if hard:
+		e.dmg *= 1.3
 	e.position = pos
 	actors.add_child(e)
 	enemies.append(e)
@@ -725,7 +779,8 @@ func spawn_enemy(id: String, pos: Vector2, elite: bool) -> Enemy:
 
 func spawn_boss(bid: String, mid: bool) -> void:
 	var b := Boss.new()
-	b.setup_boss(bid, float(DB.STAGES[stage]["hp_mul"]) * (1.0 + time / 60.0 * 0.15), mid, self)
+	var bm := float(DB.STAGES[stage]["hp_mul"]) * (1.0 + time / 60.0 * 0.15) * (1.6 if hard else 1.0) * (1.0 + bosses_killed * 0.7)
+	b.setup_boss(bid, bm, mid, self)
 	b.position = clamp_world(player.position + Vector2(0, -150))
 	actors.add_child(b)
 	enemies.append(b)
@@ -764,6 +819,52 @@ func _ev_parade() -> void:
 		e.life_t = 0.0
 
 
+func _ev_meteor() -> void:
+	hud.call("banner", "天災", "鬼火雨從天而降！留意紅圈", Color(1.0, 0.5, 0.3))
+	Snd.play("alert2")
+	for i in 26:
+		var pos := clamp_world(player.position + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 210.0))
+		meteors.append([1.0 + i * 0.22, pos, false])
+
+
+func _update_meteors(dt: float) -> void:
+	if meteors.is_empty():
+		return
+	var keep: Array = []
+	for m in meteors:
+		m[0] -= dt
+		if m[0] <= 0.9 and not m[2]:
+			m[2] = true
+			# 落下中的火球與預警圈（追蹤玩家附近）
+			if randf() < 0.5:
+				m[1] = clamp_world(player.position + Vector2(randf_range(-40, 40), randf_range(-30, 30)))
+			telegraph_circle(m[1], 26.0, 0.9)
+			var fb := Sprite2D.new()
+			fb.texture = Fx.tex("FX/Projectile/BigEnergyBall.png")
+			fb.hframes = 4
+			fb.modulate = Color(1.0, 0.55, 0.3)
+			fb.material = Fx.additive()
+			fb.position = m[1] + Vector2(60, -220)
+			fb.z_index = 40
+			fx_layer.add_child(fb)
+			var tw := fb.create_tween()
+			tw.tween_property(fb, "position", m[1], 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(fb.queue_free)
+		if m[0] <= 0.0:
+			var pos: Vector2 = m[1]
+			damage_area(pos, 30.0, 30.0 + time * 0.12, 60.0, "meteor")
+			Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", pos, 5, 14.0, 2.4, 0.0, true, Color(1, 0.7, 0.5))
+			Fx.glow(fx_layer, pos, Color(1.0, 0.5, 0.2, 0.8), 90.0, 0.35, 1.3)
+			Fx.burst(fx_layer, pos, Color(1.0, 0.6, 0.2), 10, 90.0, 0.5, 1.5, "FX/Particle/Fire.png", 8)
+			Snd.play("explode", -7.0, 0.1)
+			shake(2.0)
+			if player.position.distance_to(pos) < 28.0:
+				hurt_player(18.0 * (1.3 if hard else 1.0), pos)
+		else:
+			keep.append(m)
+	meteors = keep
+
+
 func _ev_midboss() -> void:
 	spawn_boss(DB.STAGES[stage]["midboss"], true)
 	Snd.play("alert")
@@ -774,8 +875,11 @@ func _ev_boss() -> void:
 	Snd.music(DB.STAGES[stage]["boss_music"])
 	hud.call("warning")
 	Snd.play("alert")
-	await get_tree().create_timer(2.4, false).timeout
-	if over:
+	get_tree().create_timer(2.4, false).timeout.connect(_ev_boss_spawn)
+
+
+func _ev_boss_spawn() -> void:
+	if over or not is_inside_tree():
 		return
 	# 清掉部分小怪，讓舞台留給首領
 	for e in enemies.duplicate():
@@ -923,7 +1027,8 @@ func _player_down() -> void:
 	var tw := create_tween()
 	tw.tween_property(player.sprite, "rotation", PI * 0.5, 0.4)
 	tw.tween_interval(1.2)
-	tw.tween_callback(func() -> void: _end_run(false))
+	var won := boss_dead or bosses_killed > 0
+	tw.tween_callback(func() -> void: _end_run(won))
 
 
 func enemy_shoot(pos: Vector2, dirv: Vector2, dmg: float, style: int) -> void:
@@ -1015,6 +1120,13 @@ func _kill_proj(p: Proj) -> void:
 
 
 func _explode(p: Proj) -> void:
+	if p.weapon == "hamaya_rain":
+		damage_area(p.position, p.explode_r, p.dmg, 20.0, "hamaya")
+		Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetSpark2.png", p.position, 5, 20.0, p.explode_r / 14.0, 0.0, true, Color(1.0, 0.95, 0.6))
+		Fx.glow(fx_layer, p.position, Color(1.0, 0.9, 0.5, 0.7), p.explode_r * 3.0, 0.25, 1.2)
+		Snd.play("hit", -8.0, 0.2, 1.3)
+		_kill_proj(p)
+		return
 	var big := p.weapon == "gouka"
 	var r := p.explode_r
 	damage_area(p.position, r, p.dmg, 50.0, p.weapon)
@@ -1183,6 +1295,7 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 		G.meta["seen_enemies"][en.id] = int(G.meta["seen_enemies"].get(en.id, 0)) + 1
 		ult = minf(100.0, ult + (1.0 if not en.elite else 8.0))
 		_drop(en)
+		_add_combo()
 		if wpn.has("aura").get("evo", false) and en.position.distance_to(player.position) < 80.0:
 			player.hp = minf(float(st["max_hp"]), player.hp + 0.4)
 	# 死亡特效
@@ -1198,6 +1311,55 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 	tw.tween_callback(en.queue_free)
 	if kills == 1000:
 		_achieve("kill_1000")
+
+
+func _add_combo() -> void:
+	combo += 1
+	combo_t = COMBO_WINDOW
+	if combo > best_combo:
+		best_combo = combo
+	if combo == 100:
+		_achieve("combo_100")
+	elif combo == 500:
+		_achieve("combo_500")
+	if combo % 50 == 0:
+		var idx := (combo / 50 - 1) % 4
+		var txt := ""
+		match idx:
+			0:
+				for i in 12:
+					_toss(_make_pickup("gold", 1, player.position), 50.0)
+				txt = "金幣散落"
+			1:
+				for p in pickups:
+					var q: Pickup = p
+					if q.kind == "xp":
+						q.attracted = true
+						q.spd = 0.0
+				txt = "寶石全吸"
+			2:
+				ult = minf(100.0, ult + 25.0)
+				txt = "奧義 +25"
+			3:
+				player.hp = minf(float(st["max_hp"]), player.hp + 25.0)
+				txt = "生命 +25"
+		if combo % 250 == 0:
+			_make_pickup("chest", 1, player.position + Vector2(0, 20))
+			txt += "、寶箱"
+		hud.call("toast", "%d 連斬！獎勵：%s" % [combo, txt], Color(1.0, 0.8, 0.35))
+		Snd.play("bonus", -4.0)
+		Fx.ring(fx_layer, player.position, Color(1, 0.8, 0.35), 6, 60, 0.4)
+
+
+func _update_combo(dt: float) -> void:
+	if combo <= 0:
+		return
+	combo_t -= dt
+	if combo_t <= 0.0:
+		combo = 0
+		hud.call("combo", 0, 0.0)
+	else:
+		hud.call("combo", combo, combo_t / COMBO_WINDOW)
 
 
 func _drop(en: Enemy) -> void:
@@ -1231,7 +1393,8 @@ func _toss(pk: Pickup, spd: float) -> void:
 
 
 func _boss_killed(b: Boss) -> void:
-	hud.call("hide_boss_bar")
+	if hud.get("boss_ref") == b:
+		hud.call("hide_boss_bar")
 	hitstop = 0.15
 	flash_amt = 1.0
 	shake(10.0)
@@ -1253,8 +1416,25 @@ func _boss_killed(b: Boss) -> void:
 		_make_pickup("chest", 2, b.position)
 		hud.call("banner", "擊破！", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了", Color(1, 0.85, 0.4))
 		Snd.music(DB.STAGES[stage]["music"])
+	elif endless:
+		bosses_killed += 1
+		next_boss_t = time + 150.0
+		_make_pickup("chest", 3, b.position)
+		Snd.music(DB.STAGES[stage]["music"])
+		if bosses_killed == 1:
+			var key := "clear_%d" % stage
+			if not key in G.meta["cleared"]:
+				G.meta["cleared"].append(key)
+			_achieve(key)
+			hud.call("banner", "無盡之夜", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了！妖怪仍在湧來……", Color(0.7, 0.85, 1.0))
+		else:
+			hud.call("banner", "擊破！", "第 %d 隻首領：%s" % [bosses_killed, DB.BOSSES[b.boss_id]["name"]], Color(1, 0.85, 0.4))
+		for e in enemies:
+			if e != b and not (e as Enemy).is_boss and randf() < 0.6:
+				kill_enemy(e, true)
 	else:
 		boss_dead = true
+		bosses_killed += 1
 		_make_pickup("chest", 3, b.position)
 		hud.call("banner", "勝利！", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了", Color(1, 0.85, 0.4))
 		for e in enemies:
@@ -1397,7 +1577,13 @@ func _update_pickups(dt: float) -> void:
 		pk.animate(dt)
 		var d := pp - pk.position
 		var dist := d.length()
+		if get_tree().paused and pk.kind == "chest":
+			continue
 		if pk.kind == "chest" or pk.kind == "scroll":
+			if pk.kind == "chest" and boss_dead and dist > 14.0:
+				pk.position += d / maxf(dist, 0.01) * minf(dist, 140.0 * dt)
+			if pk.kind == "chest" and get_tree().paused:
+				continue
 			if dist < 14.0:
 				to_remove.append(pk)
 				_collect(pk)
@@ -1437,6 +1623,16 @@ func _collect(pk: Pickup) -> void:
 					q.spd = 0.0
 			Snd.play("bonus")
 			hud.call("toast", "招魂！所有寶石飛向你", Color(0.6, 0.9, 1.0))
+		"tear":
+			post.set_shader_parameter("frost", 1.0)
+			var ftw := create_tween()
+			ftw.tween_method(func(v: float) -> void: post.set_shader_parameter("frost", v), 1.0, 0.0, 3.0)
+			Snd.play("ice", 0.0, 0.0, 0.8)
+			for e in query(player.position, 420.0):
+				var en2: Enemy = e
+				en2.freeze_t = 1.5 if en2.is_boss else 5.0
+			Fx.ring(fx_layer, player.position, Color(0.6, 0.9, 1.0), 10, 330, 0.6)
+			hud.call("toast", "雪女之淚：妖怪全被冰封了！", Color(0.6, 0.9, 1.0))
 		"bomb":
 			flash_amt = 0.8
 			shake(7.0)
@@ -1491,6 +1687,8 @@ func _hit_breakables(pos: Vector2, r: float) -> void:
 				_make_pickup("magnet", 1, bn.position)
 			elif roll < 0.26:
 				_make_pickup("bomb", 1, bn.position)
+			elif roll < 0.31:
+				_make_pickup("tear", 1, bn.position)
 			else:
 				for i in randi_range(2, 5):
 					_toss(_make_pickup("gold", 1, bn.position), 22.0)
@@ -1584,23 +1782,31 @@ func _achieve(id: String) -> void:
 
 # ============================================================ 奧義
 func try_ult() -> void:
-	if ult < 100.0 or over or get_tree().paused:
+	if ult < 100.0 or over or get_tree().paused or ult_active:
 		return
 	ult = 0.0
+	ult_active = true
 	var cd: Dictionary = DB.CHARACTERS[char_id]
 	hud.call("cutin", cd["ult"], Fx.tex(cd["face"]))
 	Snd.play("voice", 2.0, 0.0, 1.1)
 	time_scale_target = 0.2
 	Engine.time_scale = 0.2
 	player.invuln = 3.0
-	await get_tree().create_timer(0.55, true, false, true).timeout
+	get_tree().create_timer(0.55, false, false, true).timeout.connect(_ult_strike)
+
+
+func _ult_strike() -> void:
+	ult_active = false
+	if over or not is_inside_tree():
+		return
 	time_scale_target = 1.0
 	flash_amt = 1.0
 	shake(12.0)
 	Snd.play("big_explode", 3.0)
 	Snd.play("slash", 4.0, 0.0, 0.7)
 	var dmg := 60.0 + level * 18.0
-	var col := {"aoi": Color(0.5, 0.85, 1.0), "akamaru": Color(1.0, 0.4, 0.3), "kitsune": Color(1.0, 0.95, 1.0), "master": Color(0.7, 0.8, 1.0), "kage": Color(0.75, 0.4, 1.0)}
+	var col := {"aoi": Color(0.5, 0.85, 1.0), "akamaru": Color(1.0, 0.4, 0.3), "kitsune": Color(1.0, 0.95, 1.0), "master": Color(0.7, 0.8, 1.0), "kage": Color(0.75, 0.4, 1.0),
+		"iwabo": Color(1.0, 0.75, 0.4), "hayate": Color(1.0, 0.9, 0.5), "yukimaru": Color(0.6, 0.95, 1.0)}
 	var c: Color = col.get(char_id, Color.WHITE)
 	for i in 10:
 		var a := randf() * TAU
@@ -1620,6 +1826,19 @@ func try_ult() -> void:
 		var d := en.max_hp * 0.12 if en.is_boss else dmg
 		damage_enemy(en, d, player.position, 140.0, "ult")
 		Fx.anim(fx_layer, "FX/SlashFx/Cut/SpriteSheet.png", en.position + Vector2(0, -6), 5, 20.0, 1.2, randf() * TAU, true, c)
+	# 角色專屬追加效果
+	match char_id:
+		"yukimaru":
+			absolute_zero(dmg * 0.5)
+		"iwabo":
+			for i in 12:
+				var q := player.position + Vector2.from_angle(TAU * i / 12.0) * randf_range(40.0, 170.0)
+				Fx.anim(fx_layer, "FX/Elemental/Rock/SpriteSheet.png", q, 14, 26.0, 2.2)
+				damage_area(q, 34.0, dmg * 0.6, 80.0, "ult")
+		"hayate":
+			for e in random_enemies(16, 320.0):
+				var en3: Enemy = e
+				wpn.sky_arrow(en3.position, dmg * 0.5)
 
 
 # ============================================================ 升級與寶箱
@@ -1702,7 +1921,7 @@ func _open_levelup() -> void:
 	if auto_test:
 		apply_upgrade(opts[0])
 		return
-	get_tree().paused = true
+	_ui_pause()
 	var ui = preload("res://scripts/ui/levelup_ui.gd").new()
 	overlay_layer.add_child(ui)
 	ui.call("open", self, opts)
@@ -1727,10 +1946,10 @@ func _open_chest(tier: int) -> void:
 	Snd.play("bonus")
 	if auto_test:
 		return
-	get_tree().paused = true
+	_ui_pause()
 	var ui = preload("res://scripts/ui/chest_ui.gd").new()
 	overlay_layer.add_child(ui)
-	ui.call("open", self, items, g, tier >= 3 and boss_dead)
+	ui.call("open", self, items, g, tier >= 3 and boss_dead and not endless)
 
 
 func chest_closed(final: bool) -> void:
@@ -1751,10 +1970,17 @@ func _end_run(win: bool) -> void:
 			G.meta["cleared"].append(key)
 			cleared_now = true
 		_achieve(key)
+		if hard:
+			if not str(stage) in G.meta["hard_cleared"]:
+				G.meta["hard_cleared"].append(str(stage))
+			_achieve("hard_clear")
+	if endless:
+		var ek := str(stage)
+		G.meta["endless_best"][ek] = maxf(float(G.meta["endless_best"].get(ek, 0.0)), time)
 	_achieve("first_blood")
 	var unlocked := _commit_meta(true)
 	Snd.music("end_theme" if win else "lament")
-	get_tree().paused = true
+	_ui_pause()
 	var ui = preload("res://scripts/ui/result_ui.gd").new()
 	overlay_layer.add_child(ui)
 	ui.call("open", self, win, unlocked, cleared_now)
@@ -1762,10 +1988,11 @@ func _end_run(win: bool) -> void:
 
 func _commit_meta(final: bool) -> Array:
 	if final:
-		G.meta["gold"] = int(G.meta["gold"]) + gold
+		G.meta["gold"] = int(G.meta["gold"]) + int(gold * (1.5 if hard else 1.0))
 		G.meta["best_level"] = maxi(int(G.meta["best_level"]), level)
 		var k := str(stage)
 		G.meta["best_time"][k] = maxf(float(G.meta["best_time"].get(k, 0.0)), time)
+	G.meta["best_combo"] = maxi(int(G.meta.get("best_combo", 0)), best_combo)
 	var unlocked := G.check_unlocks()
 	G.save_game()
 	return unlocked
@@ -1790,8 +2017,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			try_ult()
 
 
-func open_pause() -> void:
+func _ui_pause() -> void:
 	get_tree().paused = true
+	Engine.time_scale = 1.0
+	time_scale_target = 1.0
+
+
+func open_pause() -> void:
+	if ult_active:
+		return
+	_ui_pause()
 	Snd.play("ui_open")
 	var ui = preload("res://scripts/ui/pause_ui.gd").new()
 	overlay_layer.add_child(ui)
