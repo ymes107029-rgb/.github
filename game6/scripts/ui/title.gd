@@ -43,6 +43,7 @@ func _ready() -> void:
 	ver.position = Vector2(20, 690)
 	add_child(ver)
 	_build_menu()
+	UI.stagger_in(menu)
 	Audio.play_music("title")
 
 
@@ -144,6 +145,9 @@ func _process(delta: float) -> void:
 	hero.beat_phase = ph
 	if ph < delta / beat * 1.5:
 		bg.pulse = 0.6
+		bg.spawn_note()
+		bg.levels[randi() % 4] = 0.7
+		bg.levels[randi() % 4] = 0.5
 	bg.light = 0.25 + 0.1 * sin(_t * 0.3)
 	_moon_timer -= delta
 	if _moon_timer <= 0:
@@ -197,10 +201,29 @@ func _draw_logo() -> void:
 	var size := 96
 	var w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var pos := Vector2(120, 170)
-	for i in range(6, 0, -1):
-		_logo.draw_string(font, pos + Vector2(0, 0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.4, 0.6, 1.0, 0.05 * i))
-	_logo.draw_string_outline(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, Color(0.1, 0.1, 0.3, 0.9))
-	_logo.draw_string(font, pos, title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff2cf"))
+	# 逐字跳動、隨節拍發光的標題
+	var cx := pos.x
+	var beat := 60.0 / 84.0
+	for ci in title.length():
+		var ch := title[ci]
+		var cw := font.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var ph := fmod(_t + ci * beat * 0.25, beat) / beat
+		var dy := -absf(sin(ph * PI)) * 10.0 * minf(1.0, _t)
+		var intro := clampf((_t - ci * 0.12) / 0.4, 0.0, 1.0)
+		var p := Vector2(cx, pos.y + dy - (1.0 - intro) * 60)
+		var gc: Color = Game.LANE_COLORS[ci % 4]
+		var ga := 0.07 * intro * (0.5 + 0.5 * absf(sin(ph * PI)))
+		for k in 8:
+			var o := Vector2(cos(k * TAU / 8), sin(k * TAU / 8)) * 6.0
+			_logo.draw_string(font, p + o, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(gc, ga))
+		_logo.draw_string_outline(font, p, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 10, Color(0.1, 0.1, 0.3, 0.9 * intro))
+		_logo.draw_string(font, p, ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff2cf").lerp(gc, 0.25 * absf(sin(ph * PI))) * Color(1, 1, 1, intro))
+		cx += cw
+	# 標題上掠過的光
+	var sweep := fmod(_t * 0.35, 1.6) - 0.3
+	if sweep > 0 and sweep < 1:
+		var sx := pos.x + w * sweep
+		_logo.draw_colored_polygon(PackedVector2Array([Vector2(sx, pos.y - 90), Vector2(sx + 30, pos.y - 90), Vector2(sx + 10, pos.y + 10), Vector2(sx - 20, pos.y + 10)]), Color(1, 1, 1, 0.12))
 	_logo.draw_string(font, pos + Vector2(6, 46), "CITY  OF  TUNES　—　找回被偷走的聲音", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("8fd3ff"))
 	# 跳動的音波
 	for i in 24:

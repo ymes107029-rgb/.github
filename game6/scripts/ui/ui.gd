@@ -78,8 +78,33 @@ static func button(text: String, cb: Callable, min_w := 280, font := 24) -> Butt
 		if not b.disabled:
 			Audio.play("hover")
 			b.grab_focus())
-	b.focus_entered.connect(func(): b.pivot_offset = b.size / 2)
+	b.focus_entered.connect(func():
+		b.pivot_offset = b.size / 2
+		if b.is_inside_tree():
+			var tw := b.create_tween()
+			tw.tween_property(b, "scale", Vector2(1.06, 1.06), 0.08)
+			tw.tween_property(b, "scale", Vector2(1.03, 1.03), 0.1))
+	b.focus_exited.connect(func():
+		if b.is_inside_tree():
+			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.1))
+	b.button_down.connect(func():
+		b.pivot_offset = b.size / 2
+		b.scale = Vector2(0.95, 0.95))
 	return b
+
+
+## 讓容器中的子節點依序滑入（選單進場動畫）
+static func stagger_in(container: Control, dx := -60.0, step := 0.06) -> void:
+	var i := 0
+	for c in container.get_children():
+		if c is CanvasItem:
+			c.modulate.a = 0.0
+			var tw := c.create_tween()
+			tw.tween_interval(step * i)
+			tw.tween_property(c, "modulate:a", 1.0, 0.25)
+			i += 1
+	container.position.x += dx
+	container.create_tween().tween_property(container, "position:x", container.position.x - dx, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 static func label(text: String, size := 22, color := Color("e8ecff"), align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:

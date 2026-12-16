@@ -76,6 +76,8 @@ var last_result := {}
 
 var _fade: ColorRect
 var _fade_layer: CanvasLayer
+var _wipe: Control
+var _wipe_p := 0.0
 var _chart_cache := {}
 
 
@@ -89,6 +91,11 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade_layer.add_child(_fade)
+	_wipe = Control.new()
+	_wipe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wipe.draw.connect(_draw_wipe)
+	_fade_layer.add_child(_wipe)
 	load_settings()
 	apply_settings()
 
@@ -101,13 +108,59 @@ func goto(path: String) -> void:
 	if test_mode:
 		get_tree().change_scene_to_file(path)
 		return
+	_wipe.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, 0.25)
+	tw.tween_method(_set_wipe, 0.0, 1.0, 0.42).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	get_tree().paused = false
 	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
 	var tw2 := create_tween()
-	tw2.tween_property(_fade, "color:a", 0.0, 0.3)
+	tw2.tween_method(_set_wipe, 1.0, 2.0, 0.45).set_trans(Tween.TRANS_SINE)
+	await tw2.finished
+	_wipe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_set_wipe(0.0)
+
+
+func _set_wipe(v: float) -> void:
+	_wipe_p = v
+	_wipe.queue_redraw()
+
+
+## 轉場：四條樂器色的光帶依序掃過畫面
+func _draw_wipe() -> void:
+	if _wipe_p <= 0.0 or _wipe_p >= 2.0:
+		return
+	var vs := _wipe.get_viewport_rect().size
+	var w := vs.x + 400.0
+	var bh := vs.y / 4.0 + 2
+	for i in 4:
+		var local := 0.0
+		var left := -200.0
+		var right := -200.0
+		if _wipe_p <= 1.0:
+			local = clampf((_wipe_p - i * 0.1) / 0.7, 0.0, 1.0)
+			right = -200.0 + w * ease(local, 0.5)
+		else:
+			local = clampf((_wipe_p - 1.0 - i * 0.1) / 0.7, 0.0, 1.0)
+			left = -200.0 + w * ease(local, 2.0)
+			right = vs.x + 200.0
+		if right <= left:
+			continue
+		var y := i * (vs.y / 4.0)
+		var skew := 120.0
+		var body := PackedVector2Array([Vector2(left, y), Vector2(right, y), Vector2(right - skew, y + bh), Vector2(left - skew, y + bh)])
+		_wipe.draw_colored_polygon(body, Color(0.03, 0.03, 0.09))
+		var c: Color = LANE_COLORS[i]
+		var edge := PackedVector2Array([Vector2(right - 18, y), Vector2(right, y), Vector2(right - skew, y + bh), Vector2(right - skew - 18, y + bh)])
+		if _wipe_p <= 1.0:
+			_wipe.draw_colored_polygon(edge, c)
+		var edge2 := PackedVector2Array([Vector2(left, y), Vector2(left + 18, y), Vector2(left + 18 - skew, y + bh), Vector2(left - skew, y + bh)])
+		if _wipe_p > 1.0:
+			_wipe.draw_colored_polygon(edge2, c)
+	if _wipe_p > 0.85 and _wipe_p < 1.25:
+		var a := 1.0 - absf(_wipe_p - 1.05) / 0.2
+		_wipe.draw_string(_wipe.get_theme_default_font(), vs / 2 + Vector2(-20, 20), "♪", HORIZONTAL_ALIGNMENT_LEFT, -1, 64, Color(1, 1, 1, clampf(a, 0, 1)))
 
 
 # ------------------------------------------------------------ 歌曲資料

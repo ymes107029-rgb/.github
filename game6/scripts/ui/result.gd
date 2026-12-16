@@ -8,6 +8,9 @@ var _t := 0.0
 var _shown_score := 0.0
 var _draw_layer: Control
 var _next_scene := ""
+var _slammed := false
+var _confetti := []
+var _shake := 0.0
 
 
 func _ready() -> void:
@@ -70,6 +73,28 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if not _slammed and _t >= 0.6:
+		_slammed = true
+		_shake = 0.6 if r["cleared"] else 0.2
+		bg.pulse = 1.0
+		if r["cleared"]:
+			var n := 120 if r["rank"] == "S" else 60
+			for i in n:
+				var ang := randf_range(0, TAU)
+				_confetti.append([Vector2(660, 250), Vector2(cos(ang), sin(ang) - 0.6) * randf_range(200, 700), randf_range(2.0, 3.5),
+					Game.LANE_COLORS[i % 4].lerp(Color.WHITE, randf() * 0.3), randf() * TAU, randf_range(-8, 8)])
+	for c in _confetti:
+		c[1].y += 500 * delta
+		c[1] *= 1.0 - delta * 1.2
+		c[0] += c[1] * delta
+		c[2] -= delta
+		c[4] += c[5] * delta
+	_confetti = _confetti.filter(func(c): return c[2] > 0 and c[0].y < 800)
+	_shake = maxf(0.0, _shake - delta * 1.8)
+	position = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake * 16.0
+	if r["cleared"] and fmod(_t, 0.7) < delta:
+		bg.spawn_note()
+		bg.levels[randi() % 4] = 1.0
 	_shown_score = minf(float(r["score"]), _shown_score + delta * 600000.0)
 	bg.light = lerpf(bg.light, 0.1 + 0.9 * float(r.get("accuracy", 0.0)), delta * 1.5)
 	hero.beat_phase = fmod(_t * 1.6, 1.0)
@@ -137,4 +162,11 @@ func _draw_result() -> void:
 			d.draw_string(font, Vector2(80, 580), "五支音叉到齊了……城市上空的星星正在發光。", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.95, 0.7, b))
 	elif not r["cleared"]:
 		d.draw_string(font, Vector2(420, ry + 30), "中斷時也能得到部分音晶。到調音工坊強化看看！", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.8, 0.8))
+	for c in _confetti:
+		var a: float = clampf(c[2], 0, 1)
+		var dir := Vector2(cos(c[4]), sin(c[4]))
+		d.draw_colored_polygon(PackedVector2Array([c[0] + dir * 7, c[0] + Vector2(-dir.y, dir.x) * 3, c[0] - dir * 7, c[0] - Vector2(-dir.y, dir.x) * 3]), Color(c[3], a))
+	if _slammed:
+		var k2 := clampf((_t - 0.6) / 0.5, 0, 1)
+		d.draw_arc(Vector2(660, 250), 100 + k2 * 260, 0, TAU, 48, Color(rc, 0.6 * (1.0 - k2)), 10 * (1.0 - k2) + 1)
 	d.draw_string(font, Vector2(80, 706), "R 再玩一次　Esc 返回地圖", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, 0.5))

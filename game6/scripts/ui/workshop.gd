@@ -50,6 +50,7 @@ func _ready() -> void:
 	back.position = Vector2(1000, 650)
 	add_child(back)
 	_rebuild()
+	UI.stagger_in(_list, 0.0, 0.03)
 	Audio.play_music("workshop")
 
 

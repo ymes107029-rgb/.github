@@ -13,6 +13,12 @@ var fog := 0.0
 var moon_pos := Vector2(1010, 130)
 var moon_flash := 0.0
 var seed_value := 7
+var levels := [0.0, 0.0, 0.0, 0.0]   ## 四種樂器的能量（等化器）
+var eq := true
+
+var _notes := []    ## 上升的音符 [位置, 速度, 生命, 顏色, 種類]
+var _meteors := []  ## 流星 [位置, 速度, 生命]
+var _eq_bars := []
 
 var _layers := []
 var _stars := []
@@ -60,8 +66,39 @@ func build() -> void:
 		_drops.append(Vector2(rng.randf_range(-200, 1480), rng.randf_range(-50, 720)))
 
 
+func spawn_note() -> void:
+	if _notes.size() > 40:
+		return
+	var x := randf_range(-100, 1380)
+	_notes.append([Vector2(x, 740), Vector2(randf_range(-20, 20), randf_range(-90, -50)), 1.0, Color(accent, 0.8).lerp(Color.WHITE, randf() * 0.4), randi() % 2])
+
+
+func shooting_star() -> void:
+	_meteors.append([Vector2(randf_range(200, 1300), randf_range(-20, 160)), Vector2(-620, 300) * randf_range(0.8, 1.3), 1.0])
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	for i in 4:
+		levels[i] = maxf(0.0, levels[i] - delta * 1.4)
+	if _eq_bars.size() != 48:
+		_eq_bars.resize(48)
+		_eq_bars.fill(0.0)
+	for i in 48:
+		var lane := i % 4
+		var target: float = levels[lane] * (0.55 + 0.45 * absf(sin(i * 1.7 + _t * 3.0)))
+		_eq_bars[i] = lerpf(_eq_bars[i], target, delta * 12.0)
+	for n in _notes:
+		n[0] += n[1] * delta
+		n[0].x += sin(_t * 2.0 + n[0].y * 0.02) * 20 * delta
+		n[2] -= delta * 0.12
+	_notes = _notes.filter(func(n): return n[2] > 0 and n[0].y > -40)
+	for m in _meteors:
+		m[0] += m[1] * delta
+		m[2] -= delta * 1.1
+	_meteors = _meteors.filter(func(m): return m[2] > 0)
+	if randf() < delta * 0.08:
+		shooting_star()
 	pulse = maxf(0.0, pulse - delta * 3.0)
 	moon_flash = maxf(0.0, moon_flash - delta * 2.0)
 	if rain:
@@ -83,6 +120,13 @@ func _draw() -> void:
 	for s in _stars:
 		var a := 0.45 + 0.4 * sin(_t * s[1] + s[2])
 		draw_circle(s[0], s[1] * 0.8, Color(1, 1, 1, a * (0.6 + light * 0.4)))
+	# 流星
+	for m in _meteors:
+		var dir: Vector2 = m[1].normalized()
+		var a: float = m[2]
+		draw_polygon(PackedVector2Array([m[0], m[0] - dir * 160 + Vector2(-dir.y, dir.x) * 2, m[0] - dir * 160 - Vector2(-dir.y, dir.x) * 2]),
+			PackedColorArray([Color(1, 1, 1, a), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]))
+		draw_circle(m[0], 2.5, Color(1, 1, 1, a))
 	# 月亮
 	var halo := 50.0 + pulse * 16 + moon_flash * 30
 	for i in 5:
@@ -124,6 +168,30 @@ func _draw() -> void:
 					draw_rect(rect, Color(warm, (0.55 + pulse * 0.4) * flick))
 				else:
 					draw_rect(rect, Color(0.12, 0.12, 0.25, 0.5))
+	# 等化器：四種樂器的能量映在天際線上
+	if eq:
+		var bw := 1480.0 / 48.0
+		for i in _eq_bars.size():
+			var h: float = _eq_bars[i] * 160.0
+			if h < 2:
+				continue
+			var c: Color = [Color("ff6b5b"), Color("a77bff"), Color("3fe0c5"), Color("ffd35b")][i % 4]
+			var x := -100 + i * bw
+			draw_polygon(PackedVector2Array([Vector2(x, 720), Vector2(x + bw - 4, 720), Vector2(x + bw - 4, 720 - h), Vector2(x, 720 - h)]),
+				PackedColorArray([Color(c, 0.35), Color(c, 0.35), Color(c, 0.0), Color(c, 0.0)]))
+	# 上升的音符
+	for n in _notes:
+		var a: float = minf(1.0, n[2] * 1.5) * 0.7
+		var p: Vector2 = n[0]
+		var c: Color = Color(n[3], a)
+		draw_circle(p, 6, c)
+		draw_line(p + Vector2(5, 0), p + Vector2(5, -22), c, 2)
+		if n[4] == 0:
+			draw_line(p + Vector2(5, -22), p + Vector2(13, -14), c, 2)
+		else:
+			draw_circle(p + Vector2(16, -4), 6, c)
+			draw_line(p + Vector2(21, -4), p + Vector2(21, -26), c, 2)
+			draw_line(p + Vector2(5, -22), p + Vector2(21, -26), c, 3)
 	if fog > 0:
 		for i in 4:
 			draw_rect(Rect2(-300, 560 + i * 40, 1900, 200), Color(0.6, 0.7, 1.0, fog * 0.05))
