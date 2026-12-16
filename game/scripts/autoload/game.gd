@@ -244,8 +244,19 @@ func read_slot(i: int) -> Dictionary:
 		var base := new_data()
 		for k in parsed.keys():
 			base[k] = parsed[k]
+		base["checkpoint"] = sanitize_checkpoint(base["checkpoint"])
 		return base
 	return {}
+
+## 存檔中的中途點若格式錯誤或關卡編號超出範圍，就當作沒有中途點（回到地圖），避免選單或讀檔出錯。
+func sanitize_checkpoint(cp) -> Dictionary:
+	if not (cp is Dictionary) or not cp.has("level"):
+		return {}
+	var lv = cp["level"]
+	if not (lv is int or lv is float) or int(lv) < 0 or int(lv) >= LEVEL_NAMES.size():
+		return {}
+	var idx = cp.get("index", -1)
+	return {"level": int(lv), "index": int(idx) if (idx is int or idx is float) else -1}
 
 func save_game() -> bool:
 	if slot < 0:

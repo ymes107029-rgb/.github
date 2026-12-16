@@ -86,6 +86,13 @@ func test_save_system() -> void:
 	bad.close()
 	ok(Game.slot_exists(TEST_SLOT) and not Game.read_slot(TEST_SLOT).is_empty(), "正式存檔損毀時仍可從備份讀回")
 	ok(not FileAccess.file_exists(Game.slot_path(TEST_SLOT) + ".tmp"), "存檔完成後不留暫存檔")
+	# 中途點資料損毀（關卡編號超出範圍、型別錯誤）時，存檔選單仍要能顯示
+	for bad_cp in [{"level": 99, "index": 0}, {"level": -3}, {"level": "x"}, "壞掉"]:
+		var w := FileAccess.open(Game.slot_path(TEST_SLOT), FileAccess.WRITE)
+		w.store_string(JSON.stringify({"unlocked": 2, "checkpoint": bad_cp}))
+		w.close()
+		var summary := Game.slot_summary(TEST_SLOT)
+		ok(summary.begins_with(Game.LEVEL_NAMES[1]) and Game.read_slot(TEST_SLOT)["checkpoint"].is_empty(), "損毀的中途點 %s 不會讓存檔選單出錯" % str(bad_cp))
 	Game.delete_slot(TEST_SLOT)
 	ok(Game.slot == -1 and not Game.save_game() and not Game.slot_exists(TEST_SLOT), "刪除使用中的存檔後不會被再次寫回")
 	Game.start_new_game(TEST_SLOT)
