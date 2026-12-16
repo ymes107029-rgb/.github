@@ -1,0 +1,412 @@
+[
+{
+"rows": [
+".......E.",
+".S......L",
+".#.......",
+"......p..",
+".C.....C.",
+"........."
+],
+"t0": 3,
+"sol": "RDDLDQQLDRRRRRRRUREEULULQQLUQRREU",
+"states": 5632,
+"tchanges": 8,
+"pushes": 10,
+"score": 71.36367692667366
+},
+{
+"rows": [
+"S....T...",
+".......L.",
+"......p.E",
+".hC......",
+"....#...#",
+"h......C."
+],
+"t0": 0,
+"sol": "RRRRDREDDLLULLLDDEERRUDLLQQUURRRRRDRRREU",
+"states": 3276,
+"tchanges": 6,
+"pushes": 5,
+"score": 69.71362037843858
+},
+{
+"rows": [
+"p........",
+"S.h......",
+"...C.....",
+"......T.E",
+".......L.",
+".........",
+"........."
+],
+"t0": 0,
+"sol": "DRRRRDREUUDREUUELLLLLRQQRDRDRREERDR",
+"states": 2147,
+"tchanges": 7,
+"pushes": 9,
+"score": 69.70675094675451
+},
+{
+"rows": [
+"........",
+"...p....",
+"#C......",
+"S..h..E.",
+"......L.",
+"....C...",
+"........"
+],
+"t0": 0,
+"sol": "RREUULDDLDRRRDRUUULEERRULDDERR",
+"states": 5233,
+"tchanges": 4,
+"pushes": 10,
+"score": 63.77551729970811
+},
+{
+"rows": [
+".........",
+".........",
+".~......p",
+".C......E",
+".......L.",
+"S.h......"
+],
+"t0": 0,
+"sol": "REULURRDEERURUULQQLDRRRRRDEER",
+"states": 769,
+"tchanges": 7,
+"pushes": 8,
+"score": 61.47566861781728
+},
+{
+"rows": [
+".........",
+".........",
+".......LE",
+"....Tp...",
+".....Ch#.",
+"#S...C..."
+],
+"t0": 3,
+"sol": "UURURRQQLDDRDRUUULUURDDURREERD",
+"states": 1205,
+"tchanges": 4,
+"pushes": 6,
+"score": 55.014077252744556
+},
+{
+"rows": [
+"........",
+".....p..",
+".S....E.",
+"......L.",
+".#.C....",
+".#......"
+],
+"t0": 2,
+"sol": "DERDDERUQUURUULQQLDRRDRR",
+"states": 1155,
+"tchanges": 5,
+"pushes": 5,
+"score": 50.96326525907879
+},
+{
+"rows": [
+".....L..",
+"S~C.....",
+"h.......",
+".T......",
+"....h.#.",
+".....p.E",
+"...~...."
+],
+"t0": 2,
+"sol": "QURRDDDDLDRRRRUUREERDD",
+"states": 987,
+"tchanges": 3,
+"pushes": 8,
+"score": 47.27481923729744
+},
+{
+"rows": [
+"S.......",
+"....T...",
+"..#.C...",
+"T.......",
+"......ph",
+"...L..E."
+],
+"t0": 2,
+"sol": "DQRRRDRRURDDEELDLDERR",
+"states": 863,
+"tchanges": 4,
+"pushes": 4,
+"score": 45.113887322564864
+},
+{
+"rows": [
+"........",
+".....L..",
+"........",
+"S..T....",
+"...#p...",
+".#....EC"
+],
+"t0": 0,
+"sol": "DREEERDERRURRRQQQLD",
+"states": 59,
+"tchanges": 7,
+"pushes": 0,
+"score": 41.91321347466652
+},
+{
+"rows": [
+"........",
+"....L.E.",
+"S#....#.",
+"C....h..",
+"........",
+"..p.....",
+"...hC..."
+],
+"t0": 0,
+"sol": "EDDDRRRREEURRUERUUL",
+"states": 155,
+"tchanges": 4,
+"pushes": 3,
+"score": 41.559827208699446
+},
+{
+"rows": [
+".........",
+".S...p...",
+"......CE.",
+"#.....#..",
+".....#...",
+"h........",
+"...L....."
+],
+"t0": 3,
+"sol": "DDDLQQRRQURURREUREERD",
+"states": 64,
+"tchanges": 6,
+"pushes": 0,
+"score": 41.009264723874765
+},
+{
+"rows": [
+"..C.....",
+".....#..",
+"Sp..#..E",
+"...T....",
+"........",
+"...L...."
+],
+"t0": 0,
+"sol": "RUURRRREEERDEDR",
+"states": 346,
+"tchanges": 4,
+"pushes": 5,
+"score": 40.51918973593623
+},
+{
+"rows": [
+"........",
+"........",
+"........",
+"S..C....",
+"........",
+"...L....",
+"......pE"
+],
+"t0": 0,
+"sol": "RRRRREURDDDEERD",
+"states": 304,
+"tchanges": 3,
+"pushes": 6,
+"score": 38.3643741319289
+},
+{
+"rows": [
+".........",
+"....h....",
+"...~.....",
+".....Tp.E",
+"..C.L....",
+".S#......"
+],
+"t0": 0,
+"sol": "UUREUUURRERDDERDERR",
+"states": 115,
+"tchanges": 4,
+"pushes": 0,
+"score": 38.20430822932764
+},
+{
+"rows": [
+"S.......",
+"........",
+".#......",
+"T.......",
+"L.......",
+"........",
+"...#p..E"
+],
+"t0": 1,
+"sol": "DREERDDERRRQDDLDERRR",
+"states": 48,
+"tchanges": 5,
+"pushes": 0,
+"score": 38.17018435773275
+},
+{
+"rows": [
+".........",
+"...p.....",
+"..C...CLE",
+"..#......",
+".S.......",
+"...h....."
+],
+"t0": 1,
+"sol": "UURUREERDDLURURRRRD",
+"states": 1610,
+"tchanges": 2,
+"pushes": 2,
+"score": 37.361532459812366
+},
+{
+"rows": [
+"#S......",
+"....h...",
+"....Cp..",
+"....L...",
+".......#",
+".......E",
+".......h"
+],
+"t0": 4,
+"sol": "RRRQRDDREDRQQQLDDR",
+"states": 49,
+"tchanges": 5,
+"pushes": 0,
+"score": 36.19442760651378
+},
+{
+"rows": [
+"........",
+"........",
+"S.......",
+"..h.T.E.",
+"C..CpL..",
+"........"
+],
+"t0": 1,
+"sol": "DDQRRRUEUREERDR",
+"states": 352,
+"tchanges": 4,
+"pushes": 2,
+"score": 36.039761668319954
+},
+{
+"rows": [
+"........",
+"SC...p.T",
+".....L.E",
+"...#....",
+"........",
+"........",
+"........"
+],
+"t0": 1,
+"sol": "RRRRUREERDDER",
+"states": 1024,
+"tchanges": 3,
+"pushes": 4,
+"score": 35.81893746988701
+},
+{
+"rows": [
+".......E",
+"....p...",
+".SC...~.",
+"C...h...",
+"........",
+"...L...."
+],
+"t0": 0,
+"sol": "RRREUREERUR",
+"states": 1072,
+"tchanges": 3,
+"pushes": 3,
+"score": 32.873856491156836
+},
+{
+"rows": [
+".....p...",
+"..C......",
+"S.h.L....",
+"......L.E",
+"........h",
+"........."
+],
+"t0": 0,
+"sol": "URREUREERRRDRRDD",
+"states": 48,
+"tchanges": 3,
+"pushes": 1,
+"score": 32.17018435773275
+},
+{
+"rows": [
+"....L...",
+"........",
+"........",
+"........",
+"SC....E.",
+"..p.#..."
+],
+"t0": 0,
+"sol": "DRRREUREERR",
+"states": 353,
+"tchanges": 3,
+"pushes": 0,
+"score": 28.54315629576053
+},
+{
+"rows": [
+".......L.",
+".........",
+".........",
+".........",
+".........",
+".S.#.p...",
+"..#...T.E"
+],
+"t0": 1,
+"sol": "URRRDRREERDER",
+"states": 65,
+"tchanges": 3,
+"pushes": 0,
+"score": 28.52758569043171
+},
+{
+"rows": [
+"........",
+"........",
+"S.......",
+".h......",
+"..pC...L",
+".....hE."
+],
+"t0": 1,
+"sol": "RRDRRDLRREERD",
+"states": 347,
+"tchanges": 2,
+"pushes": 1,
+"score": 28.52264297572937
+}
+]

@@ -1,0 +1,141 @@
+[
+{
+"rows": [
+"S#.......",
+"......L..",
+"...p.....",
+".T.....C.",
+".........",
+"........#",
+"....T>.Ev",
+"........."
+],
+"t0": 0,
+"sol": "EDDREERDERRRRQDRRULLLLULDDQQLDRRRUREDERWD",
+"states": 12520,
+"tchanges": 9,
+"pushes": 10,
+"score": 84.82219501640273
+},
+{
+"rows": [
+".........",
+"S........",
+"h........",
+".........",
+">.C..C...",
+"p..Cv.L.h",
+"........E"
+],
+"t0": 3,
+"sol": "RUDUDUDUDUDDERRQDUDDRDLLELRRUQULQQRRRDDUREERDEDR",
+"states": 15598,
+"tchanges": 9,
+"pushes": 5,
+"score": 84.08595450634265
+},
+{
+"rows": [
+"........E.",
+"C......hL.",
+"....C.....",
+".T......L.",
+"..<h......",
+"......#...",
+".S........",
+".#p.h....."
+],
+"t0": 1,
+"sol": "RRREEUUULUURDDDDRDLLULDRURUULQQRRQRREULUURR",
+"states": 89220,
+"tchanges": 6,
+"pushes": 7,
+"score": 78.67864606024246
+},
+{
+"rows": [
+".....L...",
+"......vE.",
+"C........",
+"...#.....",
+"S..C..p..",
+"T........",
+"...L....."
+],
+"t0": 0,
+"sol": "RRRREURDEERDEDLWUDUQULUUWRRRU",
+"states": 32396,
+"tchanges": 5,
+"pushes": 5,
+"score": 64.46298532588105
+},
+{
+"rows": [
+"..........",
+"S.........",
+".....p..E.",
+"..........",
+"..#.....^.",
+".L..C..>..",
+".C........",
+".........."
+],
+"t0": 1,
+"sol": "DDRREERDDEDRUURUQULQQLDRRRRUR",
+"states": 28498,
+"tchanges": 6,
+"pushes": 6,
+"score": 62.309149133506224
+},
+{
+"rows": [
+"..........",
+".S......h.",
+".......T^E",
+"..h......L",
+"...C...p..",
+"........C.",
+".........."
+],
+"t0": 1,
+"sol": "DDQDRRRRRUUUREUREERDD",
+"states": 4373,
+"tchanges": 4,
+"pushes": 4,
+"score": 47.06011984148405
+},
+{
+"rows": [
+"S...L...E.",
+"..........",
+"..T..pC...",
+"........#.",
+"..........",
+".v........",
+"...C.T#..."
+],
+"t0": 1,
+"sol": "DUDUDUDUDRDDRRRQURRRREUU",
+"states": 1016,
+"tchanges": 2,
+"pushes": 3,
+"score": 41.30953487525827
+},
+{
+"rows": [
+"..........",
+"..........",
+".p..C.#...",
+".S..#.....",
+"...C.>..E.",
+".......#..",
+".L........"
+],
+"t0": 0,
+"sol": "URRREURDEDERDRR",
+"states": 7226,
+"tchanges": 3,
+"pushes": 3,
+"score": 39.16269514953958
+}
+]
