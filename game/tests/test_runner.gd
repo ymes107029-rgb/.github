@@ -77,6 +77,15 @@ func test_save_system() -> void:
 	ok(absf(float(Game.settings["music"]) - 0.3) < 0.001, "設定可保存與讀取")
 	Game.settings["music"] = 0.65
 	Game.save_settings()
+	# 模擬存檔寫到一半被強制結束：正式檔損毀時要能從備份還原
+	Game.data["pearls"] = 77
+	ok(Game.save_game(), "第二次存檔成功（舊檔轉為備份）")
+	ok(FileAccess.file_exists(Game.slot_path(TEST_SLOT) + ".bak"), "存檔時保留上一份備份")
+	var bad := FileAccess.open(Game.slot_path(TEST_SLOT), FileAccess.WRITE)
+	bad.store_string("{\"pearls\": 7")
+	bad.close()
+	ok(Game.slot_exists(TEST_SLOT) and not Game.read_slot(TEST_SLOT).is_empty(), "正式存檔損毀時仍可從備份讀回")
+	ok(not FileAccess.file_exists(Game.slot_path(TEST_SLOT) + ".tmp"), "存檔完成後不留暫存檔")
 	Game.delete_slot(TEST_SLOT)
 	ok(Game.slot == -1 and not Game.save_game() and not Game.slot_exists(TEST_SLOT), "刪除使用中的存檔後不會被再次寫回")
 	Game.start_new_game(TEST_SLOT)

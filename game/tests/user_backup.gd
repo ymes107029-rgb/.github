@@ -2,7 +2,14 @@ class_name TestUserBackup
 extends RefCounted
 ## 測試前備份玩家的存檔、設定與成就，測試後還原，避免測試動到真正的遊戲進度。
 
-const FILES := ["user://save_0.json", "user://save_1.json", "user://save_2.json", "user://settings.cfg", "user://records.json"]
+const BASE := ["user://save_0.json", "user://save_1.json", "user://save_2.json", "user://settings.cfg", "user://records.json"]
+static var FILES: Array = _all_files()
+
+static func _all_files() -> Array:
+	var out := []
+	for p: String in BASE:
+		out.append_array([p, p + ".bak", p + ".tmp"])
+	return out
 
 static func backup() -> Dictionary:
 	var saved := {}

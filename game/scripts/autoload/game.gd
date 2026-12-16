@@ -149,24 +149,55 @@ func apply_settings() -> void:
 
 # ---------- 成就（跨存檔共用） ----------
 func load_records() -> void:
-	if FileAccess.file_exists(RECORDS_PATH):
-		var f := FileAccess.open(RECORDS_PATH, FileAccess.READ)
-		if f == null:
-			push_warning("無法讀取成就紀錄：%s" % error_string(FileAccess.get_open_error()))
-			return
-		var parsed = JSON.parse_string(f.get_as_text())
-		if parsed is Dictionary:
-			if parsed.get("achievements") is Array:
-				records["achievements"] = parsed["achievements"]
-			if parsed.get("best_times") is Dictionary:
-				records["best_times"] = parsed["best_times"]
+	var parsed = read_json_safely(RECORDS_PATH)
+	if parsed is Dictionary:
+		if parsed.get("achievements") is Array:
+			records["achievements"] = parsed["achievements"]
+		if parsed.get("best_times") is Dictionary:
+			records["best_times"] = parsed["best_times"]
 
 func save_records() -> void:
-	var f := FileAccess.open(RECORDS_PATH, FileAccess.WRITE)
+	if not write_text_safely(RECORDS_PATH, JSON.stringify(records, "\t")):
+		push_warning("無法寫入成就紀錄")
+
+## 安全寫檔：先完整寫進 .tmp，確認寫入無誤後，把舊檔改名為 .bak，再把 .tmp 換成正式檔。
+## 遊戲在寫入途中被強制結束時，正式檔或 .bak 至少有一份是完整的。
+func write_text_safely(path: String, text: String) -> bool:
+	var tmp := path + ".tmp"
+	var bak := path + ".bak"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		push_warning("無法寫入成就紀錄：%s" % error_string(FileAccess.get_open_error()))
-		return
-	f.store_string(JSON.stringify(records, "\t"))
+		return false
+	f.store_string(text)
+	f.flush()
+	var err := f.get_error()
+	f.close()
+	if err != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return false
+	var g_path := ProjectSettings.globalize_path(path)
+	var g_bak := ProjectSettings.globalize_path(bak)
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(bak):
+			DirAccess.remove_absolute(g_bak)
+		if DirAccess.rename_absolute(g_path, g_bak) != OK:
+			return false
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), g_path) == OK
+
+## 讀取 JSON 字典；正式檔不存在或損毀時改讀 .bak。都讀不到時回傳 null。
+func read_json_safely(path: String):
+	for p: String in [path, path + ".bak"]:
+		if not FileAccess.file_exists(p):
+			continue
+		var f := FileAccess.open(p, FileAccess.READ)
+		if f == null:
+			continue
+		var parsed = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			if p != path:
+				push_warning("存檔 %s 損毀，已改用備份" % path)
+			return parsed
+	return null
 
 func has_achievement(id: String) -> bool:
 	return id in records["achievements"]
@@ -205,15 +236,10 @@ func slot_path(i: int) -> String:
 	return "user://save_%d.json" % i
 
 func slot_exists(i: int) -> bool:
-	return FileAccess.file_exists(slot_path(i))
+	return FileAccess.file_exists(slot_path(i)) or FileAccess.file_exists(slot_path(i) + ".bak")
 
 func read_slot(i: int) -> Dictionary:
-	if not slot_exists(i):
-		return {}
-	var f := FileAccess.open(slot_path(i), FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed = JSON.parse_string(f.get_as_text())
+	var parsed = read_json_safely(slot_path(i))
 	if parsed is Dictionary:
 		var base := new_data()
 		for k in parsed.keys():
@@ -225,11 +251,7 @@ func save_game() -> bool:
 	if slot < 0:
 		return false
 	data["saved_at"] = Time.get_datetime_string_from_system(false, true)
-	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data, "\t"))
-	return true
+	return write_text_safely(slot_path(slot), JSON.stringify(data, "\t"))
 
 func load_game(i: int) -> bool:
 	var d := read_slot(i)
@@ -240,8 +262,10 @@ func load_game(i: int) -> bool:
 	return true
 
 func delete_slot(i: int) -> void:
-	if slot_exists(i):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(i)))
+	for suffix: String in ["", ".bak", ".tmp"]:
+		var p := slot_path(i) + suffix
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	if i == slot:
 		# 刪掉目前使用中的存檔：清除記憶體中的進度，避免之後存檔又把它寫回來
 		slot = -1
