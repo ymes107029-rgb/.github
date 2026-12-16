@@ -241,12 +241,56 @@ func slot_exists(i: int) -> bool:
 func read_slot(i: int) -> Dictionary:
 	var parsed = read_json_safely(slot_path(i))
 	if parsed is Dictionary:
-		var base := new_data()
-		for k in parsed.keys():
-			base[k] = parsed[k]
-		base["checkpoint"] = sanitize_checkpoint(base["checkpoint"])
-		return base
+		return sanitize_data(parsed)
 	return {}
+
+static func _is_num(v) -> bool:
+	return v is int or v is float
+
+## 把從檔案讀進來的存檔逐欄檢查型別；缺少或型別不對的欄位用預設值，
+## 讓手動改壞或損毀的存檔不會讓選單或關卡出錯。
+func sanitize_data(parsed: Dictionary) -> Dictionary:
+	var base := new_data()
+	for k: String in base.keys():
+		if not parsed.has(k):
+			continue
+		var v = parsed[k]
+		var def = base[k]
+		if _is_num(def):
+			if _is_num(v):
+				base[k] = int(v) if def is int else float(v)
+		elif typeof(v) == typeof(def):
+			base[k] = v
+	# 陣列與字典的內容也要檢查
+	var cleared: Array = []
+	for v in base["cleared"]:
+		if _is_num(v) and int(v) >= 0 and int(v) < LEVEL_NAMES.size() and not (int(v) in cleared):
+			cleared.append(int(v))
+	base["cleared"] = cleared
+	var endings: Array = []
+	for v in base["endings"]:
+		if v is String and not (v in endings):
+			endings.append(v)
+	base["endings"] = endings
+	var seals := {}
+	for key in base["seals"].keys():
+		var list = base["seals"][key]
+		if not (str(key).is_valid_int() and list is Array):
+			continue
+		var fixed := [false, false, false]
+		for j in mini(list.size(), SEALS_PER_LEVEL):
+			fixed[j] = list[j] is bool and list[j]
+		seals[str(key)] = fixed
+	base["seals"] = seals
+	var upgrades: Dictionary = new_data()["upgrades"]
+	for id: String in upgrades.keys():
+		var lv = base["upgrades"].get(id, 0)
+		upgrades[id] = maxi(0, int(lv)) if _is_num(lv) else 0
+	base["upgrades"] = upgrades
+	base["unlocked"] = clampi(base["unlocked"], 1, LEVEL_NAMES.size())
+	base["pearls"] = maxi(0, base["pearls"])
+	base["checkpoint"] = sanitize_checkpoint(base["checkpoint"])
+	return base
 
 ## 存檔中的中途點若格式錯誤或關卡編號超出範圍，就當作沒有中途點（回到地圖），避免選單或讀檔出錯。
 func sanitize_checkpoint(cp) -> Dictionary:
