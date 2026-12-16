@@ -1,0 +1,238 @@
+extends Node
+## 遊戲資料表：角色、武器、被動、怪物、首領、關卡、商店、成就。
+
+const NA := "res://assets/na/"
+
+# ---------------- 角色 ----------------
+const CHARACTERS := {
+	"aoi": {
+		"name": "小藍", "title": "疾風見習忍者",
+		"sheet": "Actor/Characters/NinjaBlue/SpriteSheet.png",
+		"face": "Actor/Characters/NinjaBlue/Faceset.png",
+		"weapon": "shuriken", "desc": "起始武器：手裡劍\n特性：移動速度 +10%",
+		"bonus": {"speed": 0.10}, "unlock": "",
+		"ult": "疾風・千刃亂舞",
+	},
+	"akamaru": {
+		"name": "赤丸", "title": "紅蓮武士",
+		"sheet": "Actor/Characters/RedSamurai/redsamurai.png",
+		"face": "Actor/Characters/RedSamurai/Faceset.png",
+		"weapon": "katana", "desc": "起始武器：居合斬\n特性：生命上限 +30、護甲 +1",
+		"bonus": {"max_hp": 30.0, "armor": 1.0}, "unlock": "clear_1",
+		"ult": "紅蓮・一閃",
+	},
+	"kitsune": {
+		"name": "狐面", "title": "白狐暗殺者",
+		"sheet": "Actor/Characters/MaskedNinja/SpriteSheet.png",
+		"face": "Actor/Characters/MaskedNinja/Faceset.png",
+		"weapon": "kunai", "desc": "起始武器：苦無\n特性：暴擊率 +10%",
+		"bonus": {"crit": 0.10}, "unlock": "level_20",
+		"ult": "白狐・影縫",
+	},
+	"master": {
+		"name": "老師父", "title": "雷之隱者",
+		"sheet": "Actor/Characters/Master/SpriteSheet.png",
+		"face": "Actor/Characters/Master/Faceset.png",
+		"weapon": "thunder", "desc": "起始武器：雷遁\n特性：經驗值 +15%",
+		"bonus": {"xp": 0.15}, "unlock": "kills_3000",
+		"ult": "天雷・神鳴",
+	},
+	"kage": {
+		"name": "影", "title": "隱藏角色・無名之忍",
+		"sheet": "Actor/Characters/NinjaDark/SpriteSheet.png",
+		"face": "Actor/Characters/NinjaDark/Faceset.png",
+		"weapon": "spirit", "desc": "起始武器：式神\n特性：全傷害 +15%、冷卻 -10%",
+		"bonus": {"might": 0.15, "cooldown": 0.10}, "unlock": "scrolls_9",
+		"ult": "影・百鬼夜行",
+	},
+}
+const CHAR_ORDER := ["aoi", "akamaru", "kitsune", "master", "kage"]
+
+const UNLOCK_TEXT := {
+	"clear_1": "通關「竹林之丘」後解鎖",
+	"level_20": "在任一局中達到 20 級後解鎖",
+	"kills_3000": "累計擊敗 3000 隻妖怪後解鎖",
+	"scrolls_9": "？？？（傳說散落各地的秘卷能喚醒他）",
+}
+
+# ---------------- 武器 ----------------
+# 每把武器 5 級；達 5 級且擁有對應被動即可在寶箱中進化。
+const WEAPONS := {
+	"shuriken": {"name": "手裡劍", "icon": "FX/Projectile/Shuriken.png", "icon_frames": 2,
+		"desc": ["朝最近的敵人擲出旋轉手裡劍。", "多擲出 1 枚。", "傷害 +40%。", "多擲出 1 枚、穿透 +1。", "傷害 +40%、速度提升。"],
+		"evo": "fuma", "evo_need": "haste"},
+	"kunai": {"name": "苦無", "icon": "FX/Projectile/Kunai.png", "icon_frames": 1,
+		"desc": ["朝瞄準方向快速連射苦無。", "多射出 1 支。", "傷害 +30%、冷卻 -15%。", "多射出 2 支。", "穿透 +2。"],
+		"evo": "senbon", "evo_need": "amount"},
+	"katana": {"name": "居合斬", "icon": "Items/Weapons/Katana/Sprite.png", "icon_frames": 1,
+		"desc": ["向前方揮出強力斬擊並擊退敵人。", "斬擊範圍 +25%。", "傷害 +50%。", "前後同時斬擊。", "傷害 +50%、冷卻 -15%。"],
+		"evo": "mikazuki", "evo_need": "might"},
+	"fireball": {"name": "火遁", "icon": "FX/Projectile/Fireball.png", "icon_frames": 4,
+		"desc": ["朝隨機敵人投出爆炸火球。", "爆炸範圍 +30%。", "多投 1 顆。", "傷害 +50%。", "多投 1 顆、留下火焰地帶。"],
+		"evo": "gouka", "evo_need": "area"},
+	"thunder": {"name": "雷遁", "icon": "Items/Scroll/ScrollThunder.png", "icon_frames": 1,
+		"desc": ["天雷隨機劈中畫面中的敵人。", "多劈 1 道。", "傷害 +40%。", "多劈 2 道。", "雷擊範圍 +50%。"],
+		"evo": "raijin", "evo_need": "luck"},
+	"ice": {"name": "冰遁", "icon": "Items/Scroll/ScrollIce.png", "icon_frames": 1,
+		"desc": ["向四周射出冰錐並使敵人減速。", "冰錐 +2。", "傷害 +40%。", "冰錐 +2、減速加強。", "傷害 +50%。"],
+		"evo": "zero", "evo_need": "armor"},
+	"spirit": {"name": "式神", "icon": "Items/Scroll/ScrollFire.png", "icon_frames": 1,
+		"desc": ["召喚環繞身邊的靈火。", "靈火 +1。", "傷害 +40%、轉速提升。", "靈火 +1。", "環繞半徑擴大、持續時間延長。"],
+		"evo": "hyakki", "evo_need": "speed"},
+	"aura": {"name": "結界", "icon": "Items/Scroll/ScrollPlant.png", "icon_frames": 1,
+		"desc": ["在身邊展開持續傷害的結界。", "範圍 +20%。", "傷害 +40%。", "範圍 +20%、敵人減速。", "傷害 +60%。"],
+		"evo": "kyuukon", "evo_need": "magnet"},
+}
+const EVOLUTIONS := {
+	"fuma": {"name": "風魔大手裡劍", "from": "shuriken", "desc": "巨大的迴旋手裡劍，無限穿透並會飛回手中。", "icon": "FX/Projectile/BigShuriken.png", "icon_frames": 2},
+	"senbon": {"name": "千本苦無", "from": "kunai", "desc": "扇形齊射大量苦無，並追蹤敵人。", "icon": "FX/Projectile/BigKunai.png", "icon_frames": 1},
+	"mikazuki": {"name": "月牙・居合", "from": "katana", "desc": "360 度迴旋斬，並放出月牙劍氣。", "icon": "Items/Weapons/Katana/Sprite.png", "icon_frames": 1},
+	"gouka": {"name": "業火", "from": "fireball", "desc": "巨大火球引發連鎖爆炸，留下燃燒地獄。", "icon": "FX/Projectile/BigEnergyBall.png", "icon_frames": 4},
+	"raijin": {"name": "雷神", "from": "thunder", "desc": "雷擊在敵人之間連鎖跳躍。", "icon": "Items/Scroll/ScrollThunder.png", "icon_frames": 1},
+	"zero": {"name": "絕對零度", "from": "ice", "desc": "週期性冰封全畫面敵人。", "icon": "Items/Scroll/ScrollIce.png", "icon_frames": 1},
+	"hyakki": {"name": "百鬼護法", "from": "spirit", "desc": "八道鬼火環繞並向外爆發。", "icon": "Items/Scroll/ScrollFire.png", "icon_frames": 1},
+	"kyuukon": {"name": "吸魂結界", "from": "aura", "desc": "巨大結界吸引敵人，擊殺時回復生命。", "icon": "Items/Scroll/ScrollPlant.png", "icon_frames": 1},
+}
+
+# ---------------- 被動 ----------------
+const PASSIVES := {
+	"might": {"name": "鬼神之力", "icon": "Items/Food/Beaf.png", "desc": "全傷害 +10%。", "max": 5},
+	"speed": {"name": "疾風草鞋", "icon": "Items/Food/TeaLeaf.png", "desc": "移動速度 +8%。", "max": 5},
+	"armor": {"name": "鐵壁護甲", "icon": "Items/Food/Nut.png", "desc": "受到傷害 -1、生命上限 +10%。", "max": 5},
+	"vital": {"name": "大福飯糰", "icon": "Items/Food/Onigiri.png", "desc": "生命上限 +20，每秒回復 +0.3。", "max": 5},
+	"magnet": {"name": "招魂磁石", "icon": "Items/Food/FortuneCookie.png", "desc": "拾取範圍 +30%。", "max": 5},
+	"haste": {"name": "神速卷軸", "icon": "Items/Scroll/ScrollEmpty.png", "desc": "武器冷卻 -8%。", "max": 5},
+	"amount": {"name": "分身之術", "icon": "Items/Food/Sushi.png", "desc": "投射物數量 +1（每 2 級）。", "max": 4},
+	"area": {"name": "結印之手", "icon": "Items/Food/Noodle.png", "desc": "攻擊範圍 +10%。", "max": 5},
+	"luck": {"name": "幸運御守", "icon": "Items/Food/Honey.png", "desc": "暴擊率 +5%、幸運 +10%。", "max": 5},
+}
+
+# ---------------- 怪物 ----------------
+# hp / spd / dmg 為基準，實際會隨時間成長。kind: chase / shooter / dasher / swarm
+const ENEMIES := {
+	"slime": {"name": "藍史萊姆", "sheet": "Actor/Monsters/Slime/Slime.png", "hp": 9.0, "spd": 32.0, "dmg": 6.0, "xp": 1, "kind": "chase"},
+	"mushroom": {"name": "跳跳菇", "sheet": "Actor/Monsters/Mushroom/mushroom.png", "hp": 14.0, "spd": 36.0, "dmg": 7.0, "xp": 1, "kind": "chase"},
+	"bamboo": {"name": "竹筍妖", "sheet": "Actor/Monsters/Bamboo/SpriteSheet.png", "hp": 22.0, "spd": 30.0, "dmg": 8.0, "xp": 2, "kind": "chase"},
+	"butterfly": {"name": "妖蝶", "sheet": "Actor/Monsters/Butterfly/SpriteSheet.png", "hp": 8.0, "spd": 58.0, "dmg": 5.0, "xp": 1, "kind": "swarm"},
+	"snake": {"name": "青蛇", "sheet": "Actor/Monsters/Snake/Snake.png", "hp": 18.0, "spd": 44.0, "dmg": 8.0, "xp": 2, "kind": "dasher"},
+	"owl": {"name": "咒梟", "sheet": "Actor/Monsters/Owl/Owl.png", "hp": 20.0, "spd": 28.0, "dmg": 7.0, "xp": 3, "kind": "shooter"},
+	"cyclope": {"name": "獨眼鬼", "sheet": "Actor/Monsters/Cyclope/SpriteSheet.png", "hp": 60.0, "spd": 30.0, "dmg": 12.0, "xp": 6, "kind": "chase"},
+	"lizard": {"name": "沙蜥", "sheet": "Actor/Monsters/Lizard/Lizard.png", "hp": 12.0, "spd": 40.0, "dmg": 8.0, "xp": 1, "kind": "chase"},
+	"mole": {"name": "鑽地鼴", "sheet": "Actor/Monsters/Mole/Mole.png", "hp": 20.0, "spd": 34.0, "dmg": 9.0, "xp": 2, "kind": "chase"},
+	"spider": {"name": "赤蛛", "sheet": "Actor/Monsters/SpiderRed/SpriteSheet.png", "hp": 10.0, "spd": 62.0, "dmg": 7.0, "xp": 1, "kind": "swarm"},
+	"beast": {"name": "岩獸", "sheet": "Actor/Monsters/Beast/Beast.png", "hp": 56.0, "spd": 28.0, "dmg": 13.0, "xp": 6, "kind": "chase"},
+	"reptile": {"name": "毒龍蜥", "sheet": "Actor/Monsters/Reptile/Reptile.png", "hp": 26.0, "spd": 46.0, "dmg": 10.0, "xp": 3, "kind": "dasher"},
+	"mollusc": {"name": "砂蝸牛", "sheet": "Actor/Monsters/Mollusc/Mollusc.png", "hp": 28.0, "spd": 22.0, "dmg": 9.0, "xp": 3, "kind": "shooter"},
+	"spirit": {"name": "雪靈", "sheet": "Actor/Monsters/Spirit/SpriteSheet.png", "hp": 14.0, "spd": 42.0, "dmg": 9.0, "xp": 2, "kind": "chase"},
+	"skull": {"name": "火骷髏", "sheet": "Actor/Monsters/Skull/SpriteSheet.png", "hp": 22.0, "spd": 48.0, "dmg": 10.0, "xp": 2, "kind": "swarm"},
+	"eye": {"name": "千里眼", "sheet": "Actor/Monsters/Eye/Eye.png", "hp": 24.0, "spd": 30.0, "dmg": 9.0, "xp": 3, "kind": "shooter"},
+	"lantern": {"name": "提燈鬼", "sheet": "Actor/Monsters/LanternRed/SpriteSheet.png", "hp": 18.0, "spd": 40.0, "dmg": 10.0, "xp": 2, "kind": "chase"},
+	"kappa": {"name": "河童", "sheet": "Actor/Monsters/KappaGreen/SpriteSheet.png", "hp": 34.0, "spd": 40.0, "dmg": 11.0, "xp": 3, "kind": "dasher"},
+	"octopus": {"name": "雪章魚", "sheet": "Actor/Monsters/Octopus/SpriteSheet.png", "hp": 60.0, "spd": 26.0, "dmg": 14.0, "xp": 6, "kind": "chase"},
+	"flam": {"name": "鬼火", "sheet": "Actor/Monsters/Flam/SpriteSheet.png", "hp": 16.0, "spd": 54.0, "dmg": 11.0, "xp": 2, "kind": "swarm"},
+	"skullblue": {"name": "冥骷髏", "sheet": "Actor/Monsters/SkullBlue/SpriteSheet.png", "hp": 26.0, "spd": 46.0, "dmg": 12.0, "xp": 3, "kind": "chase"},
+	"dragon": {"name": "幼龍", "sheet": "Actor/Monsters/Dragon/SpriteSheet.png", "hp": 44.0, "spd": 36.0, "dmg": 13.0, "xp": 4, "kind": "shooter"},
+	"cyclope2": {"name": "赤獨眼", "sheet": "Actor/Monsters/Cyclope2/SpriteSheet.png", "hp": 90.0, "spd": 32.0, "dmg": 16.0, "xp": 8, "kind": "chase"},
+	"kappared": {"name": "赤河童", "sheet": "Actor/Monsters/KappaRed/SpriteSheet.png", "hp": 44.0, "spd": 44.0, "dmg": 14.0, "xp": 4, "kind": "dasher"},
+	"goldracoon": {"name": "金色浣熊", "sheet": "Actor/Monsters/GoldRacoon/SpriteSheet.png", "hp": 260.0, "spd": 75.0, "dmg": 0.0, "xp": 30, "kind": "flee"},
+}
+
+# ---------------- 首領 ----------------
+# fw/fh 為每幀大小；patterns 為攻擊模式。
+const BOSSES := {
+	"giantfrog": {"name": "大蝦蟆", "title": "沼澤之主", "idle": "Actor/Boss/GiantFrog/Idle40x40.png", "move": "Actor/Boss/GiantFrog/Jump.png",
+		"fw": 40, "fh": 40, "face": "Actor/Boss/GiantFrog/Faceset.png", "hp": 900.0, "spd": 34.0, "dmg": 16.0,
+		"patterns": ["jump", "burst", "summon"]},
+	"giantracoon": {"name": "狸大將", "title": "竹林的霸主", "idle": "Actor/Boss/GiantRacoon/Idle.png", "move": "Actor/Boss/GiantRacoon/Jump.png",
+		"fw": 60, "fh": 60, "face": "Actor/Boss/GiantRacoon/Faceset.png", "hp": 3200.0, "spd": 40.0, "dmg": 20.0,
+		"patterns": ["charge", "jump", "burst", "summon"]},
+	"giantflam": {"name": "炎魔", "title": "灼熱沙漠的火靈", "idle": "Actor/Boss/GiantFlam/Idle.png", "move": "Actor/Boss/GiantFlam/Idle.png",
+		"fw": 50, "fh": 50, "face": "Actor/Boss/GiantFlam/Faceset.png", "hp": 1700.0, "spd": 38.0, "dmg": 18.0,
+		"patterns": ["burst", "spiral", "summon"]},
+	"bluesamurai": {"name": "蒼鎧武者", "title": "沙城的亡靈將軍", "idle": "Actor/Boss/GiantBlueSamurai/Idle.png", "move": "Actor/Boss/GiantBlueSamurai/Walk.png",
+		"fw": 96, "fh": 48, "face": "Actor/Boss/GiantBlueSamurai/Faceset.png", "hp": 5200.0, "spd": 42.0, "dmg": 24.0,
+		"patterns": ["charge", "slash", "burst", "summon"]},
+	"giantspirit": {"name": "雪女之魂", "title": "冰封神社的怨靈", "idle": "Actor/Boss/GiantSpirit/Idle.png", "move": "Actor/Boss/GiantSpirit/Idle.png",
+		"fw": 50, "fh": 50, "face": "Actor/Boss/GiantSpirit/Faceset.png", "hp": 2600.0, "spd": 40.0, "dmg": 20.0,
+		"patterns": ["spiral", "burst", "teleport"]},
+	"tengu": {"name": "大天狗", "title": "雪峰之王", "idle": "Actor/Boss/TenguRed/Idle.png", "move": "Actor/Boss/TenguRed/Walk.png",
+		"fw": 82, "fh": 82, "face": "Actor/Boss/TenguRed/Faceset.png", "hp": 7600.0, "spd": 46.0, "dmg": 26.0,
+		"patterns": ["teleport", "spiral", "charge", "burst", "summon"]},
+	"demoncyclop": {"name": "赤鬼", "title": "鬼門的守衛", "idle": "Actor/Boss/DemonCyclop/Idle.png", "move": "Actor/Boss/DemonCyclop/Walk.png",
+		"fw": 50, "fh": 50, "face": "Actor/Boss/DemonCyclop/Faceset.png", "hp": 4200.0, "spd": 40.0, "dmg": 24.0,
+		"patterns": ["jump", "burst", "charge"]},
+	"redsamurai": {"name": "鬼王・朱天", "title": "百鬼之首", "idle": "Actor/Boss/GiantRedSamurai/Idle.png", "move": "Actor/Boss/GiantRedSamurai/Walk.png",
+		"fw": 96, "fh": 48, "face": "Actor/Boss/GiantRedSamurai/Faceset.png", "hp": 13000.0, "spd": 48.0, "dmg": 30.0,
+		"patterns": ["charge", "slash", "spiral", "summon", "burst", "teleport"]},
+}
+
+# ---------------- 關卡 ----------------
+# 每關第一次進入時的劇情（頭像為 "@" 表示目前選用的角色）
+const STORY := {
+	1: [["Actor/Characters/Master/Faceset.png", "老師父", "百鬼夜行的傳說成真了……今夜起，妖怪將一連四夜湧入人間。"],
+		["Actor/Characters/Master/Faceset.png", "老師父", "撐過八分鐘，擊倒統領這片竹林的首領，就能守住村子。"],
+		["@", "", "交給我吧！師父，我會活著回來的！"]],
+	2: [["Actor/Characters/Master/Faceset.png", "老師父", "黃沙古城的封印也鬆動了。小心，那裡的亡靈武者劍法凌厲。"],
+		["@", "", "沙子好燙……不過再多的敵人，我也不會退！"]],
+	3: [["Actor/Characters/Master/Faceset.png", "老師父", "雪見神社的天狗，會呼風喚雪。寒氣會拖慢你的腳步。"],
+		["@", "", "記得收集神社裡的祈願石像，聽說能得到祝福。"]],
+	4: [["Actor/Characters/Master/Faceset.png", "老師父", "這就是鬼之城……百鬼夜行的源頭。九卷祕卷指引了你來到這裡。"],
+		["Actor/Characters/Master/Faceset.png", "老師父", "城主赤鬼武者就在深處。去吧，結束這場長夜！"],
+		["@", "", "四夜的戰鬥，就為了這一刻。上吧！"]],
+}
+
+const STAGES := {
+	1: {"name": "竹林之丘", "sub": "第一夜", "floor": "grass", "music": "fight", "boss_music": "tension",
+		"enemies": [["slime", 0], ["mushroom", 30], ["butterfly", 75], ["bamboo", 120], ["snake", 180], ["owl", 240], ["cyclope", 330]],
+		"elite": ["bamboo", "cyclope"], "midboss": "giantfrog", "boss": "giantracoon", "hp_mul": 1.0,
+		"desc": "微風吹過竹林，迷途的小妖怪們正成群結隊地出沒。", "unlock": ""},
+	2: {"name": "黃沙古城", "sub": "第二夜", "floor": "sand", "music": "ruins", "boss_music": "tension",
+		"enemies": [["lizard", 0], ["spider", 40], ["mole", 90], ["mollusc", 150], ["reptile", 210], ["beast", 300]],
+		"elite": ["mole", "beast"], "midboss": "giantflam", "boss": "bluesamurai", "hp_mul": 1.25,
+		"desc": "被風沙掩埋的古城中，亡靈武者正在甦醒。", "unlock": "clear_1"},
+	3: {"name": "雪見神社", "sub": "第三夜", "floor": "snow", "music": "mystical", "boss_music": "tension",
+		"enemies": [["spirit", 0], ["lantern", 35], ["skull", 90], ["eye", 150], ["kappa", 210], ["octopus", 300]],
+		"elite": ["kappa", "octopus"], "midboss": "giantspirit", "boss": "tengu", "hp_mul": 1.5,
+		"desc": "大雪覆蓋的山頂神社，天狗的笑聲在風中迴盪。", "unlock": "clear_2"},
+	4: {"name": "鬼之城", "sub": "隱藏・百鬼之夜", "floor": "dungeon", "music": "dark_castle", "boss_music": "final_area",
+		"enemies": [["flam", 0], ["skullblue", 30], ["kappared", 80], ["dragon", 140], ["cyclope2", 220], ["skull", 260]],
+		"elite": ["cyclope2", "dragon"], "midboss": "demoncyclop", "boss": "redsamurai", "hp_mul": 1.8,
+		"desc": "鬼門的盡頭。百鬼之首正在等待挑戰者。", "unlock": "clear_3"},
+}
+const STAGE_TIME := 480.0   # 8 分鐘後首領登場
+const MIDBOSS_TIME := 240.0
+
+# ---------------- 商店 ----------------
+const SHOP := {
+	"hp": {"name": "強健體魄", "desc": "生命上限 +10%", "max": 5, "icon": "Items/Potion/LifePot.png"},
+	"might": {"name": "修行", "desc": "全傷害 +5%", "max": 5, "icon": "Items/Food/Beaf.png"},
+	"armor": {"name": "鎖帷子", "desc": "護甲 +1", "max": 3, "icon": "Items/Food/Nut2.png"},
+	"speed": {"name": "輕功", "desc": "移動速度 +5%", "max": 3, "icon": "Items/Food/TeaLeaf.png"},
+	"magnet": {"name": "靈視", "desc": "拾取範圍 +15%", "max": 3, "icon": "Items/Food/FortuneCookie.png"},
+	"xp": {"name": "悟性", "desc": "經驗值 +6%", "max": 5, "icon": "Items/Scroll/ScrollEmpty.png"},
+	"gold": {"name": "招財", "desc": "金幣 +10%", "max": 5, "icon": "Items/Treasure/GoldCoin.png"},
+	"cooldown": {"name": "精神統一", "desc": "冷卻 -3%", "max": 4, "icon": "Items/Scroll/ScrollThunder.png"},
+	"revive": {"name": "替身術", "desc": "死亡時復活一次（每級 +1 次）", "max": 2, "icon": "Items/Other/Stamp.png"},
+	"reroll": {"name": "占卜", "desc": "升級時可重抽選項 +1 次", "max": 3, "icon": "Items/Food/FortuneCookie.png"},
+}
+const SHOP_COST := [120, 260, 480, 800, 1200]
+
+# ---------------- 成就 ----------------
+const ACHIEVEMENTS := {
+	"first_blood": {"name": "初次出陣", "desc": "完成第一局遊戲。"},
+	"kill_1000": {"name": "千斬", "desc": "單局擊敗 1000 隻妖怪。"},
+	"evolve": {"name": "奧義開眼", "desc": "第一次進化武器。"},
+	"clear_1": {"name": "竹林的守護者", "desc": "通關「竹林之丘」。"},
+	"clear_2": {"name": "沙城解放", "desc": "通關「黃沙古城」。"},
+	"clear_3": {"name": "雪峰征服者", "desc": "通關「雪見神社」。"},
+	"clear_4": {"name": "百鬼斬", "desc": "擊敗百鬼之首，通關隱藏關卡。"},
+	"gold_racoon": {"name": "幸運的追獵者", "desc": "擊敗稀有的金色浣熊。"},
+	"level_30": {"name": "登峰造極", "desc": "單局達到 30 級。"},
+	"scroll_all": {"name": "秘卷收藏家", "desc": "收集全部 9 卷秘卷。"},
+	"lucky_cat": {"name": "招財貓", "desc": "在標題畫面發現招財貓的秘密。"},
+	"no_hit_boss": {"name": "完美閃避", "desc": "不受傷擊敗任一關卡首領。"},
+}
+
+
+func tex(path: String) -> Texture2D:
+	return load(NA + path) as Texture2D

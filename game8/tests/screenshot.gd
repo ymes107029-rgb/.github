@@ -1,0 +1,153 @@
+extends Node
+## 截圖腳本：xvfb-run + opengl3 執行，輸出到 docs/shots/。
+## 用法：godot --path game8 --rendering-driver opengl3 res://tests/screenshot.tscn -- [模式]
+
+var main: Node
+var out := "res://docs/shots/"
+
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
+	var args := OS.get_cmdline_user_args()
+	var only: String = args[0] if args.size() > 0 else "all"
+	G._reset_meta()
+	G.meta["unlocked_chars"] = ["aoi", "akamaru", "kitsune", "master"]
+	G.meta["cleared"] = ["clear_1", "clear_2"]
+	G.meta["gold"] = 1260
+	G.meta["shop"] = {"hp": 2, "might": 1, "magnet": 1}
+	G.meta["seen_enemies"] = {"slime": 120, "mushroom": 80, "bamboo": 40, "butterfly": 60, "snake": 22, "owl": 10, "cyclope": 4, "lizard": 30, "giantfrog": 1, "giantracoon": 1}
+	G.meta["achievements"] = ["first_blood", "clear_1", "evolve"]
+	G.settings["music"] = 0.0
+	G.settings["sfx"] = 0.0
+	main = preload("res://scripts/main.gd").new()
+	add_child(main)
+	await get_tree().process_frame
+	if only == "all" or only == "title":
+		main.show_screen("title", {})
+		await _wait(2.5)
+		await _shot("01_title")
+	if only == "all" or only == "select":
+		main.show_screen("select", {})
+		await _wait(0.8)
+		await _shot("02_select")
+	if only == "all" or only == "shop":
+		main.show_screen("shop", {})
+		await _wait(0.6)
+		await _shot("08_shop")
+	if only == "all" or only == "codex":
+		main.show_screen("codex", {})
+		await _wait(0.6)
+		await _shot("09_codex")
+	if only == "all" or only == "run":
+		await _run_shots()
+	get_tree().quit()
+
+
+func _wait(t: float) -> void:
+	await get_tree().create_timer(t, true, false, true).timeout
+
+
+func _shot(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(ProjectSettings.globalize_path(out + name + ".png"))
+	print("截圖：", name, " ", img.get_size())
+
+
+func _run_shots() -> void:
+	# 竹林：中期，多武器
+	G.pending_run = {"stage": 1, "char": "aoi", "seed": 42, "auto_test": true, "god": true}
+	G.meta["tutorial_done"] = false
+	main.show_screen("run", {})
+	var r: Run = main.current
+	await get_tree().process_frame
+	for id in ["kunai", "spirit", "aura", "thunder", "fireball"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 4
+	r.passives = {"might": 2, "area": 2, "magnet": 1}
+	r.recalc_stats()
+	r.level = 17
+	r.time = 170.0
+	r.ult = 100.0
+	await _wait(9.0)
+	await _shot("03_forest_battle")
+	# 劇情對話
+	r._play_story()
+	await _wait(2.2)
+	await _shot("13_story")
+	for c in r.overlay_layer.get_children():
+		c.queue_free()
+	get_tree().paused = false
+	await _wait(0.2)
+	# 升級畫面
+	r.auto_test = false
+	r.pending_levels = 1
+	await _wait(0.6)
+	await _shot("04_levelup")
+	get_tree().paused = false
+	for c in r.overlay_layer.get_children():
+		c.queue_free()
+	r.auto_test = true
+	# 寶箱
+	r.auto_test = false
+	r._open_chest(2)
+	await _wait(2.6)
+	await _shot("05_chest")
+	get_tree().paused = false
+	for c in r.overlay_layer.get_children():
+		c.queue_free()
+	r.auto_test = true
+	# 首領
+	r.time = DB.STAGE_TIME - 0.2
+	await _wait(5.5)
+	await _shot("06_boss")
+	# 雪地
+	G.pending_run = {"stage": 3, "char": "kitsune", "seed": 9, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["ice", "katana", "shuriken"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+		w["evo"] = true
+	r.passives = {"might": 3, "area": 3, "amount": 2}
+	r.recalc_stats()
+	r.level = 24
+	r.time = 300.0
+	await _wait(8.0)
+	await _shot("07_snow_evolved")
+	# 沙漠
+	G.pending_run = {"stage": 2, "char": "akamaru", "seed": 3, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["fireball", "spirit"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+	r.weapons[1]["evo"] = true
+	r.recalc_stats()
+	r.time = 200.0
+	await _wait(7.0)
+	await _shot("10_desert")
+	# 鬼之城
+	G.pending_run = {"stage": 4, "char": "master", "seed": 4, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["thunder", "aura", "spirit"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+		w["evo"] = true
+	r.recalc_stats()
+	r.time = 260.0
+	await _wait(7.0)
+	await _shot("11_oni_castle")
+	# 結算
+	r.over = true
+	r._end_run(true)
+	await _wait(1.2)
+	await _shot("12_result")

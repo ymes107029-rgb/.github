@@ -1,0 +1,47 @@
+# 百鬼斬 Hundred Oni Slash
+
+像素風 Roguelite 割草生存動作遊戲（Godot 4.5.1、GDScript、Windows、鍵盤滑鼠、全繁體中文介面）。
+
+百鬼夜行降臨，扮演見習忍者在 8 分鐘內擋下成群妖怪：武器自動攻擊，玩家負責走位、撿經驗寶石、每次升級從卡片中挑一項強化，武器滿級搭配對應道具可在寶箱中進化，最後迎戰首領。
+
+![截圖](docs/shots/03_forest_battle.png)
+
+## 內容
+- 5 名角色（含隱藏角色）、8 種武器＋8 種進化、9 種被動道具、10 項永久強化商店
+- 4 個戰場（含隱藏戰場「鬼之城」），每關有中頭目與首領（多種招式、半血暴走）
+- 精英怪、包圍圈、百鬼遊行、金狸貓、神社祈願、可破壞物件、秘卷收集
+- 劇情對話、教學、圖鑑、12 項成就、設定（音量／全螢幕／震動／傷害數字／自動瞄準）、暫停、存讀檔（含中途存檔）、結算畫面
+
+## 操作
+| 動作 | 按鍵 |
+|---|---|
+| 移動 | WASD／方向鍵／按住滑鼠左鍵 |
+| 衝刺（無敵） | 空白鍵／Shift／滑鼠右鍵 |
+| 奧義 | Q／E／滑鼠中鍵 |
+| 選升級 | 1～4／滑鼠 |
+| 暫停 | Esc／P |
+| 全螢幕 | F11 |
+
+## 結構
+- `scripts/autoload/`：`db.gd`（所有資料表）、`game.gd`（設定、存檔、場景切換）、`audio.gd`（音效池與音樂淡入淡出）
+- `scripts/run/`：一局遊戲（`run.gd` 總控、`enemy.gd`／`boss.gd`、`weapons.gd`、`proj.gd`、`pickup.gd`、`world_gen.gd` 地圖生成、`fx.gd` 特效、`hud.gd`）
+- `scripts/ui/`：標題、選角、商店、圖鑑、說明、升級、寶箱、暫停、設定、結算、劇情對話框
+- `shaders/`：後製（暗角、受傷、低血、色差、霜凍、閃光）、描邊、草木搖曳
+- `tests/`：`test_runner.tscn`（317 項自動測試）、`screenshot.tscn`（截圖）、`perf.tscn`（效能）
+
+## 測試
+```
+godot --headless --path game8 --fixed-fps 60 res://tests/test_runner.tscn
+xvfb-run godot --path game8 --rendering-driver opengl3 --resolution 1280x720 res://tests/screenshot.tscn -- all
+```
+
+## 匯出
+`export_presets.cfg` 已設定 Windows Desktop（內嵌 pck）：
+```
+godot --headless --path game8 --export-release "Windows Desktop" 百鬼斬.exe
+```
+
+## 素材授權
+- 美術、音樂、音效：[Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack)（Pixel-boy & AAA，CC0），見 `assets/na/LICENSE.txt`
+- 字型：[俐方體11號 Cubic 11](https://github.com/ACh-K/Cubic-11)（ACh-K），見 `assets/font/Cubic11_LICENSE.txt`
+- 經驗寶石圖示、著色器、程式碼為本專案自製

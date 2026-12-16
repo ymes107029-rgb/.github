@@ -1,0 +1,1807 @@
+class_name Run
+extends Node2D
+## 一局遊戲的總控：地圖、玩家、妖怪生成、武器、碰撞、掉落、升級、事件、首領、存檔。
+
+const CELL := 24.0
+const VIEW_R := 380.0
+
+var stage := 1
+var char_id := "aoi"
+var seed_v := 0
+var time := 0.0
+var level := 1
+var xp := 0.0
+var xp_need := 5.0
+var kills := 0
+var gold := 0
+var ult := 0.0
+var revives_left := 0
+var rerolls_left := 0
+var weapons: Array = []          # [{id, lvl, evo, t}]
+var passives := {}               # id -> lvl
+var blessings := {}              # 祠堂加成 id -> 次數
+var st := {}
+var dmg_stats := {}
+var shrines_used: Array = []
+var scrolls_got: Array = []
+var midboss_done := false
+var boss_spawned := false
+var boss_dead := false
+var victory := false
+var over := false
+var pending_levels := 0
+var no_hit_boss := true
+var racoon_time := -1.0
+var racoon_done := false
+
+var world: WorldGen
+var root2d: Node2D
+var actors: Node2D
+var fx_layer: Node2D
+var ground_fx: Node2D
+var camera: Camera2D
+var player: Player
+var wpn: Weapons
+var hud: Node
+var post: ShaderMaterial
+var post_rect: ColorRect
+var overlay_layer: CanvasLayer
+
+var enemies: Array = []
+var projs: Array = []
+var prof: Array = []  # 效能分析用（測試時設為 7 個 0）
+var pickups: Array = []
+var breakables: Array = []
+var shrines: Array = []
+var zones: Array = []             # 火焰地帶 [pos, r, dmg, ttl, tick]
+var grid := {}
+var boss: Boss
+var spawn_t := 0.0
+var elite_t := 50.0
+var shake_amt := 0.0
+var hurt_flash := 0.0
+var flash_amt := 0.0
+var regen_acc := 0.0
+var tick_hits := {}               # "key:id" -> 剩餘冷卻
+var events_done := {}
+var paused_by_menu := false
+var hitstop := 0.0
+var time_scale_target := 1.0
+var near_breakables: Array = []
+var near_t := 0.0
+var auto_test := false            # 測試用：自動選升級
+var test_god := false
+var pet: Node2D
+var lights_on := false
+
+
+# ============================================================ 建立
+func _ready() -> void:
+	var args: Dictionary = G.pending_run
+	var resume: Dictionary = args.get("resume", {})
+	if not resume.is_empty():
+		stage = int(resume["stage"])
+		char_id = String(resume["char"])
+		seed_v = int(resume["seed"])
+	else:
+		stage = int(args.get("stage", 1))
+		char_id = String(args.get("char", "aoi"))
+		seed_v = int(args.get("seed", randi()))
+	auto_test = bool(args.get("auto_test", false))
+	test_god = bool(args.get("god", false))
+	_build_world()
+	_build_layers()
+	revives_left = G.shop_level("revive")
+	rerolls_left = G.shop_level("reroll")
+	if resume.is_empty():
+		add_weapon(DB.CHARACTERS[char_id]["weapon"])
+		recalc_stats()
+		player.hp = st["max_hp"]
+		racoon_time = randf_range(150.0, 400.0) if randf() < 0.35 else -1.0
+	else:
+		_apply_resume(resume)
+	_spawn_breakables()
+	_spawn_shrines()
+	_spawn_scrolls()
+	if G.meta.get("pet", false):
+		_spawn_pet()
+	Snd.music(DB.STAGES[stage]["music"])
+	hud.call("setup", self)
+	if resume.is_empty():
+		hud.call("banner", DB.STAGES[stage]["sub"], DB.STAGES[stage]["name"], Color(1, 0.9, 0.6))
+		var seen: Array = G.meta.get("story_seen", [])
+		if not auto_test and not G.test_mode and not seen.has(stage) and DB.STORY.has(stage):
+			seen.append(stage)
+			G.meta["story_seen"] = seen
+			_play_story()
+		elif not G.meta["tutorial_done"]:
+			hud.call("show_tutorial")
+	else:
+		hud.call("banner", "繼續冒險", DB.STAGES[stage]["name"], Color(0.7, 0.9, 1.0))
+	G.meta["runs"] = int(G.meta["runs"]) + (1 if resume.is_empty() else 0)
+
+
+
+func _play_story() -> void:
+	var c: Dictionary = DB.CHARACTERS[char_id]
+	var ls: Array = []
+	for l in DB.STORY[stage]:
+		if String(l[0]) == "@":
+			ls.append([c["face"], c["name"], l[2]])
+		else:
+			ls.append(l)
+	get_tree().paused = true
+	var d := preload("res://scripts/ui/dialog_ui.gd").new()
+	overlay_layer.add_child(d)
+	d.open(ls, func() -> void:
+		get_tree().paused = false
+		if not G.meta["tutorial_done"]:
+			hud.call("show_tutorial"))
+
+
+func _build_world() -> void:
+	root2d = Node2D.new()
+	add_child(root2d)
+	world = WorldGen.new()
+	world.generate(root2d, stage, seed_v)
+	ground_fx = Node2D.new()
+	ground_fx.z_index = -10
+	root2d.add_child(ground_fx)
+	actors = Node2D.new()
+	actors.y_sort_enabled = true
+	root2d.add_child(actors)
+	world.place_props(actors)
+	# 樹木搖擺
+	var sway := ShaderMaterial.new()
+	sway.shader = load("res://shaders/sway.gdshader")
+	for c in actors.get_children():
+		var s := c as Sprite2D
+		if s and s.region_rect.size.y >= 32:
+			s.material = sway
+	fx_layer = Node2D.new()
+	fx_layer.z_index = 10
+	root2d.add_child(fx_layer)
+	player = Player.new()
+	player.setup(char_id)
+	player.position = Vector2(WorldGen.SIZE, WorldGen.SIZE) * 0.5
+	actors.add_child(player)
+	camera = Camera2D.new()
+	camera.position = player.position
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 9.0
+	root2d.add_child(camera)
+	camera.make_current()
+	wpn = Weapons.new(self)
+	_build_ambience()
+
+
+func _build_ambience() -> void:
+	var fk := world.floor_key
+	# 雲影
+	if fk == "grass" or fk == "sand":
+		for i in 7:
+			var c := Sprite2D.new()
+			c.texture = Fx.soft_tex()
+			c.modulate = Color(0.05, 0.08, 0.15, 0.13)
+			c.scale = Vector2(randf_range(9, 16), randf_range(5, 9))
+			c.position = Vector2(randf() * WorldGen.SIZE, randf() * WorldGen.SIZE)
+			c.z_index = -12
+			c.set_meta("cloud", true)
+			root2d.add_child(c)
+	# 環境粒子（跟著鏡頭）
+	var p := CPUParticles2D.new()
+	p.amount = 40
+	p.lifetime = 7.0
+	p.preprocess = 7.0
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(380, 220)
+	p.position = Vector2(0, -60)
+	p.z_index = 30
+	var mat := CanvasItemMaterial.new()
+	mat.particles_animation = true
+	mat.particles_anim_v_frames = 1
+	match fk:
+		"grass":
+			p.texture = Fx.tex("FX/Particle/LeafPink.png")
+			mat.particles_anim_h_frames = 6
+			p.direction = Vector2(1, 0.6)
+			p.gravity = Vector2(0, 6)
+			p.initial_velocity_min = 12
+			p.initial_velocity_max = 24
+			p.angular_velocity_min = -60
+			p.angular_velocity_max = 60
+			p.amount = 26
+		"sand":
+			p.texture = Fx.soft_tex()
+			mat.particles_anim_h_frames = 1
+			p.direction = Vector2(1, 0.1)
+			p.spread = 5
+			p.gravity = Vector2.ZERO
+			p.initial_velocity_min = 60
+			p.initial_velocity_max = 110
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.12
+			p.color = Color(1.0, 0.85, 0.6, 0.45)
+			p.amount = 60
+		"snow":
+			p.texture = Fx.tex("FX/Particle/Snow.png")
+			mat.particles_anim_h_frames = 7
+			p.direction = Vector2(0.3, 1)
+			p.gravity = Vector2(0, 4)
+			p.initial_velocity_min = 14
+			p.initial_velocity_max = 30
+			p.amount = 90
+		"dungeon":
+			p.texture = Fx.tex("FX/Particle/Spark.png")
+			mat.particles_anim_h_frames = 7
+			p.direction = Vector2(0, -1)
+			p.gravity = Vector2(0, -6)
+			p.initial_velocity_min = 6
+			p.initial_velocity_max = 18
+			p.color = Color(1.0, 0.5, 0.3)
+			p.amount = 50
+	p.material = mat
+	p.anim_offset_max = 1.0
+	p.spread = maxf(p.spread, 20.0) if fk != "sand" else 5.0
+	camera.add_child(p)
+	if fk == "dungeon":
+		lights_on = true
+		var cm := CanvasModulate.new()
+		cm.color = Color(0.42, 0.36, 0.5)
+		root2d.add_child(cm)
+		var pl := PointLight2D.new()
+		pl.texture = Fx.glow_tex()
+		pl.texture_scale = 5.0
+		pl.color = Color(1.0, 0.75, 0.5)
+		pl.energy = 1.1
+		player.add_child(pl)
+
+
+func _build_layers() -> void:
+	# 後製
+	var pl := CanvasLayer.new()
+	pl.layer = 5
+	add_child(pl)
+	post_rect = ColorRect.new()
+	post_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pl.add_child(post_rect)
+	post_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	post = ShaderMaterial.new()
+	post.shader = load("res://shaders/post.gdshader")
+	var tints := {"grass": Color(1.03, 1.0, 0.94), "sand": Color(1.07, 0.98, 0.86), "snow": Color(0.94, 0.99, 1.08), "dungeon": Color(1.08, 0.9, 0.98)}
+	post.set_shader_parameter("tint", tints[world.floor_key])
+	post_rect.material = post
+	# 霧
+	if world.floor_key == "snow" or world.floor_key == "dungeon":
+		var fogl := CanvasLayer.new()
+		fogl.layer = 4
+		add_child(fogl)
+		var fog := TextureRect.new()
+		fog.texture = Fx.tex("FX/Environment/Fog.png")
+		fog.stretch_mode = TextureRect.STRETCH_TILE
+		fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fog.modulate = Color(1, 1, 1, 0.16) if world.floor_key == "snow" else Color(0.7, 0.4, 0.6, 0.2)
+		fog.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		fogl.add_child(fog)
+		fog.position = Vector2(-320, -180)
+		fog.size = Vector2(1600, 900)
+		fog.set_meta("fog", true)
+		var tw := fog.create_tween().set_loops()
+		tw.tween_property(fog, "position", Vector2(0, -60), 30.0)
+		tw.tween_property(fog, "position", Vector2(-320, -180), 30.0)
+	elif world.floor_key == "grass":
+		var rl := CanvasLayer.new()
+		rl.layer = 4
+		add_child(rl)
+		var ray := TextureRect.new()
+		ray.texture = Fx.tex("FX/Environment/Raylight.png")
+		ray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ray.material = Fx.additive()
+		ray.modulate = Color(1, 0.95, 0.75, 0.09)
+		ray.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ray.stretch_mode = TextureRect.STRETCH_SCALE
+		rl.add_child(ray)
+		ray.position = Vector2(-40, -20)
+		ray.size = Vector2(520, 260)
+	hud = preload("res://scripts/run/hud.gd").new()
+	add_child(hud)
+	overlay_layer = CanvasLayer.new()
+	overlay_layer.layer = 20
+	overlay_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(overlay_layer)
+
+
+func _spawn_breakables() -> void:
+	var defs := [["Backgrounds/Tilesets/TilesetElement.png", Rect2(0, 0, 16, 16)], ["Backgrounds/Tilesets/TilesetElement.png", Rect2(16, 0, 16, 16)],
+		["Backgrounds/Tilesets/TilesetElement.png", Rect2(48, 0, 16, 16)], ["Backgrounds/Tilesets/TilesetElement.png", Rect2(64, 0, 16, 16)]]
+	for pos in world.breakable_spots:
+		var b := Node2D.new()
+		b.position = pos
+		var sh := Sprite2D.new()
+		sh.texture = Fx.tex("Actor/Characters/Shadow.png")
+		sh.modulate = Color(1, 1, 1, 0.5)
+		b.add_child(sh)
+		var s := Sprite2D.new()
+		var d: Array = defs[randi() % defs.size()]
+		s.texture = Fx.tex(d[0])
+		s.region_enabled = true
+		s.region_rect = d[1]
+		s.offset = Vector2(0, -7)
+		s.modulate = WorldGen.PROP_TINT[world.floor_key]
+		b.add_child(s)
+		if lights_on and randf() < 0.3:
+			var l := PointLight2D.new()
+			l.texture = Fx.glow_tex()
+			l.texture_scale = 2.5
+			l.color = Color(1.0, 0.5, 0.3)
+			l.energy = 0.8
+			b.add_child(l)
+		actors.add_child(b)
+		breakables.append(b)
+
+
+func _spawn_shrines() -> void:
+	for i in world.shrine_spots.size():
+		var pos: Vector2 = world.shrine_spots[i]
+		var s := Node2D.new()
+		s.position = pos
+		var ring := Sprite2D.new()
+		ring.texture = Fx.ring_tex()
+		ring.material = Fx.additive()
+		ring.scale = Vector2(0.55, 0.36)
+		ring.modulate = Color(1.0, 0.85, 0.4, 0.8)
+		ring.z_index = -5
+		s.add_child(ring)
+		var st2 := Sprite2D.new()
+		st2.texture = Fx.tex("Backgrounds/Tilesets/TilesetVillageAbandoned.png")
+		st2.region_enabled = true
+		st2.region_rect = Rect2(0, 48, 32, 48)
+		st2.offset = Vector2(0, -20)
+		s.add_child(st2)
+		var g := Sprite2D.new()
+		g.texture = Fx.glow_tex()
+		g.material = Fx.additive()
+		g.modulate = Color(1.0, 0.85, 0.4, 0.35)
+		g.scale = Vector2(1.4, 1.4)
+		g.position = Vector2(0, -20)
+		s.add_child(g)
+		s.set_meta("charge", 0.0)
+		s.set_meta("idx", i)
+		actors.add_child(s)
+		shrines.append(s)
+		if i in shrines_used:
+			_dim_shrine(s)
+		world._add_obstacle(pos + Vector2(0, -6), 10.0)
+
+
+func _dim_shrine(s: Node2D) -> void:
+	s.set_meta("used", true)
+	(s.get_child(0) as Sprite2D).visible = false
+	(s.get_child(2) as Sprite2D).visible = false
+	(s.get_child(1) as Sprite2D).modulate = Color(0.6, 0.6, 0.65)
+
+
+func _spawn_scrolls() -> void:
+	for i in world.scroll_spots.size():
+		var sid := "s%d_%d" % [stage, i]
+		if sid in G.meta["scrolls"] or sid in scrolls_got:
+			continue
+		var pk := _make_pickup("scroll", i, world.scroll_spots[i])
+		pk.extra = sid
+
+
+func _spawn_pet() -> void:
+	pet = Node2D.new()
+	var s := Sprite2D.new()
+	s.texture = Fx.tex("Actor/Animals/Cat/SpriteSheet.png")
+	s.hframes = 2
+	s.offset = Vector2(0, -7)
+	pet.add_child(s)
+	pet.position = player.position + Vector2(20, 10)
+	actors.add_child(pet)
+
+
+# ============================================================ 存讀
+func to_save() -> Dictionary:
+	var ws: Array = []
+	for w in weapons:
+		ws.append({"id": w["id"], "lvl": w["lvl"], "evo": w["evo"]})
+	return {
+		"stage": stage, "char": char_id, "seed": seed_v, "time": time, "level": level, "xp": xp,
+		"kills": kills, "gold": gold, "ult": ult, "hp": player.hp, "revives": revives_left, "rerolls": rerolls_left,
+		"weapons": ws, "passives": passives, "blessings": blessings, "dmg": dmg_stats,
+		"shrines": shrines_used, "scrolls": scrolls_got, "midboss": midboss_done, "boss": boss_spawned,
+		"events": events_done.keys(), "racoon": racoon_time, "racoon_done": racoon_done,
+	}
+
+
+func _apply_resume(r: Dictionary) -> void:
+	time = float(r["time"])
+	level = int(r["level"])
+	xp = float(r["xp"])
+	xp_need = _xp_req(level)
+	kills = int(r["kills"])
+	gold = int(r["gold"])
+	ult = float(r["ult"])
+	for w in r["weapons"]:
+		weapons.append({"id": String(w["id"]), "lvl": int(w["lvl"]), "evo": bool(w["evo"]), "t": 0.5})
+	for k in r["passives"]:
+		passives[k] = int(r["passives"][k])
+	for k in r.get("blessings", {}):
+		blessings[k] = int(r["blessings"][k])
+	for k in r.get("dmg", {}):
+		dmg_stats[k] = float(r["dmg"][k])
+	for i in r.get("shrines", []):
+		shrines_used.append(int(i))
+	for s in r.get("scrolls", []):
+		scrolls_got.append(String(s))
+	midboss_done = bool(r.get("midboss", false))
+	for e in r.get("events", []):
+		events_done[String(e)] = true
+	racoon_time = float(r.get("racoon", -1.0))
+	racoon_done = bool(r.get("racoon_done", false))
+	recalc_stats()
+	revives_left = int(r.get("revives", revives_left))
+	rerolls_left = int(r.get("rerolls", rerolls_left))
+	player.hp = minf(float(r["hp"]), st["max_hp"])
+	if bool(r.get("boss", false)):
+		events_done.erase("boss")
+		time = minf(time, DB.STAGE_TIME - 3.0)
+
+
+func save_and_quit() -> void:
+	G.save_run(to_save())
+	_commit_meta(false)
+	G.goto("title")
+
+
+# ============================================================ 能力值
+func recalc_stats() -> void:
+	var cb: Dictionary = DB.CHARACTERS[char_id]["bonus"]
+	var pl := func(k: String) -> int: return int(passives.get(k, 0))
+	var bl := func(k: String) -> int: return int(blessings.get(k, 0))
+	var s := {}
+	s["max_hp"] = (100.0 + float(cb.get("max_hp", 0.0)) + pl.call("vital") * 20.0 + bl.call("hp") * 20.0) \
+		* (1.0 + G.shop_level("hp") * 0.1) * (1.0 + pl.call("armor") * 0.1)
+	s["regen"] = pl.call("vital") * 0.3 + bl.call("hp") * 0.2
+	s["armor"] = float(cb.get("armor", 0.0)) + G.shop_level("armor") + pl.call("armor")
+	s["speed"] = 74.0 * (1.0 + float(cb.get("speed", 0.0)) + pl.call("speed") * 0.08 + G.shop_level("speed") * 0.05 + bl.call("speed") * 0.1)
+	s["might"] = 1.0 + float(cb.get("might", 0.0)) + pl.call("might") * 0.1 + G.shop_level("might") * 0.05 + bl.call("might") * 0.15
+	s["area"] = 1.0 + pl.call("area") * 0.1
+	s["cooldown"] = maxf(0.4, 1.0 - float(cb.get("cooldown", 0.0)) - pl.call("haste") * 0.08 - G.shop_level("cooldown") * 0.03)
+	s["amount"] = int(pl.call("amount") / 2) + (1 if pl.call("amount") >= 4 else 0) - (1 if pl.call("amount") >= 4 else 0)
+	s["amount"] = int(floor(pl.call("amount") / 2.0))
+	s["magnet"] = 36.0 * (1.0 + pl.call("magnet") * 0.3 + G.shop_level("magnet") * 0.15)
+	s["luck"] = 1.0 + pl.call("luck") * 0.1
+	s["crit"] = 0.05 + float(cb.get("crit", 0.0)) + pl.call("luck") * 0.05
+	s["xp"] = 1.0 + float(cb.get("xp", 0.0)) + G.shop_level("xp") * 0.06
+	s["gold"] = 1.0 + G.shop_level("gold") * 0.1
+	var old_max: float = st.get("max_hp", s["max_hp"])
+	st = s
+	if player and old_max < s["max_hp"]:
+		player.hp += s["max_hp"] - old_max
+
+
+func _xp_req(lv: int) -> float:
+	return 5.0 + (lv - 1) * 9.0 + maxf(0.0, lv - 20.0) * 10.0
+
+
+# ============================================================ 主迴圈
+func _physics_process(delta: float) -> void:
+	if over:
+		return
+	if hitstop > 0.0:
+		hitstop -= delta
+		return
+	var dt := delta
+	time += dt
+	G.meta["play_time"] = float(G.meta["play_time"]) + dt
+	var t0 := Time.get_ticks_usec()
+	_update_player(dt)
+	_director(dt)
+	var t1 := Time.get_ticks_usec()
+	_build_grid()
+	var t2 := Time.get_ticks_usec()
+	_update_enemies(dt)
+	var t3 := Time.get_ticks_usec()
+	_update_projs(dt)
+	var t4 := Time.get_ticks_usec()
+	_update_pickups(dt)
+	var t5 := Time.get_ticks_usec()
+	_update_zones(dt)
+	_update_misc(dt)
+	var t6 := Time.get_ticks_usec()
+	wpn.update(dt)
+	var t7 := Time.get_ticks_usec()
+	if prof.size() == 7:
+		var tt := [t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5, t7 - t6]
+		for i in 7:
+			prof[i] += tt[i]
+	for k in tick_hits.keys():
+		tick_hits[k] -= dt
+		if tick_hits[k] <= 0.0:
+			tick_hits.erase(k)
+	if pending_levels > 0 and not get_tree().paused and not over:
+		_open_levelup()
+
+
+func _process(delta: float) -> void:
+	# 鏡頭震動與後製
+	camera.position = player.position + Vector2(0, -8)
+	if shake_amt > 0.0 and G.settings["shake"]:
+		camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_amt
+		shake_amt = maxf(0.0, shake_amt - delta * 30.0)
+	else:
+		camera.offset = Vector2.ZERO
+	hurt_flash = maxf(0.0, hurt_flash - delta * 2.5)
+	flash_amt = maxf(0.0, flash_amt - delta * 2.0)
+	post.set_shader_parameter("hurt", hurt_flash)
+	post.set_shader_parameter("aberration", hurt_flash * 3.0 + flash_amt * 2.0)
+	post.set_shader_parameter("flash", flash_amt * 0.6)
+	var ratio: float = player.hp / float(st["max_hp"])
+	post.set_shader_parameter("low_hp", clampf((0.3 - ratio) / 0.3, 0.0, 1.0))
+	Engine.time_scale = move_toward(Engine.time_scale, time_scale_target, delta * 2.0) if not get_tree().paused else Engine.time_scale
+
+
+func shake(a: float) -> void:
+	shake_amt = maxf(shake_amt, a)
+
+
+func aim_dir() -> Vector2:
+	if not G.settings["auto_aim"] and not auto_test:
+		var m := get_global_mouse_position() - (player.position + Vector2(0, -6))
+		if m.length() > 4.0:
+			return m.normalized()
+	var n := nearest_enemies(player.position, 1, 220.0)
+	if not n.is_empty():
+		return ((n[0] as Node2D).position - player.position).normalized()
+	return player.facing.normalized() if player.facing != Vector2.ZERO else Vector2.DOWN
+
+
+func _update_player(dt: float) -> void:
+	var mv := Vector2.ZERO
+	if auto_test:
+		mv = _auto_move()
+	else:
+		mv = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		if Input.is_physical_key_pressed(KEY_A): mv.x -= 1
+		if Input.is_physical_key_pressed(KEY_D): mv.x += 1
+		if Input.is_physical_key_pressed(KEY_W): mv.y -= 1
+		if Input.is_physical_key_pressed(KEY_S): mv.y += 1
+		# 按住滑鼠左鍵：朝游標方向移動
+		if mv == Vector2.ZERO and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			var to := get_global_mouse_position() - player.position
+			if to.length() > 8.0:
+				mv = to.normalized()
+		mv = mv.limit_length(1.0)
+		if mv.length() > 0.0:
+			mv = mv.normalized() * minf(1.0, mv.length() * 1.5)
+	player.move_dir = mv
+	if player.dash_cd > 0.0:
+		player.dash_cd -= dt
+	var vel: Vector2 = mv * float(st["speed"])
+	if player.dash_t > 0.0:
+		player.dash_t -= dt
+		vel = player.dash_vec * 300.0
+		if int(player.dash_t * 60.0) % 2 == 0:
+			Fx.afterimage(fx_layer, player.sprite, Color(0.5, 0.8, 1.0, 0.55))
+	player.position = world.resolve(player.position + vel * dt, player.radius)
+	player.animate(dt)
+	# 腳步塵土
+	if mv != Vector2.ZERO and player.dash_t <= 0.0:
+		player.step_t -= dt
+		if player.step_t <= 0.0:
+			player.step_t = 0.28
+			var dust := Fx.anim(ground_fx, "FX/Smoke/SmokeCircular/SpriteSheet.png", player.position + Vector2(randf_range(-2, 2), 1), 10, 22.0, 0.5)
+			dust.modulate = Color(1, 1, 1, 0.5)
+	# 回復
+	if float(st["regen"]) > 0.0 and player.hp < float(st["max_hp"]):
+		player.hp = minf(float(st["max_hp"]), player.hp + float(st["regen"]) * dt)
+	player.update_bar(player.hp / float(st["max_hp"]))
+
+
+func try_dash() -> void:
+	if player.dash_cd > 0.0 or player.dash_t > 0.0 or over:
+		return
+	var d := player.move_dir if player.move_dir != Vector2.ZERO else player.facing
+	player.dash_vec = d.normalized()
+	player.dash_t = 0.16
+	player.dash_cd = 1.6
+	player.invuln = maxf(player.invuln, 0.3)
+	Snd.play("dash", -2.0)
+	Fx.anim(ground_fx, "FX/Smoke/Smoke/SpriteSheet.png", player.position, 6, 18.0, 0.8)
+
+
+func _auto_move() -> Vector2:
+	# 測試用簡易 AI：遠離最近的敵人群、吸收寶石
+	var push := Vector2.ZERO
+	for e in nearest_enemies(player.position, 8, 120.0):
+		var d: Vector2 = player.position - (e as Node2D).position
+		push += d.normalized() / maxf(10.0, d.length()) * 60.0
+	var center := Vector2(WorldGen.SIZE, WorldGen.SIZE) * 0.5
+	push += (center - player.position).normalized() * 0.15
+	# 沒有威脅時去撿最近的寶石
+	if push.length() < 0.6:
+		var best: Pickup = null
+		var bd := 1e9
+		for p in pickups:
+			var pk: Pickup = p
+			if pk.kind == "xp" or pk.kind == "chest":
+				var d2 := pk.position.distance_squared_to(player.position)
+				if d2 < bd:
+					bd = d2
+					best = pk
+		if best and bd < 300.0 * 300.0:
+			push += (best.position - player.position).normalized()
+	if push.length() < 0.2:
+		push += Vector2.from_angle(time * 0.7)
+	return push.normalized()
+
+
+# ============================================================ 生成
+func _director(dt: float) -> void:
+	var sdef: Dictionary = DB.STAGES[stage]
+	var minute := time / 60.0
+	var target_alive := int(minf(16.0 + time * 0.5, 280.0))
+	if boss_spawned and not boss_dead:
+		target_alive = mini(target_alive, 60)
+	if boss_dead:
+		target_alive = 0
+	spawn_t -= dt
+	if spawn_t <= 0.0:
+		spawn_t = 0.35
+		var deficit := target_alive - enemies.size()
+		var n := clampi(deficit, 0, 4 + int(minute))
+		for i in n:
+			spawn_enemy(_pick_enemy(sdef), _edge_pos(), false)
+	# 精英
+	elite_t -= dt
+	if elite_t <= 0.0 and not boss_dead:
+		elite_t = 55.0
+		var el: Array = sdef["elite"]
+		spawn_enemy(el[0] if minute < 4.0 else el[1], _edge_pos(), true)
+		hud.call("toast", "精英妖怪出現了！", Color(1.0, 0.8, 0.3))
+	# 事件
+	_event_at(110.0, "ring1", _ev_ring)
+	_event_at(205.0, "parade1", _ev_parade)
+	_event_at(DB.MIDBOSS_TIME, "midboss", _ev_midboss)
+	_event_at(320.0, "ring2", _ev_ring)
+	_event_at(400.0, "parade2", _ev_parade)
+	_event_at(DB.STAGE_TIME, "boss", _ev_boss)
+	if racoon_time > 0.0 and not racoon_done and time >= racoon_time:
+		racoon_done = true
+		var r := spawn_enemy("goldracoon", player.position + Vector2.from_angle(randf() * TAU) * 160.0, false)
+		r.max_hp *= 1.0 + minute * 0.5
+		r.hp = r.max_hp
+		hud.call("banner", "稀有事件", "金色浣熊出現了！", Color(1.0, 0.85, 0.3))
+		Snd.play("secret")
+
+
+func _event_at(t: float, key: String, f: Callable) -> void:
+	if time >= t and not events_done.has(key):
+		events_done[key] = true
+		f.call()
+
+
+func _hp_mul() -> float:
+	var m := time / 60.0
+	return float(DB.STAGES[stage]["hp_mul"]) * (1.0 + m * 0.33 + maxf(0.0, m - 5.0) * 0.25)
+
+
+func _pick_enemy(sdef: Dictionary) -> String:
+	var avail: Array = []
+	for pair in sdef["enemies"]:
+		if time >= float(pair[1]):
+			avail.append(pair[0])
+	if avail.size() >= 2 and randf() < 0.55:
+		return avail[avail.size() - 1 - randi() % mini(3, avail.size())]
+	return avail[randi() % avail.size()]
+
+
+func _edge_pos() -> Vector2:
+	var a := randf() * TAU
+	var p := player.position + Vector2(cos(a) * 360.0, sin(a) * 230.0)
+	return clamp_world(p)
+
+
+func clamp_world(p: Vector2) -> Vector2:
+	return Vector2(clampf(p.x, 20.0, WorldGen.SIZE - 20.0), clampf(p.y, 20.0, WorldGen.SIZE - 20.0))
+
+
+func spawn_enemy(id: String, pos: Vector2, elite: bool) -> Enemy:
+	var e := Enemy.new()
+	e.setup(id, _hp_mul(), 1.0 + minf(time / 600.0, 0.35), elite)
+	e.position = pos
+	actors.add_child(e)
+	enemies.append(e)
+	G.meta["seen_enemies"][id] = int(G.meta["seen_enemies"].get(id, 0))
+	# 出現特效
+	e.modulate = Color(1, 1, 1, 0)
+	e.create_tween().tween_property(e, "modulate:a", 1.0, 0.3)
+	if elite:
+		Fx.ring(fx_layer, pos, Color(1, 0.8, 0.3), 4.0, 30.0, 0.5)
+	return e
+
+
+func spawn_boss(bid: String, mid: bool) -> void:
+	var b := Boss.new()
+	b.setup_boss(bid, float(DB.STAGES[stage]["hp_mul"]) * (1.0 + time / 60.0 * 0.15), mid, self)
+	b.position = clamp_world(player.position + Vector2(0, -150))
+	actors.add_child(b)
+	enemies.append(b)
+	boss = b
+	G.meta["seen_enemies"][bid] = int(G.meta["seen_enemies"].get(bid, 0))
+	Fx.ring(fx_layer, b.position, Color(1, 0.3, 0.3), 10, 120, 0.8)
+	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", b.position, 6, 12.0, 3.0)
+	shake(6.0)
+	no_hit_boss = true
+	var d: Dictionary = DB.BOSSES[bid]
+	hud.call("boss_intro", d["name"], d["title"], Fx.tex(d["face"]), mid)
+	hud.call("show_boss_bar", b)
+
+
+func _ev_ring() -> void:
+	var sdef: Dictionary = DB.STAGES[stage]
+	var id := _pick_enemy(sdef)
+	var n := 36
+	for i in n:
+		var p := player.position + Vector2.from_angle(TAU * i / n) * 200.0
+		spawn_enemy(id, clamp_world(p), false)
+	hud.call("toast", "被包圍了！", Color(1.0, 0.5, 0.4))
+	Snd.play("alert2")
+
+
+func _ev_parade() -> void:
+	hud.call("banner", "百鬼夜行", "妖怪大遊行穿過了戰場！", Color(1.0, 0.6, 0.9))
+	Snd.play("strange")
+	var side := 1.0 if randf() < 0.5 else -1.0
+	var ids := ["lantern", "flam", "skull", "spirit"]
+	for i in 34:
+		var y := player.position.y + randf_range(-150, 150)
+		var x := player.position.x - side * (360.0 + i * 14.0)
+		var e := spawn_enemy(ids[randi() % ids.size()], clamp_world(Vector2(x, y)), false)
+		e.fixed_dir = Vector2(side, 0)
+		e.life_t = 0.0
+
+
+func _ev_midboss() -> void:
+	spawn_boss(DB.STAGES[stage]["midboss"], true)
+	Snd.play("alert")
+
+
+func _ev_boss() -> void:
+	boss_spawned = true
+	Snd.music(DB.STAGES[stage]["boss_music"])
+	hud.call("warning")
+	Snd.play("alert")
+	await get_tree().create_timer(2.4, false).timeout
+	if over:
+		return
+	# 清掉部分小怪，讓舞台留給首領
+	for e in enemies.duplicate():
+		if not (e as Enemy).is_boss and randf() < 0.7:
+			kill_enemy(e, false)
+	spawn_boss(DB.STAGES[stage]["boss"], false)
+
+
+# ============================================================ 空間網格
+func _build_grid() -> void:
+	grid.clear()
+	enemies = enemies.filter(func(x: Variant) -> bool: return is_instance_valid(x) and not (x as Enemy).dead)
+	for e in enemies:
+		var en: Enemy = e
+		var k := Vector2i(floori(en.position.x / CELL), floori(en.position.y / CELL))
+		if grid.has(k):
+			grid[k].append(en)
+		else:
+			grid[k] = [en]
+
+
+func query(pos: Vector2, r: float) -> Array:
+	var out: Array = []
+	var c0 := Vector2i(floori((pos.x - r) / CELL), floori((pos.y - r) / CELL))
+	var c1 := Vector2i(floori((pos.x + r) / CELL), floori((pos.y + r) / CELL))
+	for x in range(c0.x, c1.x + 1):
+		for y in range(c0.y, c1.y + 1):
+			var k := Vector2i(x, y)
+			if grid.has(k):
+				for e in grid[k]:
+					if not is_instance_valid(e):
+						continue
+					var en: Enemy = e
+					if not en.dead and en.position.distance_to(pos) <= r + en.radius:
+						out.append(en)
+	return out
+
+
+func nearest_enemies(pos: Vector2, n: int, max_r: float) -> Array:
+	var cands := query(pos, max_r)
+	cands.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.position.distance_squared_to(pos) < b.position.distance_squared_to(pos))
+	return cands.slice(0, n)
+
+
+func random_enemies(n: int, max_r: float) -> Array:
+	var cands := query(player.position, max_r)
+	cands.shuffle()
+	# 首領優先
+	for c in cands:
+		if (c as Enemy).is_boss:
+			cands.erase(c)
+			cands.push_front(c)
+			break
+	return cands.slice(0, n)
+
+
+# ============================================================ 妖怪
+func _update_enemies(dt: float) -> void:
+	var pp := player.position
+	for e in enemies:
+		var en: Enemy = e
+		if en.dead:
+			continue
+		if en.freeze_t > 0.0:
+			en.freeze_t -= dt
+		if en.slow_t > 0.0:
+			en.slow_t -= dt
+		var want := en.think(dt, pp, self)
+		# 分離
+		var sep := Vector2.ZERO
+		var k := Vector2i(floori(en.position.x / CELL), floori(en.position.y / CELL))
+		if grid.has(k):
+			var cnt := 0
+			for o in grid[k]:
+				if o == en or cnt > 6:
+					continue
+				cnt += 1
+				var on: Enemy = o
+				var d := en.position - on.position
+				var min_d := en.radius + on.radius
+				var l2 := d.length_squared()
+				if l2 < min_d * min_d and l2 > 0.0001:
+					sep += d / sqrt(l2) * (min_d - sqrt(l2)) * 6.0
+		var mv := want + sep + en.knock
+		en.knock = en.knock.move_toward(Vector2.ZERO, dt * 400.0)
+		en.position += mv * dt
+		if en.fixed_dir != Vector2.ZERO:
+			if en.life_t > 9.0:
+				en.dead = true
+				en.queue_free()
+				continue
+		elif not en.is_boss:
+			en.position = world.resolve(en.position, en.radius) if en.position.distance_squared_to(pp) < 90000.0 else clamp_world(en.position)
+			# 太遠就搬到前方
+			if en.position.distance_squared_to(pp) > 600.0 * 600.0:
+				en.position = _edge_pos()
+		else:
+			en.position = clamp_world(en.position)
+		en.animate(dt, mv)
+		# 碰撞玩家
+		if not en.dead and en.dmg > 0.0:
+			var dist := en.position.distance_to(pp)
+			if dist < en.radius + player.radius + (2.0 if not en.is_boss else 6.0):
+				hurt_player(en.dmg, en.position)
+	enemies = enemies.filter(func(x: Variant) -> bool: return is_instance_valid(x) and not (x as Enemy).dead)
+
+
+func hurt_player(amount: float, from: Vector2) -> void:
+	if player.invuln > 0.0 or over or test_god:
+		return
+	var a := maxf(1.0, amount - float(st["armor"]))
+	player.hp -= a
+	player.invuln = 0.6
+	player.hurt_t = 0.15
+	hurt_flash = 1.0
+	shake(4.0)
+	hitstop = 0.04
+	Snd.play("hurt")
+	Fx.damage_number(fx_layer, player.position, a, false, Color(1.0, 0.35, 0.35))
+	Fx.burst(fx_layer, player.position + Vector2(0, -6), Color(1, 0.3, 0.3), 8, 60.0)
+	if boss and is_instance_valid(boss) and not boss.dead:
+		no_hit_boss = false
+	if player.hp <= 0.0:
+		_player_down()
+
+
+func _player_down() -> void:
+	if revives_left > 0:
+		revives_left -= 1
+		player.hp = float(st["max_hp"])
+		player.invuln = 2.5
+		flash_amt = 1.0
+		hud.call("banner", "替身術！", "以替身躲過致命一擊", Color(0.7, 0.9, 1.0))
+		Snd.play("powerup")
+		Fx.ring(fx_layer, player.position, Color(0.7, 0.9, 1.0), 10, 260, 0.8)
+		for e in query(player.position, 220.0):
+			if not (e as Enemy).is_boss:
+				damage_enemy(e, 9999.0, player.position, 150.0, "revive")
+		return
+	over = true
+	player.dead = true
+	Snd.play("gameover")
+	Snd.music("lament")
+	time_scale_target = 1.0
+	var tw := create_tween()
+	tw.tween_property(player.sprite, "rotation", PI * 0.5, 0.4)
+	tw.tween_interval(1.2)
+	tw.tween_callback(func() -> void: _end_run(false))
+
+
+func enemy_shoot(pos: Vector2, dirv: Vector2, dmg: float, style: int) -> void:
+	var tex := "FX/Projectile/EnergyBall.png"
+	var col := Color(1.0, 0.4, 0.8, 0.7)
+	var spd := 85.0
+	if style == 2:
+		col = Color(1.0, 0.35, 0.3, 0.8)
+		spd = 95.0
+	elif style == 3:
+		col = Color(0.6, 0.5, 1.0, 0.8)
+		spd = 80.0
+	var p := spawn_proj(tex, 4, pos, dirv * spd, dmg, 4.0, 0, 6.0, col, 26.0, 1.0)
+	p.hostile = true
+	p.face_vel = false
+	p.sprite.modulate = Color(1.0, 0.75, 0.9) if style != 3 else Color(0.8, 0.8, 1.2)
+
+
+# ============================================================ 投射物
+func spawn_proj(tex: String, frames: int, pos: Vector2, vel: Vector2, dmg: float, r: float, pierce: int,
+		ttl: float, glow: Color, glow_size: float, scl: float) -> Proj:
+	var p := Proj.new()
+	p.make(tex, frames, glow, glow_size, scl)
+	p.position = pos
+	p.vel = vel
+	p.dmg = dmg
+	p.radius = r
+	p.pierce = pierce
+	p.ttl = ttl
+	fx_layer.add_child(p)
+	projs.append(p)
+	return p
+
+
+func _update_projs(dt: float) -> void:
+	var pp := player.position + Vector2(0, -6)
+	for p in projs:
+		var pr: Proj = p
+		if pr.dead:
+			continue
+		if pr.homing > 0.0:
+			var n := nearest_enemies(pr.position, 1, 90.0)
+			if not n.is_empty():
+				var want := ((n[0] as Node2D).position - pr.position).normalized() * pr.vel.length()
+				pr.vel = pr.vel.lerp(want, minf(1.0, dt * pr.homing))
+		pr.step(dt, pp)
+		if pr.hostile:
+			if pr.position.distance_to(pp) < pr.radius + 4.0:
+				hurt_player(pr.dmg, pr.position)
+				_kill_proj(pr)
+				continue
+		else:
+			if pr.target != Vector2.INF and pr.position.distance_to(pr.target) < 6.0:
+				_explode(pr)
+				continue
+			for e in query(pr.position, pr.radius):
+				var en: Enemy = e
+				var iid := en.get_instance_id()
+				if pr.hit_ids.has(iid):
+					continue
+				if pr.explode_r > 0.0:
+					_explode(pr)
+					break
+				pr.hit_ids[iid] = pr.rehit if pr.rehit > 0.0 else 999.0
+				damage_enemy(en, pr.dmg, pr.position - pr.vel.normalized() * 6.0, pr.knock, pr.weapon)
+				if pr.slow > 0.0:
+					en.slow_t = 1.5
+					en.slow_amt = pr.slow
+				Fx.anim(fx_layer, "FX/Particle/Spark.png", pr.position, 7, 30.0, 1.0, randf() * TAU, true)
+				if pr.pierce == 0:
+					_kill_proj(pr)
+					break
+				elif pr.pierce > 0:
+					pr.pierce -= 1
+			_hit_breakables(pr.position, pr.radius)
+		if pr.ttl <= 0.0 and not pr.dead:
+			if pr.explode_r > 0.0:
+				_explode(pr)
+			else:
+				_kill_proj(pr)
+	projs = projs.filter(func(x: Variant) -> bool: return is_instance_valid(x) and not (x as Proj).dead)
+
+
+func _kill_proj(p: Proj) -> void:
+	p.dead = true
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 0.0, 0.06)
+	tw.tween_callback(p.queue_free)
+
+
+func _explode(p: Proj) -> void:
+	var big := p.weapon == "gouka"
+	var r := p.explode_r
+	damage_area(p.position, r, p.dmg, 50.0, p.weapon)
+	Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", p.position, 5, 14.0, minf(r / 11.0, 2.4), 0.0, true, Color(1, 0.8, 0.6))
+	Fx.glow(fx_layer, p.position, Color(1.0, 0.5, 0.15, 0.8), r * 3.0, 0.35, 1.3)
+	Fx.ring(fx_layer, p.position, Color(1.0, 0.6, 0.2, 0.9), 4.0, r * 1.1, 0.3)
+	Fx.burst(fx_layer, p.position, Color(1.0, 0.7, 0.2), 12, 90.0, 0.5, 1.5, "FX/Particle/Fire.png", 8)
+	Snd.play("explode", -5.0 if not big else 0.0)
+	shake(2.5 if not big else 5.0)
+	if p.weapon == "fireball5" or big:
+		zones.append([p.position, r * 0.8, p.dmg * 0.25, 2.0 if not big else 3.0, 0.0])
+		var z := Fx.anim(ground_fx, "FX/Elemental/Flam/SpriteSheet.png", p.position, 5, 3.0 if not big else 2.0, minf(r / 14.0, 2.4), 0.0, true, Color(1, 0.5, 0.3, 0.6))
+		z.z_index = 1
+	if big:
+		var pd := p.dmg
+		for i in 4:
+			var q := p.position + Vector2.from_angle(TAU * i / 4.0 + randf()) * r * 0.9
+			get_tree().create_timer(0.12 * (i + 1), false).timeout.connect(func() -> void:
+				if over or not is_inside_tree():
+					return
+				damage_area(q, r * 0.6, pd * 0.5, 30.0, "gouka")
+				Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", q, 5, 14.0, r / 16.0, 0.0, true)
+				Snd.play("explode", -8.0))
+	_kill_proj(p)
+
+
+func _update_zones(dt: float) -> void:
+	for z in zones:
+		z[3] -= dt
+		z[4] -= dt
+		if z[4] <= 0.0:
+			z[4] = 0.3
+			for e in query(z[0], z[1]):
+				damage_enemy(e, z[2], z[0], 0.0, "fire_zone", false)
+	zones = zones.filter(func(z: Array) -> bool: return z[3] > 0.0)
+
+
+# ============================================================ 傷害
+func damage_enemy(en: Enemy, amount: float, from: Vector2, knock: float, src: String, show_fx: bool = true) -> void:
+	if en.dead:
+		return
+	var crit := randf() < float(st["crit"])
+	var a := amount * (2.0 if crit else 1.0) * randf_range(0.9, 1.1)
+	en.hp -= a
+	dmg_stats[src] = float(dmg_stats.get(src, 0.0)) + a
+	en.hit_flash()
+	if knock > 0.0 and not en.is_boss:
+		en.knock = (en.position - from).normalized() * knock * (0.4 if en.elite else 1.0)
+	if show_fx or crit:
+		Fx.damage_number(fx_layer, en.position + Vector2(0, -8), a, crit)
+	if en.is_boss:
+		hud.call("boss_hit")
+	if show_fx:
+		Snd.play("hit", -10.0, 0.15)
+	if en.hp <= 0.0:
+		kill_enemy(en, true)
+
+
+func damage_area(pos: Vector2, r: float, dmg: float, knock: float, src: String) -> void:
+	for e in query(pos, r):
+		damage_enemy(e, dmg, pos, knock, src)
+	_hit_breakables(pos, r)
+
+
+func damage_sector(pos: Vector2, dirv: Vector2, r: float, half_angle: float, dmg: float, knock: float, src: String) -> void:
+	for e in query(pos, r):
+		var en: Enemy = e
+		var d := en.position - pos
+		if d.length() < 10.0 or absf(dirv.angle_to(d)) <= half_angle:
+			damage_enemy(en, dmg, pos, knock, src)
+	_hit_breakables(pos + dirv * r * 0.5, r * 0.6)
+
+
+func damage_circle_tick(pos: Vector2, r: float, dmg: float, key: String, cd: float, knock: float) -> void:
+	for e in query(pos, r):
+		var en: Enemy = e
+		var k := key + ":" + str(en.get_instance_id())
+		if tick_hits.has(k):
+			continue
+		tick_hits[k] = cd
+		damage_enemy(en, dmg, pos, knock, "spirit")
+		Fx.glow(fx_layer, en.position + Vector2(0, -6), Color(0.6, 0.8, 1.0, 0.7), 20.0, 0.2)
+	_hit_breakables(pos, r)
+
+
+func aura_tick(pos: Vector2, r: float, dmg: float, slow: float, evo: bool) -> void:
+	for e in query(pos, r):
+		var en: Enemy = e
+		damage_enemy(en, dmg, pos, 0.0, "aura", false)
+		if slow > 0.0:
+			en.slow_t = 0.6
+			en.slow_amt = maxf(en.slow_amt, slow)
+		if evo and not en.is_boss:
+			en.knock = (pos - en.position).normalized() * 25.0
+
+
+func lightning(pos: Vector2, dmg: float, r: float) -> void:
+	# 從天而降的閃電
+	var l := Line2D.new()
+	var pts := PackedVector2Array()
+	var top := pos + Vector2(randf_range(-20, 20), -220)
+	for i in 9:
+		var t := i / 8.0
+		var p := top.lerp(pos, t)
+		if i > 0 and i < 8:
+			p.x += randf_range(-7, 7)
+		pts.append(p)
+	l.points = pts
+	l.width = 3.0
+	l.default_color = Color(0.85, 0.95, 1.0)
+	l.material = Fx.additive()
+	l.z_index = 20
+	fx_layer.add_child(l)
+	var l2 := l.duplicate() as Line2D
+	l2.width = 9.0
+	l2.default_color = Color(0.4, 0.6, 1.0, 0.5)
+	fx_layer.add_child(l2)
+	for ln in [l, l2]:
+		var tw := (ln as Line2D).create_tween()
+		tw.tween_property(ln, "modulate:a", 0.0, 0.25)
+		tw.tween_callback((ln as Line2D).queue_free)
+	Fx.anim(fx_layer, "FX/Elemental/Thunder/SpriteSheet.png", pos + Vector2(0, -10), 5, 20.0, r / 12.0, 0.0, true)
+	Fx.glow(fx_layer, pos, Color(0.6, 0.75, 1.0, 0.9), r * 4.0, 0.3, 1.2)
+	damage_area(pos, r, dmg, 20.0, "thunder")
+	shake(1.5)
+
+
+func chain_line(a: Vector2, b: Vector2) -> void:
+	var l := Line2D.new()
+	var pts := PackedVector2Array()
+	for i in 6:
+		var p := a.lerp(b, i / 5.0) + Vector2(0, -6)
+		if i > 0 and i < 5:
+			p += Vector2(randf_range(-5, 5), randf_range(-5, 5))
+		pts.append(p)
+	l.points = pts
+	l.width = 2.0
+	l.default_color = Color(0.7, 0.85, 1.0)
+	l.material = Fx.additive()
+	fx_layer.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(l.queue_free)
+
+
+func absolute_zero(dmg: float) -> void:
+	post.set_shader_parameter("frost", 1.0)
+	var tw := create_tween()
+	tw.tween_method(func(v: float) -> void: post.set_shader_parameter("frost", v), 1.0, 0.0, 2.5)
+	Snd.play("ice", 2.0, 0.0, 0.6)
+	Fx.ring(fx_layer, player.position, Color(0.6, 0.9, 1.0), 10, 300, 0.7)
+	for e in query(player.position, 330.0):
+		var en: Enemy = e
+		en.freeze_t = 2.5
+		damage_enemy(en, dmg, player.position, 0.0, "zero", false)
+		Fx.anim(fx_layer, "FX/Elemental/Ice/SpriteSheet.png", en.position, 10, 18.0, 0.8, 0.0, true)
+
+
+func kill_enemy(en: Enemy, reward: bool) -> void:
+	if en.dead:
+		return
+	en.dead = true
+	if reward:
+		kills += 1
+		G.meta["kills_total"] = int(G.meta["kills_total"]) + 1
+		G.meta["seen_enemies"][en.id] = int(G.meta["seen_enemies"].get(en.id, 0)) + 1
+		ult = minf(100.0, ult + (1.0 if not en.elite else 8.0))
+		_drop(en)
+		if wpn.has("aura").get("evo", false) and en.position.distance_to(player.position) < 80.0:
+			player.hp = minf(float(st["max_hp"]), player.hp + 0.4)
+	# 死亡特效
+	var pos := en.position
+	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos + Vector2(0, -5), 6, 20.0, 0.7 if not en.elite else 1.4)
+	Fx.burst(fx_layer, pos + Vector2(0, -5), Color(1, 0.95, 0.85), 6, 50.0, 0.35, 1.5)
+	if reward:
+		Snd.play("kill", -9.0, 0.2)
+	if en.is_boss:
+		_boss_killed(en as Boss)
+	var tw := en.create_tween()
+	tw.tween_property(en, "scale", en.scale * Vector2(1.4, 0.3), 0.12)
+	tw.tween_callback(en.queue_free)
+	if kills == 1000:
+		_achieve("kill_1000")
+
+
+func _drop(en: Enemy) -> void:
+	var pos := en.position
+	if en.id == "goldracoon":
+		_achieve("gold_racoon")
+		for i in 40:
+			var pk := _make_pickup("gold", 1, pos)
+			_toss(pk, 60.0)
+		hud.call("toast", "金幣雨！", Color(1, 0.85, 0.3))
+		Snd.play("gold_big")
+		return
+	_make_pickup("xp", en.xp, pos)
+	if en.elite:
+		_make_pickup("chest", 1, pos + Vector2(8, 0))
+		for i in 10:
+			_toss(_make_pickup("gold", 1, pos), 50.0)
+		return
+	var lk: float = float(st["luck"])
+	if randf() < 0.07 * lk:
+		_make_pickup("gold", 1, pos + Vector2(4, 2))
+	elif randf() < 0.004 * lk:
+		_make_pickup("food", 1, pos)
+
+
+func _toss(pk: Pickup, spd: float) -> void:
+	var to := pk.position + Vector2.from_angle(randf() * TAU) * randf_range(10.0, spd)
+	pk.position = pk.position
+	var tw := pk.create_tween()
+	tw.tween_property(pk, "position", to, 0.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+
+func _boss_killed(b: Boss) -> void:
+	hud.call("hide_boss_bar")
+	hitstop = 0.15
+	flash_amt = 1.0
+	shake(10.0)
+	Snd.play("big_explode", 2.0)
+	time_scale_target = 0.35
+	Engine.time_scale = 0.3
+	get_tree().create_timer(1.0, true, false, true).timeout.connect(func() -> void: time_scale_target = 1.0)
+	for i in 6:
+		var q := b.position + Vector2(randf_range(-30, 30), randf_range(-30, 10))
+		Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", q, 5, 10.0, 2.0, 0.0, true)
+	Fx.ring(fx_layer, b.position, Color(1, 0.9, 0.6), 10, 280, 1.0)
+	for i in (20 if b.is_mid else 50):
+		_toss(_make_pickup("gold", 1, b.position), 90.0)
+	_make_pickup("xp", 100 if b.is_mid else 300, b.position + Vector2(-10, 0))
+	if no_hit_boss:
+		_achieve("no_hit_boss")
+	if b.is_mid:
+		midboss_done = true
+		_make_pickup("chest", 2, b.position)
+		hud.call("banner", "擊破！", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了", Color(1, 0.85, 0.4))
+		Snd.music(DB.STAGES[stage]["music"])
+	else:
+		boss_dead = true
+		_make_pickup("chest", 3, b.position)
+		hud.call("banner", "勝利！", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了", Color(1, 0.85, 0.4))
+		for e in enemies:
+			if e != b:
+				kill_enemy(e, true)
+
+
+func boss_enrage(b: Boss) -> void:
+	hud.call("toast", DB.BOSSES[b.boss_id]["name"] + " 憤怒了！", Color(1.0, 0.35, 0.3))
+	Fx.ring(fx_layer, b.position, Color(1, 0.2, 0.2), 10, 90, 0.5)
+	Snd.play("voice", 0.0, 0.0, 0.6)
+	shake(5.0)
+
+
+func boss_slam(pos: Vector2, r: float, dmg: float) -> void:
+	shake(8.0)
+	Snd.play("explode", 0.0, 0.05, 0.6)
+	Fx.ring(fx_layer, pos, Color(1.0, 0.8, 0.5), 6, r * 1.5, 0.4)
+	Fx.anim(fx_layer, "FX/Elemental/Rock/SpriteSheet.png", pos, 14, 24.0, 2.0)
+	Fx.burst(fx_layer, pos, Color(0.7, 0.6, 0.5), 16, 120.0, 0.6, 1.0, "FX/Particle/Rock.png", 5, 200.0)
+	if player.position.distance_to(pos) < r:
+		hurt_player(dmg * 1.3, pos)
+	for i in 8:
+		enemy_shoot(pos, Vector2.from_angle(TAU * i / 8.0), dmg * 0.5, 2)
+
+
+func boss_summon(pos: Vector2, n: int) -> void:
+	var sdef: Dictionary = DB.STAGES[stage]
+	for i in n:
+		var p := pos + Vector2.from_angle(TAU * i / n) * 40.0
+		Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetOrange.png", p, 4, 10.0, 1.0, 0.0, true)
+		spawn_enemy(_pick_enemy(sdef), clamp_world(p), false)
+
+
+func boss_slash(pos: Vector2, dirv: Vector2, dmg: float) -> void:
+	Snd.play("slash", 4.0, 0.05, 0.6)
+	shake(6.0)
+	for k in 3:
+		var p := pos + dirv * (25.0 + k * 28.0)
+		Fx.anim(fx_layer, "FX/SlashFx/SlashDoubleCurved/SpriteSheet.png", p, 4, 16.0, 3.0, dirv.angle(), true, Color(1, 0.4, 0.4))
+	var d := player.position - pos
+	if d.length() < 100.0 and absf(dirv.angle_to(d)) < 0.8:
+		hurt_player(dmg * 1.4, pos)
+
+
+func teleport_fx(pos: Vector2) -> void:
+	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos, 6, 14.0, 2.5)
+	Fx.ring(fx_layer, pos, Color(0.8, 0.5, 1.0), 4, 50, 0.4)
+	Snd.play("magic", -2.0, 0.1, 0.8)
+
+
+func telegraph_circle(pos: Vector2, r: float, t: float) -> Node2D:
+	var s := Sprite2D.new()
+	s.texture = Fx.ring_tex()
+	s.modulate = Color(1, 0.2, 0.2, 0.0)
+	s.position = pos
+	s.scale = Vector2.ONE * r * 2.0 / 128.0
+	ground_fx.add_child(s)
+	var f := Sprite2D.new()
+	f.texture = Fx.soft_tex()
+	f.modulate = Color(1, 0.2, 0.2, 0.25)
+	f.scale = Vector2.ONE * r * 2.0 / 32.0 * 0.01
+	s.add_child(f)
+	var tw := s.create_tween().set_parallel(true)
+	tw.tween_property(s, "modulate:a", 0.9, 0.15)
+	tw.tween_property(f, "scale", Vector2.ONE * 128.0 / 32.0, t)
+	tw.chain().tween_callback(s.queue_free)
+	return s
+
+
+func telegraph_line(pos: Vector2, dirv: Vector2, length: float, t: float) -> Node2D:
+	var l := Line2D.new()
+	l.points = PackedVector2Array([pos, pos + dirv * length])
+	l.width = 18.0
+	l.default_color = Color(1, 0.2, 0.2, 0.25)
+	ground_fx.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "default_color:a", 0.55, t)
+	tw.tween_callback(l.queue_free)
+	return l
+
+
+func telegraph_cone(pos: Vector2, dirv: Vector2, r: float, t: float) -> Node2D:
+	var poly := Polygon2D.new()
+	var pts := PackedVector2Array([pos])
+	for i in 9:
+		pts.append(pos + dirv.rotated(lerpf(-0.8, 0.8, i / 8.0)) * r)
+	poly.polygon = pts
+	poly.color = Color(1, 0.2, 0.2, 0.15)
+	ground_fx.add_child(poly)
+	var tw := poly.create_tween()
+	tw.tween_property(poly, "color:a", 0.45, t)
+	tw.tween_callback(poly.queue_free)
+	return poly
+
+
+# ============================================================ 掉落物
+func _make_pickup(kind: String, v: int, pos: Vector2) -> Pickup:
+	var pk := Pickup.new()
+	pk.setup(kind, v)
+	pk.position = pos
+	actors.add_child(pk)
+	pickups.append(pk)
+	if pickups.size() > 420 and kind == "xp":
+		_merge_gems()
+	return pk
+
+
+func _merge_gems() -> void:
+	# 太多寶石時把遠處的合併成一顆
+	var far: Array = []
+	var total := 0
+	for p in pickups:
+		var pk: Pickup = p
+		if pk.kind == "xp" and not pk.attracted and pk.position.distance_to(player.position) > 250.0:
+			far.append(pk)
+			total += pk.value
+	if far.size() < 30:
+		return
+	var anchor: Pickup = far[0]
+	for i in range(1, far.size()):
+		(far[i] as Pickup).queue_free()
+		pickups.erase(far[i])
+	pickups.erase(anchor)
+	var pos := anchor.position
+	anchor.queue_free()
+	var big := Pickup.new()
+	big.setup("xp", total)
+	big.position = pos
+	actors.add_child(big)
+	pickups.append(big)
+
+
+func _update_pickups(dt: float) -> void:
+	var pp := player.position + Vector2(0, -4)
+	var mr: float = float(st["magnet"])
+	var to_remove: Array = []
+	for p in pickups:
+		var pk: Pickup = p
+		pk.animate(dt)
+		var d := pp - pk.position
+		var dist := d.length()
+		if pk.kind == "chest" or pk.kind == "scroll":
+			if dist < 14.0:
+				to_remove.append(pk)
+				_collect(pk)
+			continue
+		if not pk.attracted and dist < mr:
+			pk.attracted = true
+			pk.spd = -60.0
+		if pk.attracted:
+			pk.spd += dt * 600.0
+			pk.position += d / maxf(dist, 0.01) * pk.spd * dt
+			if dist < 8.0:
+				to_remove.append(pk)
+				_collect(pk)
+	for r in to_remove:
+		pickups.erase(r)
+		(r as Node).queue_free()
+
+
+func _collect(pk: Pickup) -> void:
+	match pk.kind:
+		"xp":
+			add_xp(pk.value)
+			Snd.play("xp", -14.0, 0.0, 1.0 + minf(0.6, float(pk.value) * 0.02) + randf() * 0.05)
+		"gold":
+			var g := int(ceil(pk.value * float(st["gold"])))
+			gold += g
+			Snd.play("gold", -8.0)
+		"food":
+			player.hp = minf(float(st["max_hp"]), player.hp + 30.0)
+			Fx.float_text(fx_layer, player.position, "+30", Color(0.5, 1.0, 0.5))
+			Snd.play("powerup", -4.0)
+		"magnet":
+			for p in pickups:
+				var q: Pickup = p
+				if q.kind == "xp" or q.kind == "gold":
+					q.attracted = true
+					q.spd = 0.0
+			Snd.play("bonus")
+			hud.call("toast", "招魂！所有寶石飛向你", Color(0.6, 0.9, 1.0))
+		"bomb":
+			flash_amt = 0.8
+			shake(7.0)
+			Snd.play("big_explode")
+			for e in query(player.position, 330.0):
+				var en: Enemy = e
+				damage_enemy(en, 200.0 if en.is_boss else 9999.0, player.position, 120.0, "bomb", false)
+			Fx.ring(fx_layer, player.position, Color(1, 0.6, 0.3), 10, 330, 0.6)
+		"chest":
+			_open_chest(pk.value)
+		"scroll":
+			scrolls_got.append(pk.extra)
+			if not pk.extra in G.meta["scrolls"]:
+				G.meta["scrolls"].append(pk.extra)
+			Snd.play("secret")
+			var n: int = G.meta["scrolls"].size()
+			hud.call("banner", "發現秘卷", "秘卷 %d / 9 —— 傳說中無名之忍的記憶" % n, Color(1.0, 0.95, 0.6))
+			Fx.ring(fx_layer, pk.position, Color(1, 0.95, 0.6), 4, 80, 0.6)
+			if n >= 9:
+				_achieve("scroll_all")
+				for c in G.check_unlocks():
+					hud.call("toast", "解鎖新角色：" + DB.CHARACTERS[c]["name"], Color(1, 0.8, 1.0))
+			G.save_game()
+
+
+func add_xp(v: float) -> void:
+	xp += v * float(st["xp"])
+	while xp >= xp_need:
+		xp -= xp_need
+		level += 1
+		xp_need = _xp_req(level)
+		pending_levels += 1
+	if level >= 30:
+		_achieve("level_30")
+
+
+func _hit_breakables(pos: Vector2, r: float) -> void:
+	for b in near_breakables:
+		if not is_instance_valid(b):
+			continue
+		var bn: Node2D = b
+		if bn.has_meta("broken"):
+			continue
+		if bn.position.distance_to(pos) < r + 8.0:
+			bn.set_meta("broken", true)
+			Snd.play("hit_heavy", -6.0)
+			Fx.burst(fx_layer, bn.position + Vector2(0, -6), Color(1, 1, 1), 10, 70.0, 0.5, 1.0, "FX/Particle/Vase.png", 6, 150.0)
+			var roll := randf()
+			if roll < 0.12:
+				_make_pickup("food", 1, bn.position)
+			elif roll < 0.2:
+				_make_pickup("magnet", 1, bn.position)
+			elif roll < 0.26:
+				_make_pickup("bomb", 1, bn.position)
+			else:
+				for i in randi_range(2, 5):
+					_toss(_make_pickup("gold", 1, bn.position), 22.0)
+			breakables.erase(bn)
+			bn.queue_free()
+
+
+# ============================================================ 其他
+func _update_misc(dt: float) -> void:
+	near_t -= dt
+	if near_t <= 0.0:
+		near_t = 0.4
+		near_breakables = breakables.filter(func(b: Node2D) -> bool: return b.position.distance_squared_to(player.position) < 400.0 * 400.0)
+	# 雲影漂移
+	for c in root2d.get_children():
+		if c is Sprite2D and c.has_meta("cloud"):
+			c.position += Vector2(9.0, 3.0) * dt
+			if c.position.x > WorldGen.SIZE + 200:
+				c.position.x = -200
+			if c.position.y > WorldGen.SIZE + 200:
+				c.position.y = -200
+	# 祠堂
+	for s in shrines:
+		var sn: Node2D = s
+		if sn.has_meta("used"):
+			continue
+		var d := sn.position.distance_to(player.position)
+		var ch: float = sn.get_meta("charge")
+		if d < 26.0:
+			ch += dt
+			if int(ch * 10.0) % 3 == 0:
+				Fx.glow(fx_layer, sn.position + Vector2(randf_range(-14, 14), -4), Color(1, 0.85, 0.4, 0.6), 10, 0.6, 0.3)
+			if ch >= 2.5:
+				_shrine_bless(sn)
+		else:
+			ch = maxf(0.0, ch - dt)
+		sn.set_meta("charge", ch)
+		(sn.get_child(0) as Sprite2D).modulate.a = 0.5 + ch / 2.5 * 0.5
+		hud.call("shrine_progress", sn, ch / 2.5, d < 26.0)
+	# 寵物
+	if pet:
+		var target := player.position + Vector2(-16 if player.facing.x >= 0 else 16, 6)
+		pet.position = pet.position.lerp(target, minf(1.0, dt * 4.0))
+		var ps := pet.get_child(0) as Sprite2D
+		ps.frame = int(time * 6.0) % 2 if pet.position.distance_to(target) > 3.0 else 0
+		ps.flip_h = target.x < pet.position.x
+		for p in pickups:
+			var pk: Pickup = p
+			if pk.kind == "gold" and not pk.attracted and pk.position.distance_to(player.position) < 110.0:
+				pk.attracted = true
+				pk.spd = 30.0
+
+
+func _shrine_bless(sn: Node2D) -> void:
+	var idx: int = sn.get_meta("idx")
+	shrines_used.append(idx)
+	_dim_shrine(sn)
+	var opts := ["hp", "might", "speed", "gold", "level"]
+	var pick: String = opts[randi() % opts.size()]
+	var text := ""
+	match pick:
+		"hp":
+			blessings["hp"] = int(blessings.get("hp", 0)) + 1
+			text = "生命上限 +20、持續回復"
+		"might":
+			blessings["might"] = int(blessings.get("might", 0)) + 1
+			text = "本局傷害 +15%"
+		"speed":
+			blessings["speed"] = int(blessings.get("speed", 0)) + 1
+			text = "本局移動速度 +10%"
+		"gold":
+			for i in 30:
+				_toss(_make_pickup("gold", 1, sn.position), 60.0)
+			text = "金幣湧出！"
+		"level":
+			pending_levels += 1
+			text = "立即獲得一次升級"
+	recalc_stats()
+	player.hp = float(st["max_hp"])
+	Snd.play("success_big")
+	flash_amt = 0.5
+	Fx.ring(fx_layer, sn.position, Color(1, 0.9, 0.5), 10, 160, 0.8)
+	hud.call("banner", "祠堂的祝福", text + "（生命全回復）", Color(1, 0.9, 0.5))
+
+
+func _achieve(id: String) -> void:
+	if G.add_achievement(id):
+		hud.call("achievement", DB.ACHIEVEMENTS[id]["name"])
+		Snd.play("success")
+
+
+# ============================================================ 奧義
+func try_ult() -> void:
+	if ult < 100.0 or over or get_tree().paused:
+		return
+	ult = 0.0
+	var cd: Dictionary = DB.CHARACTERS[char_id]
+	hud.call("cutin", cd["ult"], Fx.tex(cd["face"]))
+	Snd.play("voice", 2.0, 0.0, 1.1)
+	time_scale_target = 0.2
+	Engine.time_scale = 0.2
+	player.invuln = 3.0
+	await get_tree().create_timer(0.55, true, false, true).timeout
+	time_scale_target = 1.0
+	flash_amt = 1.0
+	shake(12.0)
+	Snd.play("big_explode", 3.0)
+	Snd.play("slash", 4.0, 0.0, 0.7)
+	var dmg := 60.0 + level * 18.0
+	var col := {"aoi": Color(0.5, 0.85, 1.0), "akamaru": Color(1.0, 0.4, 0.3), "kitsune": Color(1.0, 0.95, 1.0), "master": Color(0.7, 0.8, 1.0), "kage": Color(0.75, 0.4, 1.0)}
+	var c: Color = col.get(char_id, Color.WHITE)
+	for i in 10:
+		var a := randf() * TAU
+		var center := player.position + Vector2(randf_range(-260, 260), randf_range(-150, 150))
+		var l := Line2D.new()
+		l.points = PackedVector2Array([center - Vector2.from_angle(a) * 260.0, center + Vector2.from_angle(a) * 260.0])
+		l.width = 5.0
+		l.default_color = c
+		l.material = Fx.additive()
+		l.z_index = 30
+		fx_layer.add_child(l)
+		var tw := l.create_tween()
+		tw.tween_property(l, "width", 0.0, 0.35).set_delay(i * 0.03)
+		tw.tween_callback(l.queue_free)
+	for e in query(player.position, 360.0):
+		var en: Enemy = e
+		var d := en.max_hp * 0.12 if en.is_boss else dmg
+		damage_enemy(en, d, player.position, 140.0, "ult")
+		Fx.anim(fx_layer, "FX/SlashFx/Cut/SpriteSheet.png", en.position + Vector2(0, -6), 5, 20.0, 1.2, randf() * TAU, true, c)
+
+
+# ============================================================ 升級與寶箱
+func add_weapon(id: String) -> void:
+	weapons.append({"id": id, "lvl": 1, "evo": false, "t": 0.3})
+
+
+func upgrade_options(n: int) -> Array:
+	var cands: Array = []
+	for w in weapons:
+		if int(w["lvl"]) < 5 and not bool(w["evo"]):
+			cands.append({"type": "weapon", "id": w["id"], "lvl": int(w["lvl"]) + 1, "w": 10})
+	if weapons.size() < 6:
+		for id in DB.WEAPONS:
+			if wpn.has(id).is_empty():
+				cands.append({"type": "weapon", "id": id, "lvl": 1, "w": 7})
+	for id in DB.PASSIVES:
+		var lv := int(passives.get(id, 0))
+		if lv == 0 and passives.size() >= 6:
+			continue
+		if lv < int(DB.PASSIVES[id]["max"]):
+			cands.append({"type": "passive", "id": id, "lvl": lv + 1, "w": 8 if lv > 0 else 6})
+	var out: Array = []
+	while out.size() < n and not cands.is_empty():
+		var total := 0
+		for c in cands:
+			total += int(c["w"])
+		var r := randi() % total
+		for c in cands:
+			r -= int(c["w"])
+			if r < 0:
+				out.append(c)
+				cands.erase(c)
+				break
+	if out.is_empty():
+		out.append({"type": "heal", "id": "heal", "lvl": 0})
+		out.append({"type": "gold", "id": "gold", "lvl": 0})
+	return out
+
+
+func apply_upgrade(o: Dictionary) -> void:
+	match String(o["type"]):
+		"weapon":
+			var w := wpn.has(o["id"])
+			if w.is_empty():
+				add_weapon(o["id"])
+			else:
+				w["lvl"] = int(w["lvl"]) + 1
+		"passive":
+			passives[o["id"]] = int(passives.get(o["id"], 0)) + 1
+		"evo":
+			var w2 := wpn.has(o["id"])
+			w2["evo"] = true
+			_achieve("evolve")
+		"heal":
+			player.hp = minf(float(st["max_hp"]), player.hp + 40.0)
+		"gold":
+			gold += 40
+	recalc_stats()
+
+
+func evolution_ready() -> Array:
+	var out: Array = []
+	for w in weapons:
+		if int(w["lvl"]) >= 5 and not bool(w["evo"]):
+			var need: String = DB.WEAPONS[w["id"]]["evo_need"]
+			if int(passives.get(need, 0)) >= 1:
+				out.append({"type": "evo", "id": w["id"], "lvl": 6})
+	return out
+
+
+func _open_levelup() -> void:
+	hud.call("hide_tutorial")
+	pending_levels -= 1
+	Snd.play("levelup")
+	Fx.ring(fx_layer, player.position, Color(1, 0.95, 0.6), 6, 70, 0.5)
+	Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetSpark2.png", player.position + Vector2(0, -6), 5, 12.0, 2.0, 0.0, true)
+	var n := 3 + (1 if float(st["luck"]) >= 1.3 else 0)
+	var opts := upgrade_options(n)
+	if auto_test:
+		apply_upgrade(opts[0])
+		return
+	get_tree().paused = true
+	var ui = preload("res://scripts/ui/levelup_ui.gd").new()
+	overlay_layer.add_child(ui)
+	ui.call("open", self, opts)
+
+
+func _open_chest(tier: int) -> void:
+	hud.call("hide_tutorial")
+	var items: Array = []
+	var count := 1 if tier <= 1 else (2 if tier == 2 else 3)
+	for i in count:
+		var evo := evolution_ready()
+		var o: Dictionary
+		if not evo.is_empty():
+			o = evo[0]
+		else:
+			var opts := upgrade_options(1)
+			o = opts[0]
+		apply_upgrade(o)
+		items.append(o)
+	var g := randi_range(20, 40) * tier
+	gold += g
+	Snd.play("bonus")
+	if auto_test:
+		return
+	get_tree().paused = true
+	var ui = preload("res://scripts/ui/chest_ui.gd").new()
+	overlay_layer.add_child(ui)
+	ui.call("open", self, items, g, tier >= 3 and boss_dead)
+
+
+func chest_closed(final: bool) -> void:
+	get_tree().paused = false
+	if final:
+		over = true
+		_end_run(true)
+
+
+# ============================================================ 結束
+func _end_run(win: bool) -> void:
+	victory = win
+	G.delete_run_save()
+	var cleared_now := false
+	if win:
+		var key := "clear_%d" % stage
+		if not key in G.meta["cleared"]:
+			G.meta["cleared"].append(key)
+			cleared_now = true
+		_achieve(key)
+	_achieve("first_blood")
+	var unlocked := _commit_meta(true)
+	Snd.music("end_theme" if win else "lament")
+	get_tree().paused = true
+	var ui = preload("res://scripts/ui/result_ui.gd").new()
+	overlay_layer.add_child(ui)
+	ui.call("open", self, win, unlocked, cleared_now)
+
+
+func _commit_meta(final: bool) -> Array:
+	if final:
+		G.meta["gold"] = int(G.meta["gold"]) + gold
+		G.meta["best_level"] = maxi(int(G.meta["best_level"]), level)
+		var k := str(stage)
+		G.meta["best_time"][k] = maxf(float(G.meta["best_time"].get(k, 0.0)), time)
+	var unlocked := G.check_unlocks()
+	G.save_game()
+	return unlocked
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if over:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_ESCAPE, KEY_P:
+				if not get_tree().paused:
+					open_pause()
+			KEY_SPACE, KEY_SHIFT:
+				try_dash()
+			KEY_Q, KEY_E:
+				try_ult()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			try_dash()
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			try_ult()
+
+
+func open_pause() -> void:
+	get_tree().paused = true
+	Snd.play("ui_open")
+	var ui = preload("res://scripts/ui/pause_ui.gd").new()
+	overlay_layer.add_child(ui)
+	ui.call("open", self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not over and not get_tree().paused and not G.test_mode:
+		open_pause()
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
