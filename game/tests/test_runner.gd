@@ -77,6 +77,9 @@ func test_save_system() -> void:
 	ok(absf(float(Game.settings["music"]) - 0.3) < 0.001, "設定可保存與讀取")
 	Game.settings["music"] = 0.65
 	Game.save_settings()
+	Game.delete_slot(TEST_SLOT)
+	ok(Game.slot == -1 and not Game.save_game() and not Game.slot_exists(TEST_SLOT), "刪除使用中的存檔後不會被再次寫回")
+	Game.start_new_game(TEST_SLOT)
 
 func test_menus() -> void:
 	print("[選單]")

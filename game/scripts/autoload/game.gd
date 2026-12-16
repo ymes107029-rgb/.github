@@ -242,6 +242,10 @@ func load_game(i: int) -> bool:
 func delete_slot(i: int) -> void:
 	if slot_exists(i):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(i)))
+	if i == slot:
+		# 刪掉目前使用中的存檔：清除記憶體中的進度，避免之後存檔又把它寫回來
+		slot = -1
+		data = new_data()
 
 func start_new_game(i: int) -> void:
 	slot = i
