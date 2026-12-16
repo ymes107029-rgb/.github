@@ -141,7 +141,7 @@ func hit_test(a: Vector2, b: Vector2, extra: float) -> bool:
 func damage(n: int) -> void:
 	if invuln > 0.0 or dead:
 		return
-	hp -= n
+	hp = maxi(0, hp - n)
 	invuln = 0.45
 	flash = 0.2
 	Audio.play("hit", 0.05, 2.0, 0.6)
