@@ -1,0 +1,4 @@
+# Godot 產生的快取與匯出成品
+.godot/
+build/
+*.tmp
