@@ -58,5 +58,10 @@ func _run() -> void:
 		sim.start_wave()
 		b.speed = 2.0
 		await _snap(cfg[2], 200)
+	Game.goto("battle", {"level": 2})
+	await get_tree().process_frame
+	var vb: Node = main.current
+	vb.sim.victory = true
+	await _snap("12_victory", 90)
 	Game.goto("ending", {"true_end": true})
 	await _snap("11_ending", 90)

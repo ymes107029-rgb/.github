@@ -13,12 +13,22 @@ var title_taps := 0
 var level_taps := 0
 var selected_level := 0
 var delete_armed := -1
+var fade: ColorRect
+var fade_layer: CanvasLayer
 
 
 func _ready() -> void:
 	Game.main_node = self
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
+	fade_layer = CanvasLayer.new()
+	fade_layer.layer = 100
+	add_child(fade_layer)
+	fade = ColorRect.new()
+	fade.color = Color("f7eed3")
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.full_rect(fade)
+	fade_layer.add_child(fade)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--battle-test"):
 		Game.load_slot(0)
@@ -33,8 +43,18 @@ func _clear() -> void:
 		current = null
 
 
+func _transition() -> void:
+	## 換畫面時的淡出效果（畫面先換好，再讓遮罩淡開，不會延遲操作）
+	if fade == null:
+		return
+	fade.color.a = 1.0
+	var tw := fade.create_tween()
+	tw.tween_property(fade, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func show_screen(screen: String, params: Dictionary = {}) -> void:
 	_clear()
+	_transition()
 	delete_armed = -1
 	match screen:
 		"battle":
@@ -84,9 +104,21 @@ func _screen_title(root: Control, _p: Dictionary) -> void:
 	var sub := UI.label("Seasons Gardener｜四季輪轉的庭園迷宮塔防", 24, Color.WHITE, 6, Color("5a3d22"))
 	sub.position = Vector2(86, 176)
 	root.add_child(sub)
+	logo.pivot_offset = Vector2(220, 55)
+	logo.scale = Vector2(0.2, 0.2)
+	logo.modulate.a = 0.0
+	var intro := root.create_tween().set_parallel(true)
+	intro.tween_property(logo, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	intro.tween_property(logo, "modulate:a", 1.0, 0.3)
+	sub.modulate.a = 0.0
+	intro.tween_property(sub, "modulate:a", 1.0, 0.6).set_delay(0.4)
 	var tw := root.create_tween().set_loops()
 	tw.tween_property(logo, "position:y", 78.0, 1.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(logo, "position:y", 70.0, 1.6).set_trans(Tween.TRANS_SINE)
+	var spark: Control = preload("res://scripts/ui/confetti.gd").new()
+	spark.mode = "sparkle"
+	spark.area = Rect2(70, 60, 560, 160)
+	root.add_child(spark)
 	var v := VBoxContainer.new()
 	v.position = Vector2(90, 240)
 	v.custom_minimum_size = Vector2(300, 0)
@@ -99,6 +131,13 @@ func _screen_title(root: Control, _p: Dictionary) -> void:
 	v.add_child(UI.button("製作名單", func() -> void: Game.goto("credits"), 24, UI.INK_SOFT))
 	v.add_child(UI.button("離開遊戲", func() -> void: get_tree().quit(), 24, UI.RED))
 	start.call_deferred("grab_focus")
+	var k := 0
+	for btn in v.get_children():
+		btn.modulate.a = 0.0
+		var bt := root.create_tween()
+		bt.tween_interval(0.35 + k * 0.08)
+		bt.tween_property(btn, "modulate:a", 1.0, 0.3)
+		k += 1
 	var hint := UI.label("v1.0　滑鼠操作為主，也支援鍵盤快捷鍵", 16, Color.WHITE, 4, Color("5a3d22"))
 	hint.position = Vector2(20, 690)
 	root.add_child(hint)
@@ -273,6 +312,10 @@ func _screen_levels(root: Control, _p: Dictionary) -> void:
 		if secret and not unlocked:
 			b.tooltip_text = "幽光種子 %d / 3" % Game.profile.seeds.size()
 		root.add_child(b)
+		if unlocked:
+			var bob := b.create_tween().set_loops()
+			bob.tween_property(b, "position:y", nodes[i].y - 6, 1.1 + i * 0.07).set_trans(Tween.TRANS_SINE)
+			bob.tween_property(b, "position:y", nodes[i].y, 1.1 + i * 0.07).set_trans(Tween.TRANS_SINE)
 		var name_l := UI.label(lv2.name if unlocked else ("？？？" if secret else "未解鎖"), 18, Color.WHITE, 5, Color("4a3b2a"))
 		name_l.position = nodes[i] + Vector2(-20, 98)
 		name_l.size = Vector2(136, 24)
@@ -529,6 +572,7 @@ func _screen_ending(root: Control, p: Dictionary) -> void:
 		text = "月蝕蛾后化作點點月光，散落在花園裡。\n原來，害蟲們並不是天生的壞蛋——\n是長久的月蝕讓牠們迷失了方向，只能啃食眼前的一切。\n\n月光曇花在夜裡靜靜綻放，照亮了回家的路。\n蚜蟲、蝸牛和夜蛾們一隻隻離開，回到了森林深處。\n\n從此以後，四季庭園有了一位新的朋友：\n每到滿月，阿穗都會看見噗噗帶著一盞小小的月光，\n在花叢間散步。\n\n[b]感謝你，真正的四季守園人。[/b]"
 	else:
 		text = "蝗蟲王倒下了，麥田重新閃耀著金色的光。\n害蟲大軍四散奔逃，庭園終於迎來了寧靜的豐收。\n\n阿穗在夕陽下輕輕搖擺，彷彿在向你道謝。\n\n……可是，夜裡的花園，偶爾會傳來翅膀拍動的聲音。\n" + ("你已經集齊了幽光種子。月夜的花園正在等你。" if Game.has_moon() else "也許那些會發光的石頭，藏著另一個故事？\n（幽光種子：%d / 3）" % Game.profile.get("seeds", []).size())
+	root.add_child(preload("res://scripts/ui/confetti.gd").new())
 	var r := UI.rich("[center]" + text + "[/center]", 22)
 	r.custom_minimum_size = Vector2(780, 0)
 	pnl.add_child(r)

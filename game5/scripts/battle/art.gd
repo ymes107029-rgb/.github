@@ -4,6 +4,37 @@ extends RefCounted
 
 const OUTLINE := Color("3b2c1e")
 
+static var _glow_tex: Texture2D
+
+
+static func glow_texture() -> Texture2D:
+	## 柔和的放射狀光暈貼圖（白色中心→透明），供光影與粒子使用
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 128
+		gt.height = 128
+		_glow_tex = gt
+	return _glow_tex
+
+
+static func glow(ci: CanvasItem, pos: Vector2, radius: float, color: Color) -> void:
+	ci.draw_texture_rect(glow_texture(), Rect2(pos - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
+
+
+static func star(ci: CanvasItem, pos: Vector2, r: float, color: Color, rot := 0.0) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var rr := r if i % 2 == 0 else r * 0.45
+		pts.append(pos + Vector2.from_angle(rot + TAU * i / 10.0 - PI / 2) * rr)
+	ci.draw_colored_polygon(pts, color)
+
 
 static func _eyes(ci: CanvasItem, p: Vector2, gap := 6.0, r := 3.2, look := Vector2.ZERO, blink := false) -> void:
 	for sx in [-1.0, 1.0]:
@@ -219,10 +250,10 @@ static func draw_plant(ci: CanvasItem, id: String, pos: Vector2, t: float, level
 
 # ------------------------------------------------------------------ 害蟲
 
-static func draw_bug(ci: CanvasItem, id: String, pos: Vector2, facing: float, t: float, s := 1.0, tint := Color.WHITE, surfaced := true) -> void:
-	## facing：1 朝右、-1 朝左
+static func draw_bug(ci: CanvasItem, id: String, pos: Vector2, facing: float, t: float, s := 1.0, tint := Color.WHITE, surfaced := true, rot := 0.0, squash := 1.0) -> void:
+	## facing：1 朝右、-1 朝左；squash 讓受擊時壓扁彈跳
 	var flip := 1.0 if facing >= 0 else -1.0
-	ci.draw_set_transform(pos, 0.0, Vector2(s * flip, s))
+	ci.draw_set_transform(pos, rot, Vector2(s * flip / squash, s * squash))
 	var walk := sin(t * 14.0)
 	var c: Color = Data.ENEMIES[id].color * tint
 	match id:

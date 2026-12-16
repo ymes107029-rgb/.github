@@ -20,6 +20,7 @@ class Tower:
 	var kills := 0
 	var bee_timer := 0.0
 	var facing := 1.0
+	var age := 0.0
 
 class Enemy:
 	var id := ""
@@ -544,7 +545,7 @@ func _kill(e: Enemy, src: Tower, reward_mult := 1.0) -> void:
 	if src:
 		src.kills += 1
 		src.xp += 5.0 * (2.0 if season == Data.SEASON_SPRING else 1.0)
-	events.append({"t": "kill", "pos": e.pos, "id": e.id, "gain": gain, "boss": e.boss})
+	events.append({"t": "kill", "pos": e.pos, "id": e.id, "gain": gain, "boss": e.boss, "facing": e.facing, "et": e.t, "src": src.id if src else ""})
 	var split: String = Data.ENEMIES[e.id].get("split", "")
 	if split != "":
 		for i in 2:
@@ -627,6 +628,7 @@ func find_target(tw: Tower, rng: float, min_rng := 0.0, filter := Callable()) ->
 
 func _update_towers(dt: float) -> void:
 	for tw in towers:
+		tw.age += dt
 		tw.anim = maxf(0.0, tw.anim - dt * 3.0)
 		tw.watered = maxf(0.0, tw.watered - dt)
 		var def: Dictionary = Data.TOWERS[tw.id]
@@ -797,7 +799,7 @@ func _update_projs(dt: float) -> void:
 			var step = p.speed * dt
 			if to.length() <= step + 6.0:
 				_damage(p.target, p.dmg, p.source)
-				events.append({"t": "hit", "pos": p.target.pos})
+				events.append({"t": "hit", "pos": p.target.pos, "dir": (p.target.pos - p.pos).angle()})
 				p.done = true
 			else:
 				p.pos += to.normalized() * step

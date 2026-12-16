@@ -34,7 +34,10 @@ var tip_panel: PanelContainer
 var tip_label: RichTextLabel
 var tip_btn: Button
 var toast: Label
+var ribbon: Panel
 var _hover_id := ""
+var _shown_nectar := -1.0
+var _t := 0.0
 
 
 func build(p_battle: Node) -> void:
@@ -147,7 +150,19 @@ func build(p_battle: Node) -> void:
 		skills.add_child(b)
 	water_btn.tooltip_text = "澆水：選一株植物，8 秒內攻速加倍。"
 	shout_btn.tooltip_text = "稻草人吶喊：嚇得所有害蟲停住 2.5 秒。"
-	# ---- 橫幅
+	# ---- 橫幅（後面有一條緞帶）
+	ribbon = Panel.new()
+	var rsb := StyleBoxFlat.new()
+	rsb.bg_color = Color(0.35, 0.22, 0.1, 0.55)
+	rsb.border_color = Color(1, 0.9, 0.6, 0.6)
+	rsb.border_width_top = 3
+	rsb.border_width_bottom = 3
+	ribbon.add_theme_stylebox_override("panel", rsb)
+	ribbon.position = Vector2(0, 272)
+	ribbon.size = Vector2(1088, 136)
+	ribbon.modulate.a = 0.0
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(ribbon)
 	banner = UI.label("", 56, Color("fff4d6"), 14, Color("5a3d22"))
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.position = Vector2(0, 280)
@@ -195,7 +210,42 @@ func _stat(parent: Control, icon: String, color: Color) -> Label:
 	var l := UI.label("", 24, UI.INK)
 	h.add_child(l)
 	parent.add_child(h)
+	l.set_meta("icon", i)
 	return l
+
+
+func _pop(c: Control, amount := 1.35, col := Color.WHITE) -> void:
+	c.pivot_offset = c.size / 2
+	var tw := c.create_tween()
+	c.scale = Vector2(amount, amount)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if col != Color.WHITE:
+		c.modulate = col
+		c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.4)
+
+
+func bump_nectar() -> void:
+	Audio.play("coin", -14.0, 1.3)
+	_pop(nectar_label.get_meta("icon"), 1.5)
+
+
+func hurt_lives() -> void:
+	var ic: Control = lives_label.get_meta("icon")
+	_pop(ic, 1.6, Color(1, 0.4, 0.4))
+	_pop(lives_label, 1.3, Color(1, 0.3, 0.3))
+	var p0 := lives_label.position
+	var tw := lives_label.create_tween()
+	for i in 4:
+		tw.tween_property(lives_label, "position:x", p0.x + (6 if i % 2 == 0 else -6), 0.04)
+	tw.tween_property(lives_label, "position:x", p0.x, 0.04)
+
+
+func season_pop() -> void:
+	season_badge.pivot_offset = season_badge.size / 2
+	var tw := season_badge.create_tween()
+	tw.tween_property(season_badge, "scale", Vector2(0.0, 1.2), 0.15)
+	tw.tween_property(season_badge, "scale", Vector2(1.25, 1.25), 0.15)
+	tw.tween_property(season_badge, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 
 
 func show_tip(text: String, with_button: bool) -> void:
@@ -222,10 +272,19 @@ func show_banner(title: String, sub := "", color := Color("fff4d6")) -> void:
 	tw.tween_property(banner, "modulate:a", 1.0, 0.25)
 	tw.tween_property(banner, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(banner_sub, "modulate:a", 1.0, 0.4)
+	ribbon.modulate.a = 0.0
+	ribbon.scale = Vector2(0.0, 1.0)
+	ribbon.pivot_offset = Vector2(544, 68)
+	tw.tween_property(ribbon, "modulate:a", 1.0, 0.2)
+	tw.tween_property(ribbon, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	banner.position.x = -80
+	tw.tween_property(banner, "position:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_interval(1.6)
 	tw.chain().set_parallel(true)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
 	tw.tween_property(banner_sub, "modulate:a", 0.0, 0.5)
+	tw.tween_property(ribbon, "modulate:a", 0.0, 0.5)
+	tw.tween_property(banner, "position:x", 80.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func show_toast(text: String) -> void:
@@ -238,7 +297,13 @@ func show_toast(text: String) -> void:
 
 func refresh() -> void:
 	lives_label.text = "%d/%d" % [sim.lives, sim.max_lives]
-	nectar_label.text = "花蜜 %d" % sim.nectar
+	var dt := get_process_delta_time()
+	_t += dt
+	if _shown_nectar < 0.0:
+		_shown_nectar = sim.nectar
+	_shown_nectar = move_toward(_shown_nectar, sim.nectar, maxf(30.0, absf(sim.nectar - _shown_nectar) * 8.0) * dt)
+	nectar_label.text = "花蜜 %d" % int(round(_shown_nectar))
+	nectar_label.add_theme_color_override("font_color", UI.INK if absf(_shown_nectar - sim.nectar) < 0.5 else (Color("c98a00") if _shown_nectar < sim.nectar else UI.RED))
 	wave_label.text = "第 %d/%d 波" % [mini(sim.wave + 1, sim.waves.size()), sim.waves.size()]
 	var sd: Dictionary = Data.SEASONS[sim.season]
 	season_label.text = sd.full
@@ -256,6 +321,11 @@ func refresh() -> void:
 		else:
 			status_label.text = "準備好就按「開始」或空白鍵"
 		start_btn.text = "開始 ▶"
+		if not start_btn.disabled:
+			var pulse := 0.5 + 0.5 * sin(_t * 5.0)
+			start_btn.modulate = Color(1, 1, 1).lerp(Color(1.25, 1.15, 0.9), pulse)
+	if sim.wave_active or start_btn.disabled:
+		start_btn.modulate = Color.WHITE
 	speed_btn.text = "×%d" % int(battle.speed)
 	for id in plant_buttons:
 		var pb: Button = plant_buttons[id]
