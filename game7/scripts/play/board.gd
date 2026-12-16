@@ -299,9 +299,8 @@ func _draw() -> void:
 		for c in _crate_vis.keys():
 			if c.y == y:
 				_draw_crate(_crate_vis[c])
-		if st.p.y == y or (int(round(_player_pos.y / CELL - 0.5)) == y and st.p.y != y):
-			if int(round(_player_pos.y / CELL - 0.5)) == y:
-				_draw_player()
+		if clampi(int(round(_player_pos.y / CELL - 0.5)), 0, pz.h - 1) == y:
+			_draw_player()
 	for i in _fly_vis.size():
 		_draw_fly(_fly_vis[i], i)
 	if preview:
@@ -359,7 +358,7 @@ func _draw_gate(ctr: Vector2, lit: float) -> void:
 func _draw_shard(ctr: Vector2) -> void:
 	var b := sin(_time * 3.0) * 4.0
 	var p := ctr + Vector2(0, -12 + b)
-	draw_circle(ctr + Vector2(0, 14), 9, Color(0, 0, 0, 0.15))
+	_ellipse(ctr + Vector2(0, 14), Vector2(10, 4), Color(0, 0, 0, 0.15))
 	draw_circle(p, 18, Color(1.0, 0.85, 0.3, 0.18))
 	var pts := PackedVector2Array()
 	for i in 10:
@@ -486,10 +485,10 @@ func _draw_cat(ctr: Vector2) -> void:
 func _draw_fly(p: Vector2, i: int) -> void:
 	var b := sin(_time * 4.0 + i) * 4.0
 	var q := p + Vector2(0, -18 + b)
-	draw_circle(p + Vector2(0, 14), 6, Color(0, 0, 0, 0.12))
+	_ellipse(p + Vector2(0, 14), Vector2(8, 3), Color(0, 0, 0, 0.15))
 	draw_circle(q, 26, Color(1.0, 0.95, 0.5, 0.12))
 	draw_circle(q, 14, Color(1.0, 0.95, 0.5, 0.25))
-	var wing := 4.0 + abs(sin(_time * 18.0 + i)) * 5.0
+	var wing: float = 4.0 + abs(sin(_time * 18.0 + i)) * 5.0
 	draw_circle(q + Vector2(-5, -3), wing * 0.8, Color(1, 1, 1, 0.5))
 	draw_circle(q + Vector2(5, -3), wing * 0.8, Color(1, 1, 1, 0.5))
 	draw_circle(q, 6, Color(0.95, 0.95, 0.55))
@@ -504,7 +503,7 @@ func _draw_player() -> void:
 	var bob := sin(_time * 3.0) * 2.0
 	var squash := 1.0 + (0.12 * sin(_move_t * PI) if _move_t < 1.0 else 0.0)
 	var base := p + Vector2(0, 12)
-	draw_circle(base + Vector2(0, 8), 14, Color(0, 0, 0, 0.18))
+	_ellipse(base + Vector2(0, 8), Vector2(16, 6), Color(0, 0, 0, 0.22))
 	var body_c := Color(0.16, 0.12, 0.28, 0.92)
 	if _flash > 0.0:
 		body_c = body_c.lerp(Color(1.0, 0.95, 0.7), _flash * 0.7)
@@ -527,9 +526,15 @@ func _draw_player() -> void:
 			v.x *= 1.0 + v.y / 30.0
 			v.y += sin(_time * 6.0 + a * 3.0) * 1.5
 		body.append(top + Vector2(0, 14) + v)
+	# 淡色描邊，讓小影在深色陰影裡也看得清楚
+	var rim := Color(1.0, 0.97, 0.9, 0.55) if chapter != 5 else Color(0.8, 0.88, 1.0, 0.8)
+	var head := top + Vector2(0, -4)
+	draw_circle(head, 15, rim)
+	var closed := body.duplicate()
+	closed.append(body[0])
+	draw_polyline(closed, rim, 4.0)
 	draw_colored_polygon(body, body_c)
 	# 頭
-	var head := top + Vector2(0, -4)
 	draw_circle(head, 13, body_c)
 	# 頭髮小尖
 	draw_colored_polygon(PackedVector2Array([head + Vector2(-3, -12), head + Vector2(2, -20 + sin(_time * 2) * 2), head + Vector2(5, -11)]), body_c)
@@ -548,6 +553,14 @@ func _draw_player() -> void:
 	_draw_costume(head, top)
 
 
+func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 20:
+		var a := i * TAU / 20
+		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+	draw_colored_polygon(pts, col)
+
+
 func _draw_costume(head: Vector2, top: Vector2) -> void:
 	match costume:
 		"straw":
@@ -557,9 +570,10 @@ func _draw_costume(head: Vector2, top: Vector2) -> void:
 		"scarf":
 			draw_line(top + Vector2(-12, 8), top + Vector2(12, 8), Color(0.85, 0.15, 0.15), 5.0)
 			var tail := PackedVector2Array()
+			var back := -1.0 if _face.x > 0 else 1.0
 			for i in 6:
 				var k := i / 5.0
-				tail.append(top + Vector2(10 + k * 16 * -_face.x if _face.x != 0 else 10 + k * 14, 8 + k * 10 + sin(_time * 8 + k * 4) * 3 * k))
+				tail.append(top + Vector2(back * (6 + k * 18), 8 + k * 6 + sin(_time * 8 + k * 4) * 3 * k))
 			draw_polyline(tail, Color(0.85, 0.15, 0.15), 4.0)
 		"lantern":
 			var lp := top + Vector2(18, 14)

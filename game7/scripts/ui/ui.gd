@@ -63,7 +63,7 @@ static func panel(bg: Color = PAPER, radius: int = 18) -> PanelContainer:
 static func dim(parent: Node) -> ColorRect:
 	var c := ColorRect.new()
 	c.color = Color(0.1, 0.07, 0.14, 0.55)
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(c)
 	return c
@@ -71,7 +71,7 @@ static func dim(parent: Node) -> ColorRect:
 
 static func center(parent: Node, child: Control) -> CenterContainer:
 	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(cc)
 	cc.add_child(child)

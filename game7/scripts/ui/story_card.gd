@@ -14,7 +14,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_label = UI.label("", 30, Color(0.98, 0.94, 0.86), HORIZONTAL_ALIGNMENT_CENTER)
@@ -117,8 +117,10 @@ func _draw() -> void:
 	# 小女孩與影子
 	var gx := s.x * 0.3
 	var gy := base_y - 2
-	draw_circle(Vector2(gx, gy - 70), 14, roof)
-	draw_colored_polygon(PackedVector2Array([Vector2(gx - 16, gy), Vector2(gx, gy - 60), Vector2(gx + 16, gy)]), roof)
+	var girl := Color(0.42, 0.3, 0.42) if not night else Color(0.45, 0.45, 0.62)
+	draw_circle(Vector2(gx, gy - 70), 14, girl)
+	draw_colored_polygon(PackedVector2Array([Vector2(gx - 16, gy), Vector2(gx, gy - 60), Vector2(gx + 16, gy)]), girl)
+	draw_line(Vector2(gx - 6, gy - 80), Vector2(gx - 18, gy - 60), girl, 4.0)
 	var shc := Color(0.3, 0.25, 0.5, 0.6 + 0.2 * sin(_t * 2.0))
 	draw_colored_polygon(PackedVector2Array([Vector2(gx + 10, gy + 2), Vector2(gx + 150, gy + 40), Vector2(gx + 140, gy + 52), Vector2(gx - 4, gy + 6)]), shc)
 	draw_circle(Vector2(gx + 150, gy + 46), 12, shc)

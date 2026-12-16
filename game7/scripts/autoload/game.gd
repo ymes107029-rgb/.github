@@ -299,14 +299,14 @@ func stars_for(id: String, moves: int) -> int:
 ## 過關。回傳獎勵資訊（給結算畫面顯示）。
 func complete_level(id: String, moves: int, got_shard: bool) -> Dictionary:
 	var rec := lv_rec(id).duplicate()
-	var first := not rec.done
+	var first: bool = not rec.done
 	var stars := stars_for(id, moves)
 	var before_unlocked := unlocked_costumes()
 	var had3: bool = int(rec.stars) >= 3
 	rec.done = true
 	rec.best = moves if (int(rec.best) == 0 or moves < int(rec.best)) else int(rec.best)
 	rec.stars = maxi(int(rec.stars), stars)
-	var new_shard := got_shard and not rec.shard
+	var new_shard: bool = got_shard and not rec.shard
 	rec.shard = rec.shard or got_shard
 	data.levels[id] = rec
 	var hint_gain := 0
@@ -392,7 +392,7 @@ func goto(scene: String) -> void:
 		add_child(_fade_layer)
 		_fade_rect = ColorRect.new()
 		_fade_rect.color = Color(0.12, 0.09, 0.16, 0)
-		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_fade_layer.add_child(_fade_rect)
 	get_tree().paused = false

@@ -88,7 +88,7 @@ func _apply_board_settings() -> void:
 
 func _maybe_story() -> void:
 	var ch: int = lv.chapter
-	var first_of_chapter := Game.chapter_levels(ch)[0].id == lv.id
+	var first_of_chapter: bool = Game.chapter_levels(ch)[0].id == lv.id
 	var key := "ch%d" % ch
 	if first_of_chapter and not (Game.data.seen as Array).has(key) and Story.INTRO.has(ch):
 		Game.data.seen.append(key)
@@ -115,7 +115,7 @@ func _build_bg() -> void:
 	layer.layer = -10
 	add_child(layer)
 	bg = Control.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.draw.connect(_draw_bg)
 	layer.add_child(bg)
@@ -136,7 +136,7 @@ func _draw_bg() -> void:
 		bg.draw_rect(Rect2(0, s.y * k, s.x, s.y / 15.0 + 1), top.lerp(bot, k))
 	# 太陽在東（右）→ 西（左）的實際方位，讓玩家對應影子方向
 	var sx := lerpf(s.x * 0.95, s.x * 0.05, t / 4.0)
-	var sy := s.y * (0.18 + 0.1 * abs(t - 2.0))
+	var sy: float = s.y * (0.18 + 0.1 * abs(t - 2.0))
 	if moon:
 		bg.draw_circle(Vector2(sx, sy), 46, Color(0.95, 0.95, 0.85, 0.9))
 		bg.draw_circle(Vector2(sx + 18, sy - 10), 40, top)
@@ -166,7 +166,7 @@ func _build_hud() -> void:
 	hud.layer = 5
 	add_child(hud)
 	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 	# 左上：關卡資訊
@@ -254,7 +254,7 @@ func _update_hud() -> void:
 	if pz.has_shard:
 		var got := shard_step >= 0
 		var had: bool = Game.lv_rec(lv.id).shard
-		lbl_shard.text = "日輪碎片：%s" % ("☀ 已取得" if got else ("☀ 曾取得" if had else "☼ 尚未取得"))
+		lbl_shard.text = "日輪碎片：%s" % ("☀ 已取得" if got else ("☀ 曾取得" if had else "○ 尚未取得"))
 		lbl_shard.visible = true
 	else:
 		lbl_shard.visible = false
@@ -395,14 +395,40 @@ func _hint() -> void:
 		return
 	var a := _solution_step()
 	if a == "":
-		toast("靈光思考中……", 0.5)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		var path = pz.solve(state, 60000)
-		if path == null or (path as Array).is_empty():
-			toast("從這裡好像走不到月門了，試試撤銷或重來（R）。", 3.0)
+		# 不在內建解法路線上：在背景執行緒跑 BFS，畫面不會卡住
+		if _hint_thread != null:
 			return
-		a = path[0]
+		toast("靈光思考中……", 10.0)
+		_hint_key = Puzzle.state_key(state)
+		_hint_thread = Thread.new()
+		_hint_thread.start(_solve_bg.bind(Puzzle.copy_state(state)))
+		return
+	_give_hint(a, free)
+
+
+var _hint_thread: Thread
+var _hint_key := ""
+
+
+func _solve_bg(from: Dictionary) -> Variant:
+	return pz.solve(from, 150000)
+
+
+func _poll_hint() -> void:
+	if _hint_thread == null or _hint_thread.is_alive():
+		return
+	var path = _hint_thread.wait_to_finish()
+	_hint_thread = null
+	if finished or Puzzle.state_key(state) != _hint_key:
+		toast("", 0.0)
+		return
+	if path == null or (path as Array).is_empty():
+		toast("從這裡好像走不到月門了，試試撤銷或重來（R）。", 3.0)
+		return
+	_give_hint(path[0], Game.is_done(lv.id))
+
+
+func _give_hint(a: String, free: bool) -> void:
 	if not free:
 		Game.data.hints = int(Game.data.hints) - 1
 		Game.save()
@@ -449,7 +475,7 @@ func _win() -> void:
 func _show_result(res: Dictionary) -> void:
 	busy = true
 	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(root)
 	UI.dim(root)
 	var p := UI.panel()
@@ -469,11 +495,11 @@ func _show_result(res: Dictionary) -> void:
 	if res.new_shard:
 		extra.append("☀ 收進一枚日輪碎片（%d / %d）" % [Game.total_shards(), Game.max_shards()])
 		if Game.moon_unlocked():
-			extra.append("☾ 碎片拼成了滿月……「月下庭園」開啟了！")
+			extra.append("月 碎片拼成了滿月……「月下庭園」開啟了！")
 	if res.hint_gain > 0:
-		extra.append("✦ 首次三星，獲得一點靈光（目前 %d）" % int(Game.data.hints))
+		extra.append("◆ 首次三星，獲得一點靈光（目前 %d）" % int(Game.data.hints))
 	for c in res.new_costumes:
-		extra.append("👘 衣櫥解鎖新造型：%s" % Game.costume_name(c))
+		extra.append("✿ 衣櫥解鎖新造型：%s" % Game.costume_name(c))
 	if res.stars < 3:
 		extra.append("用 %d 步以內過關可以拿到三顆星。" % (int(lv.par) + 2))
 	for e in extra:
@@ -511,7 +537,7 @@ func _pause() -> void:
 	get_tree().paused = true
 	Audio.sfx("pause", -4.0)
 	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.process_mode = Node.PROCESS_MODE_ALWAYS
 	overlay.add_child(root)
 	UI.dim(root)
@@ -580,6 +606,8 @@ func _suspend() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_suspend()
+	elif what == NOTIFICATION_PREDELETE and _hint_thread != null:
+		_hint_thread.wait_to_finish()
 
 
 # ── 輸入 ─────────────────────────────────────────
@@ -669,6 +697,7 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.4:
 			lbl_toast.modulate.a = maxf(0.0, _toast_timer / 0.4)
+	_poll_hint()
 	if _hint_timer > 0.0:
 		_hint_timer -= delta
 		if _hint_timer <= 0.0:
