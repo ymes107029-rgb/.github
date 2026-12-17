@@ -85,6 +85,16 @@ var best_combo := 0
 var ult_active := false
 var meteors: Array = []           # 鬼火雨 [剩餘秒數, 位置, 已預警]
 const COMBO_WINDOW := 2.5
+const BASE_MIGHT := 1.2            # 全角色基礎傷害（v1.4 由 1.0 提高為 1.2）
+const PERF_CAP := 380              # 同時存在的妖怪上限（效能），超過的「數量」轉成精英與血量
+var shield_charges := 0
+var shield_t := 0.0
+var shield_node: Node2D
+var laststand_cd := 0.0
+var leech_budget := 0.0
+var floor_n := 1
+var resume_bosses: Array = []                   # 無限城目前樓層
+var pressure := 1.0                # 數量超過效能上限時，轉成的額外血量倍率
 # 百鬼夜行（收服的妖怪夥伴）
 var allies: Array = []
 var trail: Array = []              # 玩家走過的位置（新的在前），夥伴沿著它排隊
@@ -92,6 +102,8 @@ var parade_cd := 0.0
 var parade_line: Line2D
 const PARADE_CD := 14.0
 const TRAIL_STEP := 5.0
+const BOSS_MUL := 1.3
+const ENDLESS_BOSS_GAP := 120.0
 const ENDLESS_BOSSES := ["giantfrog", "giantflam", "giantspirit", "giantracoon", "bluesamurai", "tengu", "demoncyclop", "redsamurai"]
 
 
@@ -111,6 +123,8 @@ func _ready() -> void:
 		seed_v = int(args.get("seed", randi()))
 		endless = bool(args.get("endless", false))
 		hard = bool(args.get("hard", false))
+	if stage == 5:
+		endless = true      # 無限城一定是無盡
 	auto_test = bool(args.get("auto_test", false))
 	test_god = bool(args.get("god", false))
 	ai_move = bool(args.get("ai_move", false))
@@ -136,7 +150,15 @@ func _ready() -> void:
 		_spawn_pet()
 	Snd.music(DB.STAGES[stage]["music"])
 	hud.call("setup", self)
-	if endless or hard:
+	floor_n = int(time / DB.FLOOR_TIME) + 1 if stage == 5 else 1
+	if not resume_bosses.is_empty():
+		floor_n = int(time / DB.FLOOR_TIME) + 1
+		for rb in resume_bosses:
+			spawn_boss(String(rb[0]), bool(rb[1]))
+	if stage == 5:
+		floor_n = int(time / DB.FLOOR_TIME) + 1
+		_floor_tag()
+	elif endless or hard:
 		hud.call("mode_tag", ("無盡模式" if endless else "") + ("・" if endless and hard else "") + ("修羅難度" if hard else ""), Color(1.0, 0.55, 0.5) if hard else Color(0.7, 0.85, 1.0))
 	if resume.is_empty():
 		hud.call("banner", DB.STAGES[stage]["sub"], DB.STAGES[stage]["name"], Color(1, 0.9, 0.6))
@@ -445,6 +467,9 @@ func to_save() -> Dictionary:
 		"events": events_done.keys(), "racoon": racoon_time, "racoon_done": racoon_done,
 		"pending": pending_levels, "endless": endless, "hard": hard, "bosses_killed": bosses_killed,
 		"next_boss": next_boss_t, "best_combo": best_combo, "allies": allies.map(func(a: Ally) -> Array: return [a.id, a.tier]),
+		"alive_bosses": alive_bosses().filter(func(b: Enemy) -> bool: return (b as Boss).is_mid or stage == 5) \
+			.map(func(b: Enemy) -> Array: return [(b as Boss).boss_id, (b as Boss).is_mid]),
+		"laststand_cd": laststand_cd, "shield": shield_charges,
 	}
 
 
@@ -487,9 +512,12 @@ func _apply_resume(r: Dictionary) -> void:
 	if bool(r.get("boss", false)) and bosses_killed == 0:
 		events_done.erase("boss")
 		time = minf(time, DB.STAGE_TIME - 3.0)
-	if events_done.has("midboss") and not midboss_done:
-		events_done.erase("midboss")
-		time = minf(time, DB.MIDBOSS_TIME - 2.0) if time < DB.STAGE_TIME - 3.0 else time
+	# 存檔時還活著的中頭目（與無限城的首領）→ 讀檔後重新出現
+	resume_bosses = r.get("alive_bosses", [])
+	if not r.has("alive_bosses") and events_done.has("midboss") and not midboss_done:
+		resume_bosses = [[DB.STAGES[stage]["midboss"], true]]
+	laststand_cd = float(r.get("laststand_cd", 0.0))
+	shield_charges = int(r.get("shield", 0))
 	if endless and bosses_killed > 0:
 		next_boss_t = minf(next_boss_t, time + 20.0) if next_boss_t > 0.0 else time + 20.0
 
@@ -504,27 +532,47 @@ func save_and_quit() -> void:
 func recalc_stats() -> void:
 	var cb: Dictionary = DB.CHARACTERS[char_id]["bonus"]
 	var pl := func(k: String) -> int: return int(passives.get(k, 0))
+	# 被動等級無上限：原本上限內用 lo，超過的部分用 hi（效果較小、有封頂）
+	var lo := func(k: String) -> int: return mini(int(passives.get(k, 0)), int(DB.PASSIVES[k]["max"]))
+	var hi := func(k: String) -> int: return maxi(0, int(passives.get(k, 0)) - int(DB.PASSIVES[k]["max"]))
 	var bl := func(k: String) -> int: return int(blessings.get(k, 0))
+	var sh := func(k: String) -> int: return mini(G.shop_level(k), int(DB.SHOP_SOFT_CAP.get(k, 999)))
 	var s := {}
 	s["max_hp"] = (100.0 + float(cb.get("max_hp", 0.0)) + pl.call("vital") * 20.0 + bl.call("hp") * 20.0) \
-		* (1.0 + G.shop_level("hp") * 0.1) * (1.0 + pl.call("armor") * 0.1)
+		* (1.0 + sh.call("hp") * 0.1) * (1.0 + lo.call("armor") * 0.1 + hi.call("armor") * 0.05)
 	s["regen"] = pl.call("vital") * 0.3 + bl.call("hp") * 0.2
-	s["armor"] = float(cb.get("armor", 0.0)) + G.shop_level("armor") + pl.call("armor")
-	s["speed"] = 74.0 * (1.0 + float(cb.get("speed", 0.0)) + pl.call("speed") * 0.08 + G.shop_level("speed") * 0.05 + bl.call("speed") * 0.1)
-	s["might"] = 1.0 + float(cb.get("might", 0.0)) + pl.call("might") * 0.1 + G.shop_level("might") * 0.05 + bl.call("might") * 0.15
-	s["area"] = 1.0 + pl.call("area") * 0.1
-	s["cooldown"] = maxf(0.4, 1.0 - float(cb.get("cooldown", 0.0)) - pl.call("haste") * 0.08 - G.shop_level("cooldown") * 0.03)
-	s["amount"] = int(floor(pl.call("amount") / 2.0))
-	s["magnet"] = 48.0 * (1.0 + float(cb.get("magnet", 0.0)) + pl.call("magnet") * 0.3 + G.shop_level("magnet") * 0.15)
+	s["armor"] = float(cb.get("armor", 0.0)) + sh.call("armor") + pl.call("armor")
+	var spd_mul: float = 1.0 + float(cb.get("speed", 0.0)) + lo.call("speed") * 0.08 + hi.call("speed") * 0.03 + sh.call("speed") * 0.05 + bl.call("speed") * 0.1
+	s["speed"] = 74.0 * minf(spd_mul, 2.0)
+	# BASE_MIGHT：v1.4 全角色基礎傷害提高 20%
+	s["might"] = BASE_MIGHT + float(cb.get("might", 0.0)) + pl.call("might") * 0.1 + sh.call("might") * 0.05 + bl.call("might") * 0.15 \
+		+ maxi(0, pl.call("amount") - 8) * 0.06
+	s["area"] = minf(2.2, 1.0 + lo.call("area") * 0.1 + hi.call("area") * 0.05)
+	s["cooldown"] = maxf(0.25, 1.0 - float(cb.get("cooldown", 0.0)) - lo.call("haste") * 0.08 - hi.call("haste") * 0.03 - sh.call("cooldown") * 0.03)
+	s["amount"] = int(floor(mini(pl.call("amount"), 8) / 2.0))
+	s["magnet"] = 48.0 * minf(8.0, 1.0 + float(cb.get("magnet", 0.0)) + lo.call("magnet") * 0.3 + hi.call("magnet") * 0.15 + sh.call("magnet") * 0.15)
 	s["luck"] = 1.0 + pl.call("luck") * 0.1
-	s["crit"] = 0.05 + float(cb.get("crit", 0.0)) + pl.call("luck") * 0.05
+	s["crit"] = minf(0.8, 0.05 + float(cb.get("crit", 0.0)) + pl.call("luck") * 0.05)
+	s["crit_dmg"] = 2.0 + hi.call("luck") * 0.1
 	s["xp"] = 1.0 + float(cb.get("xp", 0.0)) + G.shop_level("xp") * 0.06
 	s["gold"] = 1.0 + G.shop_level("gold") * 0.1
 	s["ally"] = 1.0 + float(cb.get("ally", 0.0))
+	# 保命裝
+	var shl: int = pl.call("shield")
+	s["shield_cd"] = 0.0 if shl == 0 else maxf(4.0, 16.0 - lo.call("shield") * 2.0 - hi.call("shield") * 0.5)
+	s["shield_max"] = 0 if shl == 0 else 1 + (1 if shl >= 3 else 0) + (1 if shl >= 6 else 0)
+	s["dmg_taken"] = 1.0 - minf(0.7, lo.call("guard") * 0.08 + hi.call("guard") * 0.04)
+	s["leech"] = lo.call("leech") * 0.15 + hi.call("leech") * 0.1
+	var lsl: int = pl.call("laststand")
+	s["ls_cd"] = 0.0 if lsl == 0 else maxf(20.0, 66.0 - lo.call("laststand") * 6.0 - hi.call("laststand") * 2.0)
+	s["ls_heal"] = 0.0 if lsl == 0 else 0.12 + lsl * 0.03
+	s["ls_inv"] = 2.0 + hi.call("laststand") * 0.2
 	var old_max: float = st.get("max_hp", s["max_hp"])
 	st = s
 	if player and old_max < s["max_hp"]:
 		player.hp += s["max_hp"] - old_max
+	if shield_charges > int(s["shield_max"]):
+		shield_charges = int(s["shield_max"])
 
 
 func _xp_req(lv: int) -> float:
@@ -558,6 +606,7 @@ func _physics_process(delta: float) -> void:
 	_update_combo(dt)
 	_update_allies(dt)
 	_update_meteors(dt)
+	_update_survival(dt)
 	var t6 := Time.get_ticks_usec()
 	wpn.update(dt)
 	var t7 := Time.get_ticks_usec()
@@ -700,7 +749,12 @@ func _auto_move() -> Vector2:
 func _director(dt: float) -> void:
 	var sdef: Dictionary = DB.STAGES[stage]
 	var minute := time / 60.0
-	var target_alive := int(minf(16.0 + time * 0.5, 330.0 if endless and time > 600.0 else 280.0))
+	# 數量無限增加：超過效能上限的部分轉成精英機率與血量倍率（pressure）
+	var want := 16.0 + time * 0.5
+	var cap := float(PERF_CAP) if (endless or stage == 5) else 280.0
+	var target_alive := int(minf(want, cap))
+	var excess := maxf(0.0, want - cap) / cap
+	pressure = 1.0 + excess * 0.8
 	if boss_spawned and not boss_dead and is_instance_valid(boss) and not boss.dead:
 		target_alive = mini(target_alive, 60 if bosses_killed == 0 else 140)
 	if boss_dead:
@@ -711,7 +765,7 @@ func _director(dt: float) -> void:
 		var deficit := target_alive - enemies.size()
 		var n := clampi(deficit, 0, 4 + int(minute))
 		for i in n:
-			spawn_enemy(_pick_enemy(sdef), _edge_pos(), false)
+			spawn_enemy(_pick_enemy(sdef), _edge_pos(), randf() < minf(0.25, excess * 0.15))
 	# 精英
 	elite_t -= dt
 	if elite_t <= 0.0 and not boss_dead:
@@ -719,10 +773,25 @@ func _director(dt: float) -> void:
 		var el: Array = sdef["elite"]
 		spawn_enemy(el[0] if minute < 4.0 else el[1], _edge_pos(), true)
 		hud.call("toast", "精英妖怪出現了！", Color(1.0, 0.8, 0.3))
+	if stage == 5:
+		_director_infinite()
+	else:
+		_director_events()
+	if racoon_time > 0.0 and not racoon_done and time >= racoon_time:
+		racoon_done = true
+		var r := spawn_enemy("goldracoon", player.position + Vector2.from_angle(randf() * TAU) * 160.0, false)
+		r.max_hp *= 1.0 + minute * 0.5
+		r.hp = r.max_hp
+		hud.call("banner", "稀有事件", "金色浣熊出現了！", Color(1.0, 0.85, 0.3))
+		Snd.play("secret")
+
+
+func _director_events() -> void:
 	# 事件
 	_event_at(110.0, "ring1", _ev_ring)
 	_event_at(205.0, "parade1", _ev_parade)
 	_event_at(DB.MIDBOSS_TIME, "midboss", _ev_midboss)
+	_event_at(DB.MIDBOSS2_TIME, "midboss2", _ev_midboss2)
 	_event_at(320.0, "ring2", _ev_ring)
 	_event_at(400.0, "parade2", _ev_parade)
 	_event_at(270.0, "meteor1", _ev_meteor)
@@ -732,20 +801,73 @@ func _director(dt: float) -> void:
 		if k >= 1:
 			_event_at(DB.STAGE_TIME + k * 100.0, "endless_ev%d" % k, [_ev_ring, _ev_parade, _ev_meteor][k % 3])
 		if next_boss_t > 0.0 and time >= next_boss_t and (not is_instance_valid(boss) or boss.dead):
-			next_boss_t = time + 150.0
+			next_boss_t = time + ENDLESS_BOSS_GAP
 			var bid: String = ENDLESS_BOSSES[(bosses_killed - 1) % ENDLESS_BOSSES.size()]
 			hud.call("warning")
 			Snd.play("alert")
 			spawn_boss(bid, false)
 		if time >= 900.0:
 			_achieve("endless_15")
-	if racoon_time > 0.0 and not racoon_done and time >= racoon_time:
-		racoon_done = true
-		var r := spawn_enemy("goldracoon", player.position + Vector2.from_angle(randf() * TAU) * 160.0, false)
-		r.max_hp *= 1.0 + minute * 0.5
-		r.hp = r.max_hp
-		hud.call("banner", "稀有事件", "金色浣熊出現了！", Color(1.0, 0.85, 0.3))
-		Snd.play("secret")
+
+
+# ============================================================ 無限城
+func _director_infinite() -> void:
+	var f := int(time / DB.FLOOR_TIME) + 1
+	if f != floor_n:
+		floor_n = f
+		_new_floor()
+	if time >= 900.0:
+		_achieve("endless_15")
+
+
+func _floor_tag() -> void:
+	hud.call("mode_tag", "無限城・第 %d 層%s" % [floor_n, "・修羅" if hard else ""], Color(1.0, 0.55, 0.5) if hard else Color(0.85, 0.75, 1.0))
+
+
+func alive_bosses() -> Array:
+	return enemies.filter(func(e: Enemy) -> bool: return is_instance_valid(e) and e.is_boss and not e.dead)
+
+
+func _new_floor() -> void:
+	var f := floor_n
+	_floor_tag()
+	flash_amt = 0.6
+	shake(5.0)
+	Snd.play("alert2")
+	Fx.ring(fx_layer, player.position, Color(0.8, 0.6, 1.0), 8.0, 260.0, 0.8)
+	hud.call("banner", "無限城", "第 %d 層　妖氣更濃了……" % f, Color(0.85, 0.7, 1.0))
+	G.meta["infinite_best"] = maxi(int(G.meta.get("infinite_best", 0)), f)
+	if f >= 5:
+		_achieve("infinite_5")
+	if f >= 10:
+		_achieve("infinite_10")
+	if f >= 20:
+		_achieve("infinite_20")
+	var pool: Array = DB.INFINITE_BOSSES
+	if f % 3 == 0:
+		# 每 3 層一隻首領；每 15 層（同時是 5 的倍數）兩隻
+		hud.call("warning")
+		Snd.play("alert")
+		Snd.music(DB.STAGES[stage]["boss_music"])
+		spawn_boss(pool[(f / 3 - 1) % pool.size()], false)
+		if f % 5 == 0:
+			spawn_boss(pool[(f / 3 + 5) % pool.size()], false)
+	elif f % 5 == 0:
+		# 5 的倍數層：兩隻首領同時出現
+		hud.call("warning")
+		Snd.play("alert")
+		Snd.music(DB.STAGES[stage]["boss_music"])
+		spawn_boss(pool[(f / 5 + 1) % pool.size()], false)
+		spawn_boss(pool[(f / 5 + 6) % pool.size()], false)
+	elif f >= 4 and alive_bosses().size() < 3:
+		# 第 4 層起的其他樓層：中頭目
+		var mids := ["giantfrog", "giantflam", "giantspirit", "demoncyclop", "giantfrog2"]
+		spawn_boss(mids[f % mids.size()], true)
+		Snd.play("alert")
+	if f % 2 == 0:
+		_ev_ring()
+	else:
+		_ev_meteor()
 
 
 func _event_at(t: float, key: String, f: Callable) -> void:
@@ -756,7 +878,21 @@ func _event_at(t: float, key: String, f: Callable) -> void:
 
 func _hp_mul() -> float:
 	var m := time / 60.0
-	return float(DB.STAGES[stage]["hp_mul"]) * (1.0 + m * 0.33 + maxf(0.0, m - 5.0) * 0.25) * (1.6 if hard else 1.0)
+	var b := float(DB.STAGES[stage]["hp_mul"]) * (1.0 + m * 0.33 + maxf(0.0, m - 5.0) * 0.25) * (1.6 if hard else 1.0)
+	if stage == 5:
+		b *= pow(1.13, floor_n - 1)                                  # 無限城：每層 ×1.13，沒有上限
+	elif time > DB.STAGE_TIME:
+		b *= pow(1.10, (time - DB.STAGE_TIME) / 60.0)                # 無盡：8 分鐘後每分鐘 ×1.10，沒有上限
+	return b * pressure
+
+
+func _dmg_mul() -> float:
+	var d := 1.0 + minf(time / 600.0, 0.35)
+	if stage == 5:
+		d += (floor_n - 1) * 0.06
+	elif time > DB.STAGE_TIME:
+		d += (time - DB.STAGE_TIME) / 900.0
+	return d
 
 
 func _pick_enemy(sdef: Dictionary) -> String:
@@ -781,7 +917,7 @@ func clamp_world(p: Vector2) -> Vector2:
 
 func spawn_enemy(id: String, pos: Vector2, elite: bool) -> Enemy:
 	var e := Enemy.new()
-	e.setup(id, _hp_mul(), 1.0 + minf(time / 600.0, 0.35), elite)
+	e.setup(id, _hp_mul(), _dmg_mul(), elite)
 	if hard:
 		e.dmg *= 1.3
 	e.position = pos
@@ -798,9 +934,12 @@ func spawn_enemy(id: String, pos: Vector2, elite: bool) -> Enemy:
 
 func spawn_boss(bid: String, mid: bool) -> void:
 	var b := Boss.new()
-	var bm := float(DB.STAGES[stage]["hp_mul"]) * (1.0 + time / 60.0 * 0.15) * (1.6 if hard else 1.0) * (1.0 + bosses_killed * 0.7)
+	# v1.4：首領整體 ×1.3；無盡每擊倒一隻再 +90%；無限城每層 ×1.15
+	var bm := float(DB.STAGES[stage]["hp_mul"]) * (1.0 + time / 60.0 * 0.15) * (1.6 if hard else 1.0) * (1.0 + bosses_killed * 0.9) * BOSS_MUL
+	if stage == 5:
+		bm = 0.6 * pow(1.15, floor_n - 1) * (1.0 + floor_n * 0.1) * (1.6 if hard else 1.0) * BOSS_MUL
 	b.setup_boss(bid, bm, mid, self)
-	b.position = clamp_world(player.position + Vector2(0, -150))
+	b.position = clamp_world(player.position + Vector2.from_angle(-PI * 0.5 + randf_range(-0.8, 0.8)) * 150.0)
 	actors.add_child(b)
 	enemies.append(b)
 	boss = b
@@ -882,6 +1021,13 @@ func _update_meteors(dt: float) -> void:
 		else:
 			keep.append(m)
 	meteors = keep
+
+
+func _ev_midboss2() -> void:
+	# v1.4：每關 6 分鐘多一隻中頭目（借用下一關的中頭目）
+	spawn_boss(DB.STAGES[stage % 4 + 1]["midboss"], true)
+	hud.call("toast", "第二隻中頭目來襲！", Color(1.0, 0.6, 0.4))
+	Snd.play("alert")
 
 
 func _ev_midboss() -> void:
@@ -1009,7 +1155,16 @@ func _update_enemies(dt: float) -> void:
 func hurt_player(amount: float, from: Vector2) -> void:
 	if player.invuln > 0.0 or over or test_god:
 		return
-	var a := maxf(1.0, amount - float(st["armor"]))
+	# 不動護符：護盾完全抵擋一次
+	if shield_charges > 0:
+		shield_charges -= 1
+		player.invuln = 0.5
+		Snd.play("ice", -2.0, 0.05, 1.4)
+		Fx.anim(fx_layer, "FX/Magic/Shield/SpriteSheetBlue.png", player.position + Vector2(0, -6), 6, 18.0, 2.2, 0.0, true)
+		Fx.ring(fx_layer, player.position + Vector2(0, -6), Color(0.5, 0.85, 1.0), 6.0, 46.0, 0.35)
+		return
+	# 護甲最多只能擋掉 80%，金剛身再按比例減傷
+	var a := maxf(maxf(1.0, amount * 0.2), amount - float(st["armor"])) * float(st["dmg_taken"])
 	player.hp -= a
 	player.invuln = 0.6
 	player.hurt_t = 0.15
@@ -1021,8 +1176,55 @@ func hurt_player(amount: float, from: Vector2) -> void:
 	Fx.burst(fx_layer, player.position + Vector2(0, -6), Color(1, 0.3, 0.3), 8, 60.0)
 	if boss and is_instance_valid(boss) and not boss.dead:
 		no_hit_boss = false
+	if player.hp < float(st["max_hp"]) * 0.3 and float(st["ls_cd"]) > 0.0 and laststand_cd <= 0.0:
+		player.hp = maxf(player.hp, 1.0)   # 致命一擊也能撐住
+		_last_stand()
 	if player.hp <= 0.0:
 		_player_down()
+
+
+## 九死一生：低血量時爆發
+func _last_stand() -> void:
+	laststand_cd = float(st["ls_cd"])
+	player.invuln = float(st["ls_inv"])
+	player.hp = minf(float(st["max_hp"]), player.hp + float(st["max_hp"]) * float(st["ls_heal"]))
+	flash_amt = 0.8
+	shake(8.0)
+	Snd.play("powerup", 2.0)
+	hud.call("toast", "九死一生！", Color(1.0, 0.85, 0.4))
+	Fx.ring(fx_layer, player.position, Color(1.0, 0.85, 0.4), 10.0, 150.0, 0.6)
+	Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetSpark2.png", player.position + Vector2(0, -6), 5, 14.0, 3.0, 0.0, true, Color(1.0, 0.9, 0.5))
+	for e in query(player.position, 120.0):
+		var en: Enemy = e
+		damage_enemy(en, 30.0 * float(st["might"]), player.position, 260.0, "laststand")
+	_achieve("last_stand")
+
+
+func _update_survival(dt: float) -> void:
+	leech_budget = minf(leech_budget + dt * (3.0 + int(passives.get("leech", 0))), 3.0 + int(passives.get("leech", 0)))
+	if laststand_cd > 0.0:
+		laststand_cd -= dt
+	var smax := int(st.get("shield_max", 0))
+	if smax > 0 and shield_charges < smax:
+		shield_t += dt
+		if shield_t >= float(st["shield_cd"]):
+			shield_t = 0.0
+			shield_charges += 1
+			Fx.ring(fx_layer, player.position + Vector2(0, -6), Color(0.5, 0.85, 1.0, 0.8), 4.0, 26.0, 0.3)
+	if smax > 0:
+		if shield_node == null:
+			shield_node = Node2D.new()
+			var g := Sprite2D.new()
+			g.texture = Fx.ring_tex()
+			g.material = Fx.additive()
+			shield_node.add_child(g)
+			fx_layer.add_child(shield_node)
+		shield_node.visible = shield_charges > 0
+		shield_node.position = player.position + Vector2(0, -6)
+		var g2 := shield_node.get_child(0) as Sprite2D
+		var pul := 1.0 + sin(time * 5.0) * 0.05
+		g2.scale = Vector2.ONE * (20.0 + shield_charges * 3.0) * 2.0 / 128.0 * pul
+		g2.modulate = Color(0.5, 0.85, 1.0, 0.25 + 0.15 * shield_charges)
 
 
 func _player_down() -> void:
@@ -1094,6 +1296,11 @@ func _update_projs(dt: float) -> void:
 				var want := ((n[0] as Node2D).position - pr.position).normalized() * pr.vel.length()
 				pr.vel = pr.vel.lerp(want, minf(1.0, dt * pr.homing))
 		pr.step(dt, pp)
+		if pr.pull > 0.0:
+			for e in query(pr.position, pr.radius * 2.6):
+				var pe: Enemy = e
+				if not pe.is_boss:
+					pe.knock = (pr.position - pe.position).normalized() * pr.pull
 		if pr.hostile:
 			if pr.position.distance_to(pp) < pr.radius + 4.0:
 				hurt_player(pr.dmg, pr.position)
@@ -1146,6 +1353,15 @@ func _explode(p: Proj) -> void:
 		Snd.play("hit", -8.0, 0.2, 1.3)
 		_kill_proj(p)
 		return
+	if p.weapon == "smoke" or p.weapon == "dokugiri":
+		var ev := p.weapon == "dokugiri"
+		damage_area(p.position, p.explode_r, p.dmg, 40.0, p.weapon)
+		Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", p.position, 6, 14.0, p.explode_r / 10.0, 0.0, true, Color(0.75, 1.0, 0.6))
+		Fx.ring(fx_layer, p.position, Color(0.6, 1.0, 0.5, 0.8), 4.0, p.explode_r * 1.1, 0.3)
+		Snd.play("explode", -9.0, 0.1, 1.2)
+		wpn.add_cloud(p.position, int(p.get_meta("lv", 1)), ev)
+		_kill_proj(p)
+		return
 	var big := p.weapon == "gouka"
 	var r := p.explode_r
 	damage_area(p.position, r, p.dmg, 50.0, p.weapon)
@@ -1188,7 +1404,7 @@ func damage_enemy(en: Enemy, amount: float, from: Vector2, knock: float, src: St
 	if en.dead:
 		return
 	var crit := randf() < float(st["crit"])
-	var a := amount * (2.0 if crit else 1.0) * randf_range(0.9, 1.1)
+	var a := amount * (float(st.get("crit_dmg", 2.0)) if crit else 1.0) * randf_range(0.9, 1.1)
 	en.hp -= a
 	dmg_stats[src] = float(dmg_stats.get(src, 0.0)) + a
 	en.hit_flash()
@@ -1201,6 +1417,8 @@ func damage_enemy(en: Enemy, amount: float, from: Vector2, knock: float, src: St
 	if show_fx:
 		Snd.play("hit", -10.0, 0.15)
 	if en.hp <= 0.0:
+		if src == "dokugiri":
+			player.hp = minf(float(st["max_hp"]), player.hp + 0.5)
 		kill_enemy(en, true)
 
 
@@ -1317,6 +1535,11 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 		_add_combo()
 		if wpn.has("aura").get("evo", false) and en.position.distance_to(player.position) < 80.0:
 			player.hp = minf(float(st["max_hp"]), player.hp + 0.4)
+		var lh := float(st.get("leech", 0.0))
+		if lh > 0.0 and leech_budget > 0.0:
+			var h := minf(lh, leech_budget)
+			leech_budget -= h
+			player.hp = minf(float(st["max_hp"]), player.hp + h)
 	# 死亡特效
 	var pos := en.position
 	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos + Vector2(0, -5), 6, 20.0, 0.7 if not en.elite else 1.4)
@@ -1443,10 +1666,10 @@ func _boss_killed(b: Boss) -> void:
 		Snd.music(DB.STAGES[stage]["music"])
 	elif endless:
 		bosses_killed += 1
-		next_boss_t = time + 150.0
+		next_boss_t = time + ENDLESS_BOSS_GAP
 		_make_pickup("chest", 3, b.position)
 		Snd.music(DB.STAGES[stage]["music"])
-		if bosses_killed == 1:
+		if bosses_killed == 1 and stage <= 4:
 			var key := "clear_%d" % stage
 			if not key in G.meta["cleared"]:
 				G.meta["cleared"].append(key)
@@ -1454,6 +1677,8 @@ func _boss_killed(b: Boss) -> void:
 			hud.call("banner", "無盡之夜", DB.BOSSES[b.boss_id]["name"] + " 被擊敗了！妖怪仍在湧來……", Color(0.7, 0.85, 1.0))
 		else:
 			hud.call("banner", "擊破！", "第 %d 隻首領：%s" % [bosses_killed, DB.BOSSES[b.boss_id]["name"]], Color(1, 0.85, 0.4))
+		if alive_bosses().filter(func(x: Enemy) -> bool: return x != b).size() > 0:
+			Snd.music(DB.STAGES[stage]["boss_music"])
 		for e in enemies:
 			if e != b and not (e as Enemy).is_boss and randf() < 0.6:
 				kill_enemy(e, true)
@@ -1809,7 +2034,7 @@ func _achieve(id: String) -> void:
 
 # ============================================================ 百鬼夜行
 func ally_cap() -> int:
-	return 8 + G.shop_level("parade") * 2
+	return 8 + mini(G.shop_level("parade"), int(DB.SHOP_SOFT_CAP["parade"])) * 2
 
 
 func recruit(id: String, tier: int) -> void:
@@ -1990,8 +2215,9 @@ func add_weapon(id: String) -> void:
 func upgrade_options(n: int) -> Array:
 	var cands: Array = []
 	for w in weapons:
-		if int(w["lvl"]) < 5 and not bool(w["evo"]):
-			cands.append({"type": "weapon", "id": w["id"], "lvl": int(w["lvl"]) + 1, "w": 10})
+		# 等級無上限：5 級以後（含進化後）是「超越強化」
+		var wl := int(w["lvl"])
+		cands.append({"type": "weapon", "id": w["id"], "lvl": wl + 1, "w": 10 if wl < 5 else 5, "evo": bool(w["evo"])})
 	if weapons.size() < 6:
 		for id in DB.WEAPONS:
 			if wpn.has(id).is_empty():
@@ -2000,8 +2226,8 @@ func upgrade_options(n: int) -> Array:
 		var lv := int(passives.get(id, 0))
 		if lv == 0 and passives.size() >= 6:
 			continue
-		if lv < int(DB.PASSIVES[id]["max"]):
-			cands.append({"type": "passive", "id": id, "lvl": lv + 1, "w": 8 if lv > 0 else 6})
+		var pw := 6 if lv == 0 else (8 if lv < int(DB.PASSIVES[id]["max"]) else 4)
+		cands.append({"type": "passive", "id": id, "lvl": lv + 1, "w": pw})
 	var out: Array = []
 	while out.size() < n and not cands.is_empty():
 		var total := 0
@@ -2028,6 +2254,8 @@ func apply_upgrade(o: Dictionary) -> void:
 				add_weapon(o["id"])
 			else:
 				w["lvl"] = int(w["lvl"]) + 1
+				if int(w["lvl"]) >= 10:
+					_achieve("weapon_10")
 		"passive":
 			passives[o["id"]] = int(passives.get(o["id"], 0)) + 1
 		"evo":
@@ -2105,7 +2333,7 @@ func _end_run(win: bool) -> void:
 	victory = win
 	G.delete_run_save()
 	var cleared_now := false
-	if win:
+	if win and stage <= 4:
 		var key := "clear_%d" % stage
 		if not key in G.meta["cleared"]:
 			G.meta["cleared"].append(key)

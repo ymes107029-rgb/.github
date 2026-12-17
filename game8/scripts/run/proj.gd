@@ -28,6 +28,8 @@ var anim_t := 0.0
 var trail_color := Color(0, 0, 0, 0)
 var trail_t := 0.0
 var dead := false
+var pull := 0.0           # >0：把周圍敵人吸向中心（旋風）
+var curve := 0.0          # >0：每秒轉彎角度（螺旋前進）
 
 
 func make(tex_path: String, frames: int, glow_color: Color, glow_size: float, scl: float = 1.0) -> void:
@@ -55,6 +57,8 @@ func step(delta: float, player_pos: Vector2) -> void:
 			vel = vel.lerp(back.normalized() * 260.0, minf(1.0, delta * 5.0))
 			if back.length() < 12.0 and boom_t > 0.8:
 				ttl = 0.0
+	if curve != 0.0:
+		vel = vel.rotated(curve * delta)
 	position += vel * delta
 	if spin != 0.0:
 		sprite.rotation += spin * delta

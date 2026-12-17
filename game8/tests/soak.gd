@@ -19,6 +19,8 @@ func _ready() -> void:
 		var stage: int = (i % 4) + 1
 		plan.append({"char": cid, "stage": stage, "endless": i % 3 == 1, "hard": i % 4 == 2})
 		i += 1
+	plan.append({"char": "aoi", "stage": 5, "endless": true, "hard": false})
+	plan.append({"char": "kage", "stage": 5, "endless": true, "hard": true})
 	for p in plan:
 		await _one_run(p)
 	# 選單畫面
@@ -43,6 +45,19 @@ func _one_run(p: Dictionary) -> void:
 	await get_tree().process_frame
 	r._play_story()
 	await _drive(r, 3.0)
+	# v1.4 新武器與保命裝也一起跑
+	var nw: Array = ["kusari", "smoke", "wind", "beam"]
+	var sv: Array = ["shield", "guard", "leech", "laststand"]
+	var k0 := DB.CHAR_ORDER.find(p["char"]) + int(p["stage"])
+	for j in 2:
+		var wid: String = nw[(k0 + j) % 4]
+		if r.wpn.has(wid).is_empty():
+			r.add_weapon(wid)
+			r.weapons[-1]["lvl"] = 5
+			r.weapons[-1]["evo"] = j == 1
+	r.passives[sv[k0 % 4]] = 3
+	r.passives[sv[(k0 + 1) % 4]] = 7
+	r.recalc_stats()
 	var checkpoints := [100.0, 195.0, 232.0, 262.0, 312.0, 395.0, 474.0]
 	for t in checkpoints:
 		if not is_instance_valid(r) or r.over:
@@ -83,8 +98,15 @@ func _one_run(p: Dictionary) -> void:
 		r.test_god = false
 		r.revives_left = 0
 		r.player.invuln = 0.0
+		r.shield_charges = 0
+		r.laststand_cd = 9999.0
 		r.hurt_player(99999.0, r.player.position)
-		await get_tree().create_timer(2.5).timeout
+		# 等結算畫面出現（期間若有升級介面就解除暫停）
+		for w in 300:
+			if r.victory or r.overlay_layer.get_children().any(func(c: Node) -> bool: return c.get_script().resource_path.get_file() == "result_ui.gd"):
+				break
+			get_tree().paused = false
+			await get_tree().create_timer(0.02).timeout
 	print("SOAK 結束：等級 %d 擊殺 %d 時間 %.0f 連斬最高 %d 勝利 %s" % [r.level, r.kills, r.time, r.best_combo, r.victory])
 	main.show_screen("title", {})
 	await _frames(10)

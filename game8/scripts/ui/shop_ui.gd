@@ -72,25 +72,24 @@ func _refresh() -> void:
 		var nm := UiKit.label(d["name"], 11)
 		nm.custom_minimum_size = Vector2(56, 0)
 		h.add_child(nm)
-		var pips := UiKit.label("◆".repeat(lv) + "◇".repeat(mx - lv), 11, Color(1, 0.75, 0.3))
+		# 等級無上限：前 mx 級用寶石表示，之後顯示等級數字
+		var pips := UiKit.label(("◆".repeat(lv) + "◇".repeat(mx - lv)) if lv < mx else "Lv %d ＋" % lv, 11, Color(1, 0.75, 0.3) if lv < mx else Color(0.8, 0.7, 1.0))
 		pips.custom_minimum_size = Vector2(62, 0)
 		h.add_child(pips)
-		var cost: int = DB.SHOP_COST[lv] if lv < mx else 0
-		var b := UiKit.button("已滿級" if lv >= mx else "%d 金" % cost, func() -> void: _buy(id), 76)
-		b.disabled = lv >= mx or int(G.meta["gold"]) < cost
+		var cost: int = DB.shop_cost(lv)
+		var b := UiKit.button("%d 金" % cost, func() -> void: _buy(id), 76)
+		b.disabled = int(G.meta["gold"]) < cost
 		var desc: String = d["desc"]
-		b.mouse_entered.connect(func() -> void: info.text = "%s：%s（目前 Lv %d / %d）" % [d["name"], desc, lv, mx])
-		b.focus_entered.connect(func() -> void: info.text = "%s：%s（目前 Lv %d / %d）" % [d["name"], desc, lv, mx])
+		var capn: String = ("（效果最多算到 Lv %d）" % int(DB.SHOP_SOFT_CAP[id])) if DB.SHOP_SOFT_CAP.has(id) else ""
+		b.mouse_entered.connect(func() -> void: info.text = "%s：%s（目前 Lv %d，等級無上限）%s" % [d["name"], desc, lv, capn])
+		b.focus_entered.connect(func() -> void: info.text = "%s：%s（目前 Lv %d，等級無上限）%s" % [d["name"], desc, lv, capn])
 		h.add_child(b)
 		grid.add_child(h)
 
 
 func _buy(id: String) -> void:
 	var lv := G.shop_level(id)
-	var mx: int = DB.SHOP[id]["max"]
-	if lv >= mx:
-		return
-	var cost: int = DB.SHOP_COST[lv]
+	var cost: int = DB.shop_cost(lv)
 	if int(G.meta["gold"]) < cost:
 		Snd.play("ui_back")
 		return

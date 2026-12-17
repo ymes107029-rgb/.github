@@ -115,6 +115,18 @@ const WEAPONS := {
 	"arrow": {"name": "破魔矢", "icon": "Items/Weapons/Bow/Sprite.png", "icon_frames": 1,
 		"desc": ["朝血量最多的敵人射出無限穿透的箭。", "多射 1 支。", "傷害 +50%。", "多射 1 支。", "傷害 +50%、冷卻 -20%。"],
 		"evo": "hamaya", "evo_need": "luck"},
+	"kusari": {"name": "鎖鐮", "icon": "Items/Weapons/Whip/Sprite.png", "icon_frames": 1,
+		"desc": ["甩出鎖鐮繞身旋轉一圈，擊退周圍敵人。", "鎖鏈範圍 +25%。", "傷害 +40%。", "連續甩兩圈。", "傷害 +40%、冷卻 -20%。"],
+		"evo": "shura", "evo_need": "guard"},
+	"smoke": {"name": "煙玉", "icon": "FX/Projectile/CanonBall.png", "icon_frames": 5,
+		"desc": ["投出煙玉炸開毒霧，持續傷害並減速敵人。", "毒霧範圍 +30%。", "多投 1 顆。", "毒傷 +60%、毒霧多留 1 秒。", "多投 1 顆、爆炸傷害 +50%。"],
+		"evo": "dokugiri", "evo_need": "leech"},
+	"wind": {"name": "風遁・旋風", "icon": "FX/Projectile/ShurikenMagic.png", "icon_frames": 2,
+		"desc": ["放出緩慢前進的旋風，把敵人捲進中心反覆切割。", "多 1 道旋風。", "傷害 +40%。", "旋風變大 30%、多持續 1 秒。", "多 1 道旋風、傷害 +40%。"],
+		"evo": "kamikaze", "evo_need": "shield"},
+	"beam": {"name": "光遁・破邪光", "icon": "Items/Weapons/MagicWand/Sprite.png", "icon_frames": 1,
+		"desc": ["朝瞄準方向射出貫穿一切的光束。", "左右再多 1 道光束。", "傷害 +40%。", "光束加粗 50%、射程 +30%。", "四方同時發射、傷害 +30%。"],
+		"evo": "amaterasu", "evo_need": "laststand"},
 }
 const EVOLUTIONS := {
 	"fuma": {"name": "風魔大手裡劍", "from": "shuriken", "desc": "巨大的迴旋手裡劍，無限穿透並會飛回手中。", "icon": "FX/Projectile/BigShuriken.png", "icon_frames": 2},
@@ -126,20 +138,29 @@ const EVOLUTIONS := {
 	"hyakki": {"name": "百鬼護法", "from": "spirit", "desc": "八道鬼火環繞並向外爆發。", "icon": "Items/Scroll/ScrollFire.png", "icon_frames": 1},
 	"kyuukon": {"name": "吸魂結界", "from": "aura", "desc": "巨大結界吸引敵人，擊殺時回復生命。", "icon": "Items/Scroll/ScrollPlant.png", "icon_frames": 1},
 	"chiretsu": {"name": "地裂天崩", "from": "rock", "desc": "八方同時隆起巨岩，暈眩命中的敵人。", "icon": "Items/Scroll/ScrollRock.png", "icon_frames": 1},
+	"shura": {"name": "修羅鎖鐮", "from": "kusari", "desc": "雙鎖鐮連甩三圈，範圍大增並短暫暈眩敵人。", "icon": "Items/Weapons/Whip/Sprite.png", "icon_frames": 1},
+	"dokugiri": {"name": "毒霧地獄", "from": "smoke", "desc": "三顆巨型煙玉，毒霧更大更久，減速 60%，霧中擊殺會回血。", "icon": "FX/Projectile/CanonBall.png", "icon_frames": 5},
+	"kamikaze": {"name": "神風", "from": "wind", "desc": "三道巨大旋風螺旋擴散，強力吸住整群敵人。", "icon": "FX/Projectile/ShurikenMagic.png", "icon_frames": 2},
+	"amaterasu": {"name": "天照", "from": "beam", "desc": "十字光束繞身旋轉半圈，焚盡周圍一切。", "icon": "Items/Weapons/MagicWand/Sprite.png", "icon_frames": 1},
 	"hamaya": {"name": "天之破魔矢", "from": "arrow", "desc": "巨箭齊射，並從天降下破魔箭雨。", "icon": "Items/Weapons/Bow2/Sprite.png", "icon_frames": 1},
 }
 
 # ---------------- 被動 ----------------
+# 等級沒有上限："max" 之前用 desc，之後每級用 over（超越強化）。
 const PASSIVES := {
-	"might": {"name": "鬼神之力", "icon": "Items/Food/Beaf.png", "desc": "全傷害 +10%。", "max": 5},
-	"speed": {"name": "疾風草鞋", "icon": "Items/Food/TeaLeaf.png", "desc": "移動速度 +8%。", "max": 5},
-	"armor": {"name": "鐵壁護甲", "icon": "Items/Food/Nut.png", "desc": "受到傷害 -1、生命上限 +10%。", "max": 5},
-	"vital": {"name": "大福飯糰", "icon": "Items/Food/Onigiri.png", "desc": "生命上限 +20，每秒回復 +0.3。", "max": 5},
-	"magnet": {"name": "招魂磁石", "icon": "Items/Food/FortuneCookie.png", "desc": "拾取範圍 +30%。", "max": 5},
-	"haste": {"name": "神速卷軸", "icon": "Items/Scroll/ScrollEmpty.png", "desc": "武器冷卻 -8%。", "max": 5},
-	"amount": {"name": "分身之術", "icon": "Items/Food/Sushi.png", "desc": "投射物數量 +1（每 2 級）。", "max": 4},
-	"area": {"name": "結印之手", "icon": "Items/Food/Noodle.png", "desc": "攻擊範圍 +10%。", "max": 5},
-	"luck": {"name": "幸運御守", "icon": "Items/Food/Honey.png", "desc": "暴擊率 +5%、幸運 +10%。", "max": 5},
+	"might": {"name": "鬼神之力", "icon": "Items/Food/Beaf.png", "desc": "全傷害 +10%。", "max": 5, "over": "全傷害再 +10%。"},
+	"speed": {"name": "疾風草鞋", "icon": "Items/Food/TeaLeaf.png", "desc": "移動速度 +8%。", "max": 5, "over": "移動速度再 +3%（最高 +100%）。"},
+	"armor": {"name": "鐵壁護甲", "icon": "Items/Food/Nut.png", "desc": "受到傷害 -1、生命上限 +10%。", "max": 5, "over": "受到傷害再 -1、生命上限 +5%。"},
+	"vital": {"name": "大福飯糰", "icon": "Items/Food/Onigiri.png", "desc": "生命上限 +20，每秒回復 +0.3。", "max": 5, "over": "生命上限 +20，每秒回復 +0.3。"},
+	"magnet": {"name": "招魂磁石", "icon": "Items/Food/FortuneCookie.png", "desc": "拾取範圍 +30%。", "max": 5, "over": "拾取範圍再 +15%。"},
+	"haste": {"name": "神速卷軸", "icon": "Items/Scroll/ScrollEmpty.png", "desc": "武器冷卻 -8%。", "max": 5, "over": "武器冷卻再 -3%（最低為原本的 25%）。"},
+	"amount": {"name": "分身之術", "icon": "Items/Food/Sushi.png", "desc": "投射物數量 +1（每 2 級）。", "max": 4, "over": "投射物再 +1（每 2 級，最多 +4），之後每級全傷害 +6%。"},
+	"area": {"name": "結印之手", "icon": "Items/Food/Noodle.png", "desc": "攻擊範圍 +10%。", "max": 5, "over": "攻擊範圍再 +5%（最高 +120%）。"},
+	"luck": {"name": "幸運御守", "icon": "Items/Food/Honey.png", "desc": "暴擊率 +5%、幸運 +10%。", "max": 5, "over": "暴擊率 +5%（最高 80%）、暴擊傷害 +10%。"},
+	"shield": {"name": "不動護符", "icon": "Items/Other/Letter.png", "desc": "定時張開護盾，完全抵擋一次傷害（每級冷卻縮短，Lv3、Lv6 多存一層）。", "max": 5, "over": "護盾冷卻再縮短（最短 4 秒）。"},
+	"guard": {"name": "金剛身", "icon": "Items/Treasure/SilverCup.png", "desc": "受到的傷害 -8%。", "max": 5, "over": "受到的傷害再 -4%（最多減 70%）。"},
+	"leech": {"name": "噬魂勾玉", "icon": "Items/Potion/Hear.png", "desc": "每擊敗 1 隻妖怪回復 0.15 生命（每秒最多回 3＋等級）。", "max": 5, "over": "擊殺回復再 +0.1。"},
+	"laststand": {"name": "九死一生", "icon": "Items/Potion/Medipack.png", "desc": "生命低於 30% 時爆發：無敵 2 秒、震飛周圍妖怪並回復生命（冷卻 60 秒，每級 -6 秒）。", "max": 5, "over": "回復量 +3%、無敵 +0.2 秒、冷卻再 -2 秒（最短 20 秒）。"},
 }
 
 # ---------------- 怪物 ----------------
@@ -199,6 +220,18 @@ const BOSSES := {
 	"redsamurai": {"name": "鬼王・朱天", "title": "百鬼之首", "idle": "Actor/Boss/GiantRedSamurai/Idle.png", "move": "Actor/Boss/GiantRedSamurai/Walk.png",
 		"fw": 96, "fh": 48, "face": "Actor/Boss/GiantRedSamurai/Faceset.png", "hp": 13000.0, "spd": 48.0, "dmg": 30.0,
 		"patterns": ["charge", "slash", "spiral", "summon", "burst", "teleport"]},
+	"giantfrog2": {"name": "毒沼大蝦蟆", "title": "腐沼之主", "idle": "Actor/Boss/GiantFrog2/Idle.png", "move": "Actor/Boss/GiantFrog2/Jump.png",
+		"fw": 40, "fh": 40, "face": "Actor/Boss/GiantFrog2/Faceset.png", "hp": 2400.0, "spd": 38.0, "dmg": 22.0,
+		"patterns": ["jump", "nova", "burst", "summon", "jump"]},
+	"demoncyclop2": {"name": "青鬼", "title": "鐵門的看守", "idle": "Actor/Boss/DemonCyclop2/Idle.png", "move": "Actor/Boss/DemonCyclop2/Walk.png",
+		"fw": 50, "fh": 50, "face": "Actor/Boss/DemonCyclop2/Faceset.png", "hp": 4800.0, "spd": 44.0, "dmg": 26.0,
+		"patterns": ["charge", "jump", "nova", "charge", "burst"]},
+	"racoongold": {"name": "金狸大明神", "title": "黃金的化身", "idle": "Actor/Boss/GiantRacoonGold/Idle.png", "move": "Actor/Boss/GiantRacoonGold/Jump.png",
+		"fw": 60, "fh": 60, "face": "Actor/Boss/GiantRacoonGold/Faceset.png", "hp": 6400.0, "spd": 46.0, "dmg": 26.0,
+		"patterns": ["charge", "spiral", "jump", "nova", "summon", "teleport"]},
+	"tengublue": {"name": "蒼天狗", "title": "天頂的支配者", "idle": "Actor/Boss/TenguBlue/Walk.png", "move": "Actor/Boss/TenguBlue/Walk.png",
+		"fw": 82, "fh": 82, "face": "Actor/Boss/TenguBlue/Faceset.png", "hp": 9000.0, "spd": 50.0, "dmg": 30.0,
+		"patterns": ["teleport", "nova", "spiral", "charge", "slash", "burst"]},
 }
 
 # ---------------- 關卡 ----------------
@@ -216,6 +249,9 @@ const STORY := {
 	4: [["Actor/Characters/Master/Faceset.png", "老師父", "這就是鬼之城……百鬼夜行的源頭。九卷祕卷指引了你來到這裡。"],
 		["Actor/Characters/Master/Faceset.png", "老師父", "城主赤鬼武者就在深處。去吧，結束這場長夜！"],
 		["@", "", "四夜的戰鬥，就為了這一刻。上吧！"]],
+	5: [["Actor/Characters/Master/Faceset.png", "老師父", "無限城……傳說中沒有盡頭的妖之城。每往上一層，妖怪就更多、更強。"],
+		["Actor/Characters/Master/Faceset.png", "老師父", "每 3 層有首領鎮守，每 5 層會有兩隻首領同時出現。能爬到第幾層，就看你的本事了。"],
+		["@", "", "沒有盡頭也無所謂，我會一直爬上去！"]],
 }
 
 const STAGES := {
@@ -235,9 +271,18 @@ const STAGES := {
 		"enemies": [["flam", 0], ["skullblue", 30], ["kappared", 80], ["dragon", 140], ["cyclope2", 220], ["skull", 260]],
 		"elite": ["cyclope2", "dragon"], "midboss": "demoncyclop", "boss": "redsamurai", "hp_mul": 1.8,
 		"desc": "鬼門的盡頭。百鬼之首正在等待挑戰者。", "unlock": "clear_3"},
+	5: {"name": "無限城", "sub": "無盡之塔", "floor": "dungeon", "music": "dark_castle", "boss_music": "final_area",
+		"enemies": [["slime", 0], ["butterfly", 15], ["lizard", 30], ["spirit", 50], ["flam", 70], ["skull", 90], ["spider", 110], ["kappa", 130], ["skullblue", 150],
+			["reptile", 150], ["dragon", 180], ["kappared", 210], ["beast", 240], ["octopus", 270], ["cyclope2", 300]],
+		"elite": ["kappared", "cyclope2"], "midboss": "giantfrog2", "boss": "demoncyclop2", "hp_mul": 1.0,
+		"desc": "沒有盡頭的妖之城。每 90 秒上一層，妖怪無限變多變強。", "unlock": ""},
 }
+const FLOOR_TIME := 90.0     # 無限城每層秒數
+const INFINITE_BOSSES := ["giantfrog2", "demoncyclop2", "racoongold", "tengublue", "giantracoon", "bluesamurai", "tengu", "redsamurai",
+	"giantfrog", "giantflam", "giantspirit", "demoncyclop"]
 const STAGE_TIME := 480.0   # 8 分鐘後首領登場
 const MIDBOSS_TIME := 240.0
+const MIDBOSS2_TIME := 360.0   # v1.4：第二隻中頭目
 
 # ---------------- 商店 ----------------
 const SHOP := {
@@ -254,6 +299,14 @@ const SHOP := {
 	"reroll": {"name": "占卜", "desc": "升級時可重抽選項 +1 次", "max": 3, "icon": "Items/Food/FortuneCookie.png"},
 }
 const SHOP_COST := [120, 260, 480, 800, 1200]
+const SHOP_SOFT_CAP := {"cooldown": 12, "speed": 10, "parade": 8}   # 效果上限（等級可以繼續買，但數值不再增加）
+
+
+## 商店價格：前 5 級照表，之後每級 +600，等級沒有上限。
+func shop_cost(lv: int) -> int:
+	if lv < SHOP_COST.size():
+		return SHOP_COST[lv]
+	return 1200 + (lv - 4) * 600
 
 # ---------------- 成就 ----------------
 const ACHIEVEMENTS := {
@@ -276,6 +329,11 @@ const ACHIEVEMENTS := {
 	"all_chars": {"name": "八方忍眾", "desc": "解鎖全部 8 名角色。"},
 	"parade_full": {"name": "百鬼夜行", "desc": "一局中讓百鬼夜行隊伍排滿。"},
 	"fusion": {"name": "大妖合體", "desc": "讓三隻同種夥伴合體成大妖。"},
+	"infinite_5": {"name": "登城", "desc": "到達無限城第 5 層。"},
+	"infinite_10": {"name": "十層之壁", "desc": "到達無限城第 10 層。"},
+	"infinite_20": {"name": "天守閣", "desc": "到達無限城第 20 層。"},
+	"weapon_10": {"name": "超越極限", "desc": "任一武器達到 Lv 10。"},
+	"last_stand": {"name": "九死一生", "desc": "在九死一生的爆發中活下來。"},
 }
 
 

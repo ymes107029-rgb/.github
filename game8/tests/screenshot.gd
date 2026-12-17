@@ -199,3 +199,49 @@ func _run_shots() -> void:
 	r.try_parade()
 	await _wait(0.35)
 	await _shot("18_parade_charge")
+	# v1.4：新武器（鎖鐮、煙玉、風遁、光遁）
+	get_tree().paused = false
+	G.pending_run = {"stage": 3, "char": "aoi", "seed": 31, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	r.weapons.clear()
+	for id in ["kusari", "smoke", "wind", "beam"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+	r.passives = {"shield": 3, "guard": 2}
+	r.recalc_stats()
+	r.shield_charges = 2
+	r.level = 18
+	r.time = 200.0
+	await _wait(7.0)
+	await _shot("19_new_weapons")
+	for w in r.weapons:
+		w["evo"] = true
+	await _wait(3.0)
+	r.wpn.fire(r.wpn.has("beam"))
+	await _wait(0.5)
+	await _shot("20_evolved_new")
+	# v1.4：無限城（多首領同時出現）
+	get_tree().paused = false
+	G.pending_run = {"stage": 5, "char": "kage", "seed": 51, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["arrow", "thunder", "beam"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 8
+	r.weapons[1]["evo"] = true
+	r.level = 33
+	r.recalc_stats()
+	r.time = DB.FLOOR_TIME * 4 - 1.0
+	await _wait(5.0)
+	await _shot("21_infinite_castle")
+	get_tree().paused = false
+	main.show_screen("select", {})
+	await _wait(0.5)
+	main.current.call("_pick_stage", 5)
+	await _wait(0.4)
+	await _shot("22_select_infinite")

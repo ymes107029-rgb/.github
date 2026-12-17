@@ -156,6 +156,30 @@ func think(delta: float, player_pos: Vector2, run: Node) -> Vector2:
 				shots_left = 1
 				state_t = 0.35
 			return Vector2.ZERO
+		"nova_wind":
+			_set_tex(tex_idle)
+			if state_t <= 0.0:
+				_clear_tele()
+				state = "nova"
+				shots_left = 4 if enraged else 3
+				state_t = 0.0
+			return Vector2.ZERO
+		"nova":
+			# 新招式「妖氣環爆」：連續數圈交錯的環狀彈幕
+			_set_tex(tex_idle)
+			if state_t <= 0.0:
+				if shots_left > 0:
+					shots_left -= 1
+					var nn := 26 if enraged else 20
+					var off2 := (shots_left % 2) * PI / nn
+					for i in nn:
+						run.call("enemy_shoot", position + Vector2(0, -fh * 0.4), Vector2.from_angle(off2 + TAU * i / nn), dmg * 0.55, 1)
+					run.call("shake", 2.0)
+					Snd.play("magic", -1.0, 0.05, 0.8)
+					state_t = 0.32
+				else:
+					_to_walk(2.0)
+			return Vector2.ZERO
 		"slash_wind":
 			_set_tex(tex_idle)
 			if state_t <= 0.0:
@@ -168,6 +192,9 @@ func think(delta: float, player_pos: Vector2, run: Node) -> Vector2:
 
 func _next_pattern(patterns: Array, player_pos: Vector2) -> void:
 	var p: String = patterns[pattern_i % patterns.size()]
+	# 暴走後有機率使出環爆
+	if enraged and randf() < 0.25:
+		p = "nova"
 	pattern_i += 1
 	if randf() < 0.3:
 		pattern_i += 1
@@ -196,6 +223,12 @@ func _next_pattern(patterns: Array, player_pos: Vector2) -> void:
 		"teleport":
 			state = "teleport"
 			state_t = 0.3
+		"nova":
+			state = "nova_wind"
+			state_t = 0.7
+			_clear_tele()
+			tele = run_ref.call("telegraph_circle", position, 40.0, 0.7)
+			Snd.play("strange", -2.0)
 		"slash":
 			state = "slash_wind"
 			state_t = 0.75

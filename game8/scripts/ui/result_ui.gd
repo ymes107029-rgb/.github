@@ -8,14 +8,14 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := UiKit.dim(self, 0.0)
 	create_tween().tween_property(bg, "color:a", 0.78, 0.5)
-	var title := UiKit.label(("無盡之夜・終" if run.endless and win else "凱旋！") if win else "力盡倒下……", 22, Color(1, 0.85, 0.4) if win else Color(1, 0.5, 0.5), 4)
+	var title := UiKit.label(("無限城・第 %d 層" % run.floor_n) if run.stage == 5 else (("無盡之夜・終" if run.endless and win else "凱旋！") if win else "力盡倒下……"), 22, Color(1, 0.85, 0.4) if win else Color(1, 0.5, 0.5), 4)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	title.offset_left = -200
 	title.offset_right = 200
 	title.offset_top = 18
-	var sub := UiKit.label(DB.STAGES[run.stage]["name"] + ("　已平定" if win else "　再接再厲"), 11, Color(0.9, 0.9, 0.95))
+	var sub := UiKit.label(DB.STAGES[run.stage]["name"] + (("　最高紀錄第 %d 層" % int(G.meta.get("infinite_best", 0))) if run.stage == 5 else ("　已平定" if win else "　再接再厲")), 11, Color(0.9, 0.9, 0.95))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(sub)
 	sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -54,6 +54,8 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	]
 	if run.endless:
 		stats.append(["擊破首領", str(run.bosses_killed)])
+	if run.stage == 5:
+		stats.append(["到達樓層", "第 %d 層" % run.floor_n])
 	for s in stats:
 		var row := HBoxContainer.new()
 		var a := UiKit.label(s[0], 11, Color(0.8, 0.8, 0.85))
@@ -70,7 +72,8 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	var names := {"shuriken": "手裡劍", "fuma": "風魔大手裡劍", "kunai": "苦無", "senbon": "千本苦無", "katana": "居合斬",
 		"mikazuki": "月牙・居合", "fireball": "火遁", "fireball5": "火遁", "gouka": "業火", "fire_zone": "火焰地帶", "thunder": "雷遁",
 		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "revive": "替身術",
-		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨", "parade": "百鬼夜行"}
+		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨", "parade": "百鬼夜行", "kusari": "鎖鐮", "shura": "修羅鎖鐮", "smoke": "煙玉", "dokugiri": "毒霧地獄",
+		"wind": "風遁・旋風", "kamikaze": "神風", "beam": "光遁・破邪光", "amaterasu": "天照", "laststand": "九死一生"}
 	var merged := {}
 	for k in run.dmg_stats:
 		var nm: String = names.get(k, k)

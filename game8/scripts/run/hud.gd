@@ -590,8 +590,16 @@ func combo(n: int, ratio: float) -> void:
 	combo_box.create_tween().tween_property(combo_box, "scale", Vector2.ONE, 0.12)
 
 
+var mode_lbl: Label
+
+
 func mode_tag(text: String, color: Color) -> void:
+	if mode_lbl and is_instance_valid(mode_lbl):
+		mode_lbl.text = text
+		mode_lbl.add_theme_color_override("font_color", color)
+		return
 	var l := lbl(text, 11, color)
+	mode_lbl = l
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(l)
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

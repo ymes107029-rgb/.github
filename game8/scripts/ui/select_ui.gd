@@ -108,10 +108,10 @@ func open(_args: Dictionary) -> void:
 	sp.position = Vector2(330, 44)
 	sp.size = Vector2(294, 262)
 	var sv := VBoxContainer.new()
-	sv.add_theme_constant_override("separation", 5)
+	sv.add_theme_constant_override("separation", 2)
 	sp.add_child(sv)
 	sv.add_child(UiKit.label("戰場", 11, Color(1, 0.85, 0.6)))
-	for n in [1, 2, 3, 4]:
+	for n in [1, 2, 3, 4, 5]:
 		var unlocked2 := G.is_stage_unlocked(n)
 		if n == 4 and not unlocked2:
 			var lk := UiKit.label("？？？　（通關雪見神社後出現）", 11, Color(0.6, 0.6, 0.65))
@@ -240,12 +240,12 @@ func _pick_stage(n: int) -> void:
 	for k in stage_btns:
 		(stage_btns[k] as Button).modulate = Color(1, 1, 1) if k == n else Color(0.8, 0.8, 0.85)
 	var d: Dictionary = DB.STAGES[n]
-	stage_desc.text = d["desc"] + "\n難度：" + "★".repeat(n)
+	stage_desc.text = d["desc"] + ("\n難度：∞（無上限）" if n == 5 else "\n難度：" + "★".repeat(n))
 	if endless_btn:
 		_refresh_modes()
 	for c in boss_row.get_children():
 		c.queue_free()
-	for pair in [["中頭目", d["midboss"]], ["首領", d["boss"]]]:
+	for pair in ([["中頭目", d["midboss"]], ["首領", d["boss"]]] if n != 5 else [["守門", d["midboss"]], ["首領", "tengublue"]]):
 		var b: Dictionary = DB.BOSSES[pair[1]]
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiKit.TB.np(12, 5, Vector4(6, 5, 8, 5)))
@@ -272,8 +272,8 @@ func _go() -> void:
 	if not G.is_char_unlocked(sel_char):
 		Snd.play("ui_back")
 		return
-	var cleared: bool = ("clear_%d" % sel_stage) in G.meta["cleared"]
-	G.pending_run = {"stage": sel_stage, "char": sel_char, "endless": endless_on and cleared, "hard": hard_on and cleared}
+	var cleared: bool = ("clear_%d" % sel_stage) in G.meta["cleared"] or sel_stage == 5
+	G.pending_run = {"stage": sel_stage, "char": sel_char, "endless": (endless_on and cleared) or sel_stage == 5, "hard": hard_on and cleared}
 	G.delete_run_save()
 	G.goto("run")
 
@@ -284,6 +284,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _refresh_modes() -> void:
+	if sel_stage == 5:
+		endless_btn.disabled = true
+		hard_btn.disabled = false
+		endless_btn.text = "無盡：固定開啟"
+		endless_btn.modulate = Color(0.75, 0.9, 1.15)
+		hard_btn.text = "修羅難度：" + ("開" if hard_on else "關")
+		hard_btn.modulate = Color(1.25, 0.75, 0.7) if hard_on else Color.WHITE
+		var bf := int(G.meta.get("infinite_best", 0))
+		mode_info.text = ("最高到達第 %d 層　" % bf if bf > 0 else "") + ("修羅：妖怪血量 +60%、攻擊 +30%，金幣 ×1.5" if hard_on else "每 90 秒上一層，越往上越多越強")
+		return
 	var cleared: bool = ("clear_%d" % sel_stage) in G.meta["cleared"]
 	endless_btn.disabled = not cleared
 	hard_btn.disabled = not cleared

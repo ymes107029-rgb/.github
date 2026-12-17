@@ -39,7 +39,9 @@ func open(_args: Dictionary) -> void:
 		left.add_child(r)
 	left.add_child(UiKit.label("", 11))
 	left.add_child(UiKit.label("【畫面】", 11, Color(1, 0.8, 0.5)))
-	left.add_child(UiKit.label("左上：生命、奧義、衝刺、忍術與道具\n上方：經驗條與存活時間\n右上：擊敗數與金幣", 11))
+	left.add_child(UiKit.label("左上：生命、奧義、衝刺、忍術與道具\n上方：經驗條與存活時間　右上：擊敗數與金幣", 11))
+	left.add_child(UiKit.label("【v1.4 新內容】", 11, Color(1, 0.8, 0.5)))
+	left.add_child(UiKit.label("・等級無上限：忍術 5 級後可「超越強化」\n・保命道具：不動護符、金剛身、噬魂勾玉、九死一生\n・新戰場「無限城」：每 90 秒上一層，沒有盡頭", 11))
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
 	right.custom_minimum_size = Vector2(290, 0)
@@ -51,7 +53,7 @@ func open(_args: Dictionary) -> void:
 		"・打倒妖怪會掉落寶石，收集寶石就能升級，\n　從三個選項中挑一個強化。",
 		"・精英妖怪（金色描邊）必掉寶箱與妖魂。",
 		"・忍術 Lv5＋對應道具，開寶箱即可「進化」！",
-		"・4 分鐘中頭目、8 分鐘首領，擊敗即通關。",
+		"・4、6 分鐘中頭目，8 分鐘首領，擊敗即通關。",
 		"・地圖上的祠堂：站在光圈裡祈禱可獲得祝福。",
 		"・打破罐子可能出現料理、磁石、火遁卷軸\n　或冰封全場的「雪女之淚」。",
 		"・連續擊敗妖怪累積「連斬」，每 50 連斬有獎勵。",

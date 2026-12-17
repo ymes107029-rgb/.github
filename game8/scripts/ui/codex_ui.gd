@@ -108,7 +108,7 @@ func _show(t: String) -> void:
 				v.add_child(UiKit.label(d2["title"] if known2 else "尚未遭遇", 11, Color(0.85, 0.85, 0.9)))
 				h.add_child(v)
 				body.add_child(h)
-			info.text = "首領會在 4 分鐘（中頭目）與 8 分鐘（首領）出現。"
+			info.text = "中頭目在 4、6 分鐘出現，首領在 8 分鐘出現；無限城每 3 層一隻首領。"
 		"wpn":
 			for wid in DB.WEAPONS:
 				var w: Dictionary = DB.WEAPONS[wid]
@@ -129,7 +129,7 @@ func _show(t: String) -> void:
 				dl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 				dl.custom_minimum_size = Vector2(570, 0)
 				body.add_child(dl)
-			info.text = "武器升到 5 級並持有對應道具後，打開寶箱就會進化。"
+			info.text = "武器 5 級＋持有對應道具，開寶箱即進化。5 級後可無限升級，每級傷害 +12%。"
 		"ach":
 			var got := 0
 			for id in DB.ACHIEVEMENTS:
@@ -169,6 +169,8 @@ func _show(t: String) -> void:
 				var eb: float = float(G.meta["endless_best"].get(str(n3), 0.0))
 				if eb > 0.0:
 					lines.append("%s 無盡最佳：%02d:%02d" % [DB.STAGES[n3]["name"], int(eb) / 60, int(eb) % 60])
+			if int(G.meta.get("infinite_best", 0)) > 0:
+				lines.append("無限城 最高樓層：第 %d 層" % int(G.meta["infinite_best"]))
 			if not G.meta["hard_cleared"].is_empty():
 				lines.append("修羅難度通關：%d 關" % G.meta["hard_cleared"].size())
 			for l in lines:

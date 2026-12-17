@@ -75,14 +75,29 @@ static func upgrade_info(o: Dictionary, run: Node) -> Dictionary:
 		"weapon":
 			var d: Dictionary = DB.WEAPONS[id]
 			var lv: int = o["lvl"]
-			var desc: String = d["desc"][lv - 1]
-			return {"name": d["name"], "icon": _atlas(d["icon"], int(d["icon_frames"])), "tag": "新武器！" if lv == 1 else "Lv %d → %d" % [lv - 1, lv],
-				"desc": desc, "color": Color(0.55, 0.85, 1.0), "kind": "忍術"}
+			var nm: String = d["name"]
+			var ic := _atlas(d["icon"], int(d["icon_frames"]))
+			if bool(o.get("evo", false)):
+				var ed: Dictionary = DB.EVOLUTIONS[d["evo"]]
+				nm = ed["name"]
+				ic = _atlas(ed["icon"], int(ed["icon_frames"]))
+			var desc: String
+			if lv <= 5:
+				desc = d["desc"][lv - 1]
+			else:
+				# 超越強化：等級沒有上限
+				desc = "超越強化：此武器傷害 +12%%（目前 +%d%%）。" % [(lv - 5) * 12]
+				if (lv - 5) % 3 == 0:
+					desc += "冷卻 -5%。"
+			return {"name": nm, "icon": ic, "tag": "新武器！" if lv == 1 else "Lv %d → %d" % [lv - 1, lv],
+				"desc": desc, "color": Color(0.55, 0.85, 1.0) if lv <= 5 else Color(0.75, 0.7, 1.0), "kind": "忍術" if lv <= 5 else "超越強化"}
 		"passive":
 			var p: Dictionary = DB.PASSIVES[id]
 			var lv2: int = o["lvl"]
+			var over := lv2 > int(p["max"])
 			return {"name": p["name"], "icon": Fx.tex(p["icon"]), "tag": "新道具！" if lv2 == 1 else "Lv %d → %d" % [lv2 - 1, lv2],
-				"desc": p["desc"], "color": Color(0.6, 1.0, 0.6), "kind": "道具"}
+				"desc": String(p["over"]) if over else String(p["desc"]), "color": Color(0.6, 1.0, 0.6) if not over else Color(0.75, 0.7, 1.0),
+				"kind": "道具" if not over else "超越強化"}
 		"evo":
 			var e: Dictionary = DB.EVOLUTIONS[DB.WEAPONS[id]["evo"]]
 			return {"name": e["name"], "icon": _atlas(e["icon"], int(e["icon_frames"])), "tag": "進化！", "desc": e["desc"],

@@ -7,17 +7,19 @@ func _ready() -> void:
 	var main := preload("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await get_tree().process_frame
-	G.pending_run = {"stage": 4, "char": "kage", "seed": 7, "auto_test": true, "god": true, "endless": true}
+	var inf := "--inf" in OS.get_cmdline_user_args()
+	G.pending_run = {"stage": 5 if inf else 4, "char": "kage", "seed": 7, "auto_test": true, "god": true, "endless": true}
 	main.show_screen("run", {})
 	var r: Run = main.current
 	await get_tree().process_frame
-	for id in ["shuriken", "kunai", "rock", "arrow", "thunder", "aura"]:
+	for id in (["kusari", "smoke", "wind", "beam", "thunder", "aura"] if inf else ["shuriken", "kunai", "rock", "arrow", "thunder", "aura"]):
 		r.add_weapon(id)
 	for w in r.weapons:
 		w["lvl"] = 5
+		w["evo"] = inf
 	r.passives = {"amount": 4, "area": 5, "haste": 5, "might": 5}
 	r.recalc_stats()
-	r.time = 700.0
+	r.time = DB.FLOOR_TIME * 11 + 5.0 if inf else 700.0
 	r.racoon_time = -1.0
 	for i in 600:
 		await get_tree().physics_frame

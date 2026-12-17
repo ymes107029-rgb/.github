@@ -15,10 +15,10 @@ func _ready() -> void:
 	main.show_screen("run", {})
 	var r: Run = main.current
 	var f := 0
-	while is_instance_valid(r) and not r.over and f < 60 * 560:
+	while is_instance_valid(r) and not r.over and f < 60 * (1800 if stage == 5 else 560):
 		await get_tree().physics_frame
 		f += 1
 		if r.boss and is_instance_valid(r.boss) and not r.boss.is_mid and f % 600 == 0:
 			print("BAL 首領血量 %.0f/%.0f" % [r.boss.hp, r.boss.max_hp])
-	print("BAL 關卡 %d：時間 %.0f 等級 %d 擊殺 %d 首領擊破 %d 死亡 %s 武器 %s" % [stage, r.time, r.level, r.kills, r.bosses_killed, r.player.dead, str(r.weapons.map(func(w): return "%s%d" % [w["id"], w["lvl"]]))])
+	print("BAL 樓層 %d　" % r.floor_n if stage == 5 else "", "BAL 關卡 %d：時間 %.0f 等級 %d 擊殺 %d 首領擊破 %d 死亡 %s 武器 %s" % [stage, r.time, r.level, r.kills, r.bosses_killed, r.player.dead, str(r.weapons.map(func(w): return "%s%d" % [w["id"], w["lvl"]]))])
 	get_tree().quit()

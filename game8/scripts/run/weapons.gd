@@ -10,14 +10,32 @@ var aura_node: Node2D
 var aura_t := 0.0
 var zero_t := 6.0
 var quakes: Array = []        # 岩突排程 [延遲, 位置, 半徑, 傷害, 暈眩秒數]
+var sweeps: Array = []        # 鎖鐮 {t, dur, a0, r, dmg, seg, evo, node, dir}
+var clouds: Array = []        # 煙玉毒霧 {pos, r, dmg, ttl, tick, slow, evo, node}
+var rays: Array = []          # 天照旋轉光束 {t, dur, a0, len, w, dmg, tick, node}
 
 
 func _init(r: Run) -> void:
 	run = r
 
 
+var cur_mult := 1.0           # 目前發射中武器的「超越強化」傷害倍率
+
+
 func st(k: String) -> float:
+	if k == "might":
+		return float(run.st[k]) * cur_mult
 	return float(run.st[k])
+
+
+## 5 級以上每級傷害 +12%（沒有上限）
+static func over_mult(lvl: int) -> float:
+	return 1.0 + 0.12 * maxi(0, lvl - 5)
+
+
+## 5 級以上每 3 級冷卻 -5%（最低 50%）
+static func over_cd(lvl: int) -> float:
+	return maxf(0.5, pow(0.95, floori(maxi(0, lvl - 5) / 3.0)))
 
 
 func amount() -> int:
@@ -30,10 +48,15 @@ func update(delta: float) -> void:
 			continue
 		w["t"] -= delta
 		if w["t"] <= 0.0:
-			w["t"] = fire(w) * st("cooldown")
+			cur_mult = over_mult(int(w["lvl"]))
+			w["t"] = fire(w) * st("cooldown") * over_cd(int(w["lvl"]))
+			cur_mult = 1.0
 	_update_orbs(delta)
 	_update_aura(delta)
 	_update_quakes(delta)
+	_update_sweeps(delta)
+	_update_clouds(delta)
+	_update_rays(delta)
 
 
 func has(id: String) -> Dictionary:
@@ -249,7 +272,279 @@ func fire(w: Dictionary) -> float:
 					sky_arrow((e as Node2D).position, 30.0 * st("might"))
 			Snd.play("throw", -2.0, 0.1, 1.6)
 			return (1.4 * (0.8 if lv >= 5 else 1.0)) if not big2 else 1.3
+		"kusari":
+			# 鎖鐮：繞身甩一圈（分 8 段判定）
+			var a0 := run.aim_dir().angle()
+			if evo:
+				for k in 3:
+					_add_sweep(a0 + k * 0.4, 70.0 * st("area"), 16.0 * st("might"), k * 0.32, 0.3, true, 1 if k % 2 == 0 else -1)
+					_add_sweep(a0 + PI + k * 0.4, 70.0 * st("area"), 16.0 * st("might"), k * 0.32, 0.3, true, 1 if k % 2 == 0 else -1)
+				Snd.play("slash", 0.0, 0.1, 0.7)
+				return 1.6
+			var rk := 44.0 * (1.25 if lv >= 2 else 1.0) * st("area")
+			var dk := 11.0 * (1.4 if lv >= 3 else 1.0) * (1.4 if lv >= 5 else 1.0) * st("might")
+			_add_sweep(a0, rk, dk, 0.0, 0.32, false, 1)
+			if lv >= 4:
+				_add_sweep(a0, rk, dk, 0.36, 0.32, false, -1)
+			Snd.play("slash", -4.0, 0.1, 0.9)
+			return 2.0 * (0.8 if lv >= 5 else 1.0)
+		"smoke":
+			var nb := (3 if evo else 1 + (1 if lv >= 3 else 0) + (1 if lv >= 5 else 0)) + amount()
+			var tg2: Array = run.random_enemies(nb, 220.0)
+			for i in nb:
+				var tp: Vector2
+				if i < tg2.size():
+					tp = (tg2[i] as Node2D).position
+				else:
+					tp = run.player.position + Vector2.from_angle(randf() * TAU) * randf_range(50, 130)
+				var pb: Proj = run.spawn_proj("FX/Projectile/CanonBall.png", 5, p, (tp - p).normalized() * 180.0,
+						(16.0 if evo else 10.0 * (1.5 if lv >= 5 else 1.0)) * st("might"), 6.0, 0, 2.0, Color(0.6, 0.9, 0.4, 0.45), 20.0, 1.3 if evo else 1.0)
+				pb.target = tp
+				pb.explode_r = (34.0 if evo else 26.0) * st("area")
+				pb.weapon = "dokugiri" if evo else "smoke"
+				pb.spin = 10.0
+				pb.anim_frames = 1
+				pb.set_meta("lv", lv)
+			Snd.play("throw", -4.0, 0.1, 0.6)
+			return 2.4 if evo else 2.6
+		"wind":
+			var nw := (3 if evo else 1 + (1 if lv >= 2 else 0) + (1 if lv >= 5 else 0)) + amount()
+			var ab := run.aim_dir().angle()
+			for i in nw:
+				var aw := ab + (TAU * i / nw if evo else (i - (nw - 1) * 0.5) * 0.5)
+				var big3 := evo
+				var sz := (1.8 if big3 else (1.3 if lv >= 4 else 1.0)) * st("area")
+				var pw: Proj = run.spawn_proj("FX/Magic/Aura/SpriteSheetWhite.png", 4, p, Vector2.from_angle(aw) * (70.0 if big3 else 85.0),
+						(10.0 if big3 else 8.0 * (1.4 if lv >= 3 else 1.0) * (1.4 if lv >= 5 else 1.0)) * st("might"),
+						14.0 * sz, -1, (4.0 if big3 else (3.5 if lv >= 4 else 2.5)), Color(0.55, 1.0, 0.85, 0.35), 40.0 * sz, 1.3 * sz)
+				pw.rehit = 0.4 if big3 else 0.35
+				pw.pull = 110.0 if big3 else 60.0
+				pw.face_vel = false
+				pw.anim_fps = 14.0
+				pw.knock = 0.0
+				pw.weapon = "kamikaze" if big3 else "wind"
+				pw.sprite.modulate = Color(0.75, 1.0, 0.9, 0.9)
+				pw.sprite.material = Fx.additive()
+				pw.trail_color = Color(0.5, 1.0, 0.8, 0.15)
+				if big3:
+					pw.curve = 1.1
+			Snd.play("dash", -6.0, 0.1, 1.3)
+			return 2.2 if evo else 2.4
+		"beam":
+			var abm := run.aim_dir().angle()
+			if evo:
+				rays.append({"t": 0.0, "dur": 1.2, "a0": abm, "len": 260.0 * st("area"), "w": 16.0 * st("area"), "dmg": 18.0 * st("might"), "tick": 0.0, "node": null})
+				Snd.play("magic", 0.0, 0.05, 0.6)
+				run.shake(3.0)
+				return 3.0
+			var dirs2: Array = [abm]
+			if lv >= 2:
+				dirs2 = [abm, abm - 0.35, abm + 0.35]
+			if lv >= 5:
+				dirs2 = [abm, abm + PI * 0.5, abm + PI, abm + PI * 1.5]
+			var bl := 200.0 * (1.3 if lv >= 4 else 1.0) * st("area")
+			var bw := 10.0 * (1.5 if lv >= 4 else 1.0) * st("area")
+			var bd := 17.0 * (1.4 if lv >= 3 else 1.0) * (1.3 if lv >= 5 else 1.0) * st("might")
+			for a in dirs2:
+				beam_line(p, Vector2.from_angle(a), bl, bw, bd, "beam")
+			Snd.play("magic", -4.0, 0.1, 1.5)
+			return 1.9
 	return 1.0
+
+
+## 光束：線段判定＋發光線條
+func beam_line(from: Vector2, dirv: Vector2, length: float, width: float, dmg: float, src: String, fx: bool = true) -> void:
+	var to := from + dirv * length
+	for e in run.query(from + dirv * length * 0.5, length * 0.5 + width):
+		var en: Enemy = e
+		var q := Geometry2D.get_closest_point_to_segment(en.position + Vector2(0, -6), from, to)
+		if q.distance_to(en.position + Vector2(0, -6)) <= width + en.radius:
+			run.damage_enemy(en, dmg, from, 20.0, src, fx)
+	run._hit_breakables(from + dirv * length * 0.5, minf(length * 0.5, 60.0))
+	if not fx:
+		return
+	for k in 2:
+		var ln := Line2D.new()
+		ln.points = PackedVector2Array([from, to])
+		ln.width = width * (2.2 if k == 0 else 0.9)
+		ln.default_color = Color(1.0, 0.9, 0.55, 0.45) if k == 0 else Color(1.0, 1.0, 0.95, 0.95)
+		ln.material = Fx.additive()
+		ln.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		ln.end_cap_mode = Line2D.LINE_CAP_ROUND
+		run.fx_layer.add_child(ln)
+		var tw := ln.create_tween()
+		tw.tween_property(ln, "width", 0.0, 0.22).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(ln, "modulate:a", 0.0, 0.22)
+		tw.tween_callback(ln.queue_free)
+	Fx.glow(run.fx_layer, from, Color(1.0, 0.95, 0.6, 0.8), width * 4.0, 0.2)
+	Fx.glow(run.fx_layer, to, Color(1.0, 0.9, 0.5, 0.6), width * 3.0, 0.2)
+
+
+func _add_sweep(a0: float, r: float, dmg: float, delay: float, dur: float, evo: bool, dirn: int) -> void:
+	sweeps.append({"t": -delay, "dur": dur, "a0": a0, "r": r, "dmg": dmg, "seg": 0, "evo": evo, "node": null, "dir": dirn})
+
+
+func _update_sweeps(delta: float) -> void:
+	if sweeps.is_empty():
+		return
+	var keep: Array = []
+	var c: Vector2 = run.player.position + Vector2(0, -6)
+	for sw in sweeps:
+		sw["t"] += delta
+		if sw["t"] < 0.0:
+			keep.append(sw)
+			continue
+		var r: float = sw["r"]
+		var prog := minf(1.0, float(sw["t"]) / float(sw["dur"]))
+		var a: float = float(sw["a0"]) + TAU * prog * int(sw["dir"])
+		if sw["node"] == null:
+			var n := Node2D.new()
+			var chain := Line2D.new()
+			chain.width = 2.0
+			chain.default_color = Color(0.75, 0.75, 0.82)
+			chain.texture_mode = Line2D.LINE_TEXTURE_NONE
+			n.add_child(chain)
+			var trail := Line2D.new()
+			trail.width = 7.0
+			trail.default_color = Color(1.0, 0.55, 0.45, 0.45) if sw["evo"] else Color(0.75, 0.9, 1.0, 0.4)
+			trail.material = Fx.additive()
+			n.add_child(trail)
+			var sickle := Sprite2D.new()
+			sickle.texture = Fx.tex("Items/Weapons/Whip/Sprite.png")
+			sickle.scale = Vector2.ONE * (1.6 if sw["evo"] else 1.2)
+			n.add_child(sickle)
+			run.fx_layer.add_child(n)
+			sw["node"] = n
+		var node: Node2D = sw["node"]
+		var tip := c + Vector2.from_angle(a) * r
+		(node.get_child(0) as Line2D).points = PackedVector2Array([c, tip])
+		var tr := node.get_child(1) as Line2D
+		var pts := PackedVector2Array()
+		for k in 7:
+			pts.append(c + Vector2.from_angle(a - int(sw["dir"]) * k * 0.12) * r * 0.97)
+		tr.points = pts
+		var sk := node.get_child(2) as Sprite2D
+		sk.position = tip
+		sk.rotation = a + PI * 0.5
+		# 分 8 段判定
+		var due := int(prog * 8.0)
+		while int(sw["seg"]) < due:
+			var sa: float = float(sw["a0"]) + TAU * (int(sw["seg"]) + 0.5) / 8.0 * int(sw["dir"])
+			run.damage_sector(c, Vector2.from_angle(sa), r + 6.0, PI / 8.0 + 0.01, float(sw["dmg"]), 15.0 if sw["evo"] else 40.0, "shura" if sw["evo"] else "kusari")
+			if sw["evo"]:
+				for e in run.query(c + Vector2.from_angle(sa) * r * 0.6, r * 0.5):
+					var en: Enemy = e
+					if not en.is_boss:
+						en.freeze_t = maxf(en.freeze_t, 0.3)
+			sw["seg"] = int(sw["seg"]) + 1
+		if prog >= 1.0:
+			var nd: Node2D = sw["node"]
+			var tw := nd.create_tween()
+			tw.tween_property(nd, "modulate:a", 0.0, 0.1)
+			tw.tween_callback(nd.queue_free)
+		else:
+			keep.append(sw)
+	sweeps = keep
+
+
+## 煙玉爆炸後留下毒霧（由 Run._explode 呼叫）
+func add_cloud(pos: Vector2, lv: int, evo: bool) -> void:
+	var r := (48.0 if evo else 32.0 * (1.3 if lv >= 2 else 1.0)) * st("area")
+	var d := (6.0 if evo else 2.5 * (1.6 if lv >= 4 else 1.0)) * float(run.st["might"]) * over_mult(lv)
+	var node := Node2D.new()
+	node.position = pos
+	node.z_index = -3
+	for k in (7 if evo else 5):
+		var b := Sprite2D.new()
+		b.texture = Fx.soft_tex()
+		b.material = Fx.additive()
+		b.modulate = Color(0.55, 0.9, 0.35, 0.22) if k % 2 == 0 else Color(0.7, 0.45, 0.95, 0.18)
+		b.position = Vector2.from_angle(TAU * k / 5.0) * r * 0.35
+		b.scale = Vector2.ONE * r / 16.0
+		node.add_child(b)
+	run.ground_fx.add_child(node)
+	node.scale = Vector2.ONE * 0.3
+	node.create_tween().tween_property(node, "scale", Vector2.ONE, 0.3).set_ease(Tween.EASE_OUT)
+	clouds.append({"pos": pos, "r": r, "dmg": d, "ttl": (6.0 if evo else (4.0 if lv >= 4 else 3.0)), "tick": 0.0,
+		"slow": 0.6 if evo else 0.4, "evo": evo, "node": node})
+
+
+func _update_clouds(delta: float) -> void:
+	if clouds.is_empty():
+		return
+	var keep: Array = []
+	for cl in clouds:
+		cl["ttl"] -= delta
+		cl["tick"] -= delta
+		var node: Node2D = cl["node"]
+		node.rotation += delta * 0.4
+		if cl["tick"] <= 0.0:
+			cl["tick"] = 0.3
+			for e in run.query(cl["pos"], cl["r"]):
+				var en: Enemy = e
+				run.damage_enemy(en, cl["dmg"], cl["pos"], 0.0, "dokugiri" if cl["evo"] else "smoke", false)
+				en.slow_t = 0.6
+				en.slow_amt = maxf(en.slow_amt, float(cl["slow"]))
+			if randf() < 0.5:
+				Fx.anim(run.fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", cl["pos"] + Vector2.from_angle(randf() * TAU) * randf() * float(cl["r"]) * 0.7,
+						6, 8.0, 0.8, 0.0, true, Color(0.6, 1.0, 0.5, 0.5))
+		if cl["ttl"] <= 0.0:
+			var tw := node.create_tween()
+			tw.tween_property(node, "modulate:a", 0.0, 0.4)
+			tw.tween_callback(node.queue_free)
+		else:
+			if cl["ttl"] < 0.6:
+				node.modulate.a = cl["ttl"] / 0.6
+			keep.append(cl)
+	clouds = keep
+
+
+func _update_rays(delta: float) -> void:
+	if rays.is_empty():
+		return
+	var keep: Array = []
+	var c: Vector2 = run.player.position + Vector2(0, -6)
+	for ry in rays:
+		ry["t"] += delta
+		var prog := minf(1.0, float(ry["t"]) / float(ry["dur"]))
+		var a: float = float(ry["a0"]) + PI * prog
+		if ry["node"] == null:
+			var n := Node2D.new()
+			for k in 8:
+				var ln := Line2D.new()
+				ln.width = float(ry["w"]) * (2.4 if k % 2 == 0 else 0.9)
+				ln.default_color = Color(1.0, 0.75, 0.35, 0.4) if k % 2 == 0 else Color(1.0, 1.0, 0.9, 0.95)
+				ln.material = Fx.additive()
+				ln.begin_cap_mode = Line2D.LINE_CAP_ROUND
+				ln.end_cap_mode = Line2D.LINE_CAP_ROUND
+				n.add_child(ln)
+			var core := Sprite2D.new()
+			core.texture = Fx.glow_tex()
+			core.material = Fx.additive()
+			core.modulate = Color(1.0, 0.85, 0.5, 0.8)
+			core.scale = Vector2.ONE * 1.2
+			n.add_child(core)
+			run.fx_layer.add_child(n)
+			ry["node"] = n
+		var node: Node2D = ry["node"]
+		node.position = c
+		var fade := 1.0 if prog < 0.85 else (1.0 - prog) / 0.15
+		for k in 4:
+			var dv := Vector2.from_angle(a + PI * 0.5 * k)
+			for j in 2:
+				var ln2 := node.get_child(k * 2 + j) as Line2D
+				ln2.points = PackedVector2Array([Vector2.ZERO, dv * float(ry["len"])])
+				ln2.modulate.a = fade
+		ry["tick"] -= delta
+		if ry["tick"] <= 0.0:
+			ry["tick"] = 0.15
+			for k in 4:
+				beam_line(c, Vector2.from_angle(a + PI * 0.5 * k), ry["len"], ry["w"], ry["dmg"], "amaterasu", false)
+		if prog >= 1.0:
+			node.queue_free()
+		else:
+			keep.append(ry)
+	rays = keep
 
 
 func _strongest(r: float) -> Enemy:
@@ -299,6 +594,7 @@ func _update_orbs(delta: float) -> void:
 	var w := has("spirit")
 	if w.is_empty():
 		return
+	cur_mult = over_mult(int(w["lvl"]))
 	var lv: int = w["lvl"]
 	var evo: bool = w["evo"]
 	var n := (8 if evo else 2 + (1 if lv >= 2 else 0) + (1 if lv >= 4 else 0)) + amount()
@@ -337,12 +633,14 @@ func _update_orbs(delta: float) -> void:
 		var s2: Sprite2D = o2.get_child(1)
 		s2.frame = int(Time.get_ticks_msec() / 90.0 + i) % 5
 		run.damage_circle_tick(o2.position, 9.0, dmg, "spirit%d" % i, 0.45, 25.0)
+	cur_mult = 1.0
 
 
 func _update_aura(delta: float) -> void:
 	var w := has("aura")
 	if w.is_empty():
 		return
+	cur_mult = over_mult(int(w["lvl"]))
 	var lv: int = w["lvl"]
 	var evo: bool = w["evo"]
 	var r := (78.0 if evo else 30.0 * (1.2 if lv >= 2 else 1.0) * (1.2 if lv >= 4 else 1.0)) * st("area")
@@ -383,3 +681,4 @@ func _update_aura(delta: float) -> void:
 		aura_t = 0.4 if evo else 0.5
 		var dmg := (14.0 if evo else 5.0 * (1.4 if lv >= 3 else 1.0) * (1.6 if lv >= 5 else 1.0)) * st("might")
 		run.aura_tick(run.player.position, r, dmg, 0.25 if lv >= 4 or evo else 0.0, evo)
+	cur_mult = 1.0
