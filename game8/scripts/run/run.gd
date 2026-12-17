@@ -85,6 +85,13 @@ var best_combo := 0
 var ult_active := false
 var meteors: Array = []           # 鬼火雨 [剩餘秒數, 位置, 已預警]
 const COMBO_WINDOW := 2.5
+# 百鬼夜行（收服的妖怪夥伴）
+var allies: Array = []
+var trail: Array = []              # 玩家走過的位置（新的在前），夥伴沿著它排隊
+var parade_cd := 0.0
+var parade_line: Line2D
+const PARADE_CD := 14.0
+const TRAIL_STEP := 5.0
 const ENDLESS_BOSSES := ["giantfrog", "giantflam", "giantspirit", "giantracoon", "bluesamurai", "tengu", "demoncyclop", "redsamurai"]
 
 
@@ -116,6 +123,10 @@ func _ready() -> void:
 		recalc_stats()
 		player.hp = st["max_hp"]
 		racoon_time = randf_range(150.0, 400.0) if randf() < 0.35 else -1.0
+		if char_id == "kage":
+			var first: Array = DB.STAGES[stage]["enemies"][0]
+			_add_ally(String(first[0]), 1, false)
+			_add_ally(String(first[0]), 1, false)
 	else:
 		_apply_resume(resume)
 	_spawn_breakables()
@@ -433,7 +444,7 @@ func to_save() -> Dictionary:
 		"shrines": shrines_used, "scrolls": scrolls_got, "midboss": midboss_done, "boss": boss_spawned,
 		"events": events_done.keys(), "racoon": racoon_time, "racoon_done": racoon_done,
 		"pending": pending_levels, "endless": endless, "hard": hard, "bosses_killed": bosses_killed,
-		"next_boss": next_boss_t, "best_combo": best_combo,
+		"next_boss": next_boss_t, "best_combo": best_combo, "allies": allies.map(func(a: Ally) -> Array: return [a.id, a.tier]),
 	}
 
 
@@ -467,6 +478,8 @@ func _apply_resume(r: Dictionary) -> void:
 	rerolls_left = int(r.get("rerolls", rerolls_left))
 	player.hp = minf(float(r["hp"]), st["max_hp"])
 	pending_levels = int(r.get("pending", 0))
+	for a in r.get("allies", []):
+		_add_ally(String(a[0]), int(a[1]), false)
 	bosses_killed = int(r.get("bosses_killed", 0))
 	next_boss_t = float(r.get("next_boss", -1.0))
 	best_combo = int(r.get("best_combo", 0))
@@ -507,6 +520,7 @@ func recalc_stats() -> void:
 	s["crit"] = 0.05 + float(cb.get("crit", 0.0)) + pl.call("luck") * 0.05
 	s["xp"] = 1.0 + float(cb.get("xp", 0.0)) + G.shop_level("xp") * 0.06
 	s["gold"] = 1.0 + G.shop_level("gold") * 0.1
+	s["ally"] = 1.0 + float(cb.get("ally", 0.0))
 	var old_max: float = st.get("max_hp", s["max_hp"])
 	st = s
 	if player and old_max < s["max_hp"]:
@@ -542,6 +556,7 @@ func _physics_process(delta: float) -> void:
 	_update_zones(dt)
 	_update_misc(dt)
 	_update_combo(dt)
+	_update_allies(dt)
 	_update_meteors(dt)
 	var t6 := Time.get_ticks_usec()
 	wpn.update(dt)
@@ -620,6 +635,10 @@ func _update_player(dt: float) -> void:
 			Fx.afterimage(fx_layer, player.sprite, Color(0.5, 0.8, 1.0, 0.55))
 	player.position = world.resolve(player.position + vel * dt, player.radius)
 	player.animate(dt)
+	if trail.is_empty() or player.position.distance_to(trail[0]) >= TRAIL_STEP:
+		trail.push_front(player.position)
+		if trail.size() > 240:
+			trail.pop_back()
 	# 腳步塵土
 	if mv != Vector2.ZERO and player.dash_t <= 0.0:
 		player.step_t -= dt
@@ -807,7 +826,7 @@ func _ev_ring() -> void:
 
 
 func _ev_parade() -> void:
-	hud.call("banner", "百鬼夜行", "妖怪大遊行穿過了戰場！", Color(1.0, 0.6, 0.9))
+	hud.call("banner", "妖怪大遊行", "一大群妖怪橫越戰場！", Color(1.0, 0.6, 0.9))
 	Snd.play("strange")
 	var side := 1.0 if randf() < 0.5 else -1.0
 	var ids := ["lantern", "flam", "skull", "spirit"]
@@ -1373,6 +1392,9 @@ func _drop(en: Enemy) -> void:
 		Snd.play("gold_big")
 		return
 	_make_pickup("xp", en.xp, pos)
+	if en.elite or randf() < 0.011 * float(st["luck"]):
+		var soul := _make_pickup("soul", 1, pos + Vector2(-6, 2))
+		soul.extra = en.id
 	if en.elite:
 		_make_pickup("chest", 1, pos + Vector2(8, 0))
 		for i in 10:
@@ -1411,6 +1433,9 @@ func _boss_killed(b: Boss) -> void:
 	_make_pickup("xp", 100 if b.is_mid else 300, b.position + Vector2(-10, 0))
 	if no_hit_boss:
 		_achieve("no_hit_boss")
+	var el: Array = DB.STAGES[stage]["elite"]
+	var bsoul := _make_pickup("soul", 2, b.position + Vector2(12, 0))
+	bsoul.extra = el[randi() % el.size()]
 	if b.is_mid:
 		midboss_done = true
 		_make_pickup("chest", 2, b.position)
@@ -1623,6 +1648,8 @@ func _collect(pk: Pickup) -> void:
 					q.spd = 0.0
 			Snd.play("bonus")
 			hud.call("toast", "招魂！所有寶石飛向你", Color(0.6, 0.9, 1.0))
+		"soul":
+			recruit(pk.extra, pk.value)
 		"tear":
 			post.set_shader_parameter("frost", 1.0)
 			var ftw := create_tween()
@@ -1778,6 +1805,120 @@ func _achieve(id: String) -> void:
 	if G.add_achievement(id):
 		hud.call("achievement", DB.ACHIEVEMENTS[id]["name"])
 		Snd.play("success")
+
+
+# ============================================================ 百鬼夜行
+func ally_cap() -> int:
+	return 8 + G.shop_level("parade") * 2
+
+
+func recruit(id: String, tier: int) -> void:
+	if not DB.ENEMIES.has(id):
+		return
+	if allies.size() >= ally_cap() and tier == 1:
+		add_xp(8.0)
+		gold += 5
+		hud.call("toast", "隊伍已滿：妖魂化為經驗與金幣", Color(0.6, 0.8, 1.0))
+		Snd.play("xp", -6.0)
+		return
+	if allies.size() >= ally_cap():
+		# 大妖之魂：替換掉一隻一般夥伴
+		for a in allies:
+			if (a as Ally).tier == 1:
+				_remove_ally(a)
+				break
+	_add_ally(id, tier, true)
+	_check_fusion(id)
+	if allies.size() >= ally_cap():
+		_achieve("parade_full")
+
+
+func _add_ally(id: String, tier: int, fx: bool) -> Ally:
+	var a := Ally.new()
+	a.setup(id, tier)
+	a.position = player.position + Vector2(randf_range(-10, 10), 10)
+	actors.add_child(a)
+	allies.append(a)
+	if fx:
+		Snd.play("magic", -2.0, 0.1, 1.2)
+		Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetWhite.png", a.position, 4, 12.0, 1.2, 0.0, true, Color(0.6, 0.85, 1.0))
+		Fx.ring(fx_layer, a.position, Color(0.6, 0.85, 1.0), 4, 40, 0.4)
+		var nm: String = DB.ENEMIES[id]["name"]
+		hud.call("toast", ("收服了%s！" if tier == 1 else "大妖之魂！收服了大%s！") % nm + "（百鬼 %d/%d）" % [allies.size(), ally_cap()], Color(0.6, 0.85, 1.0))
+	return a
+
+
+func _remove_ally(a: Ally) -> void:
+	allies.erase(a)
+	a.queue_free()
+
+
+func _check_fusion(id: String) -> void:
+	var same: Array = allies.filter(func(a: Ally) -> bool: return a.id == id and a.tier == 1)
+	if same.size() < 3:
+		return
+	var center := Vector2.ZERO
+	for i in 3:
+		center += (same[i] as Ally).position
+		_remove_ally(same[i])
+	center /= 3.0
+	var big := _add_ally(id, 2, false)
+	big.position = center
+	flash_amt = 0.5
+	shake(5.0)
+	Snd.play("powerup", 0.0, 0.0, 0.8)
+	Fx.ring(fx_layer, center, Color(1.0, 0.85, 0.35), 10, 120, 0.6)
+	Fx.anim(fx_layer, "FX/Magic/Circle/SpriteSheetSpark2.png", center + Vector2(0, -8), 5, 12.0, 3.0, 0.0, true, Color(1.0, 0.85, 0.4))
+	Fx.burst(fx_layer, center, Color(1.0, 0.85, 0.4), 20, 120.0, 0.6)
+	hud.call("banner", "大妖合體！", "三隻%s合而為一：大%s" % [DB.ENEMIES[id]["name"], DB.ENEMIES[id]["name"]], Color(1.0, 0.85, 0.4))
+	_achieve("fusion")
+
+
+func _update_allies(dt: float) -> void:
+	if parade_cd > 0.0:
+		parade_cd -= dt
+	if allies.is_empty():
+		return
+	var gap := 0
+	var idle := player.move_dir == Vector2.ZERO
+	var pts := PackedVector2Array([player.position + Vector2(0, -6)])
+	for i in allies.size():
+		var a: Ally = allies[i]
+		gap += 4 if a.tier == 1 else 6
+		var target: Vector2
+		if idle:
+			# 停下時圍成一圈護衛
+			var ring_r := 30.0 + (i / 6) * 18.0
+			target = player.position + Vector2.from_angle(time * 0.6 + TAU * i / mini(allies.size(), 6)) * ring_r
+		else:
+			target = trail[mini(gap, trail.size() - 1)] if not trail.is_empty() else player.position
+		a.tick(dt, self, target)
+		pts.append(a.position + Vector2(0, -6))
+	# 串起整支隊伍的靈火之線
+	if parade_line == null:
+		parade_line = Line2D.new()
+		parade_line.width = 2.0
+		parade_line.default_color = Color(0.45, 0.75, 1.0, 0.35)
+		parade_line.material = Fx.additive()
+		parade_line.joint_mode = Line2D.LINE_JOINT_ROUND
+		parade_line.z_index = -4
+		fx_layer.add_child(parade_line)
+	parade_line.visible = not idle
+	parade_line.points = pts
+
+
+func try_parade() -> void:
+	if allies.is_empty() or parade_cd > 0.0 or over or get_tree().paused:
+		return
+	parade_cd = PARADE_CD * float(st["cooldown"])
+	var dirv := aim_dir()
+	for i in allies.size():
+		(allies[i] as Ally).start_charge(dirv.rotated(randf_range(-0.12, 0.12)), i * 0.03)
+	Snd.play("strange", 2.0)
+	Snd.play("dash", 0.0, 0.0, 0.7)
+	shake(4.0)
+	hud.call("toast", "百鬼突擊！", Color(0.6, 0.85, 1.0))
+	Fx.ring(fx_layer, player.position, Color(0.6, 0.85, 1.0), 6, 90, 0.4)
 
 
 # ============================================================ 奧義
@@ -2010,6 +2151,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				try_dash()
 			KEY_Q, KEY_E:
 				try_ult()
+			KEY_R, KEY_F:
+				try_parade()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			try_dash()

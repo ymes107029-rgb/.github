@@ -117,6 +117,54 @@ func _sim(r: Run, seconds: float) -> void:
 		await get_tree().physics_frame
 
 
+func _test_parade() -> void:
+	var rp := _make_run({"stage": 1, "char": "kage", "seed": 13, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	ok(rp.allies.size() == 2, "影開局帶兩隻夥伴（%d）" % rp.allies.size())
+	rp.recruit("slime", 1)
+	ok(rp.allies.size() == 1 and (rp.allies[0] as Ally).tier == 2, "三隻同種合體成大妖（%d 隻）" % rp.allies.size())
+	ok("fusion" in G.meta["achievements"], "合體成就")
+	for id in ["mushroom", "bamboo", "butterfly", "snake", "owl", "cyclope", "mushroom"]:
+		rp.recruit(id, 1)
+	ok(rp.allies.size() == rp.ally_cap(), "隊伍排滿（%d/%d）" % [rp.allies.size(), rp.ally_cap()])
+	rp.recruit("lizard", 1)
+	ok(rp.allies.size() == rp.ally_cap(), "滿了不會再增加")
+	# 妖魂撿取
+	rp.recruit("mushroom", 1)
+	var sp := rp._make_pickup("soul", 2, rp.player.position)
+	sp.extra = "cyclope"
+	await _sim(rp, 0.4)
+	var has_big := false
+	for a in rp.allies:
+		if (a as Ally).id == "cyclope" and (a as Ally).tier == 2:
+			has_big = true
+	ok(has_big, "撿起大妖之魂")
+	rp.time = 120.0
+	await _sim(rp, 8.0)
+	ok(rp.dmg_stats.has("parade"), "夥伴會攻擊妖怪")
+	var before := float(rp.dmg_stats.get("parade", 0.0))
+	rp.parade_cd = 0.0
+	rp.try_parade()
+	ok(rp.parade_cd > 0.0, "百鬼突擊進入冷卻")
+	await _sim(rp, 1.0)
+	ok(float(rp.dmg_stats.get("parade", 0.0)) > before, "百鬼突擊造成傷害")
+	# 夥伴跟隨：突擊結束後會回到玩家身邊
+	await _sim(rp, 1.5)
+	var far := 0.0
+	for a in rp.allies:
+		far = maxf(far, (a as Ally).position.distance_to(rp.player.position))
+	ok(far < 200.0, "夥伴跟在玩家身後（最遠 %.0f）" % far)
+	var svp: Variant = JSON.parse_string(JSON.stringify(rp.to_save()))
+	var n_before := rp.allies.size()
+	rp.queue_free()
+	await get_tree().process_frame
+	var rp2 := _make_run({"resume": svp, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	ok(rp2.allies.size() == n_before, "讀檔後夥伴保留（%d/%d）" % [rp2.allies.size(), n_before])
+	rp2.queue_free()
+	await get_tree().process_frame
+
+
 func _test_new_systems() -> void:
 	# 新武器（未進化）
 	var ra := _make_run({"stage": 1, "char": "iwabo", "seed": 3, "auto_test": true, "god": true})
@@ -327,6 +375,7 @@ func _test_runs() -> void:
 	ok(G.is_char_unlocked("akamaru"), "通關後解鎖赤丸")
 	ok(G.is_char_unlocked("iwabo") and G.is_char_unlocked("yukimaru"), "通關後解鎖岩坊與雪丸")
 	await _test_new_systems()
+	await _test_parade()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame

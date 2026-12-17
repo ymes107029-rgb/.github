@@ -123,7 +123,14 @@ func _drive(r: Run, seconds: float) -> void:
 				r.ult = 100.0
 				r.try_ult()
 				actions += 1
-			elif roll < 0.0145:
+			elif roll < 0.0175:
+				r.try_parade()
+				actions += 1
+			elif roll < 0.019:
+				if r.allies.size() < 3:
+					r.recruit(String(DB.STAGES[r.stage]["enemies"][randi() % 3][0]), 1 + int(randf() < 0.2))
+				actions += 1
+			elif roll < 0.0205:
 				r.open_pause()
 				actions += 1
 		await get_tree().physics_frame

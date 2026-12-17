@@ -70,7 +70,7 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	var names := {"shuriken": "手裡劍", "fuma": "風魔大手裡劍", "kunai": "苦無", "senbon": "千本苦無", "katana": "居合斬",
 		"mikazuki": "月牙・居合", "fireball": "火遁", "fireball5": "火遁", "gouka": "業火", "fire_zone": "火焰地帶", "thunder": "雷遁",
 		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "revive": "替身術",
-		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨"}
+		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨", "parade": "百鬼夜行"}
 	var merged := {}
 	for k in run.dmg_stats:
 		var nm: String = names.get(k, k)

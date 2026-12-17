@@ -178,3 +178,24 @@ func _run_shots() -> void:
 	r._ev_meteor()
 	await _wait(2.6)
 	await _shot("15_new_weapons_meteor")
+	# 百鬼夜行：收服的夥伴排成一列跟隨，並號令突擊
+	get_tree().paused = false
+	G.pending_run = {"stage": 1, "char": "aoi", "seed": 5, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["kunai", "spirit"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 3
+	r.recalc_stats()
+	r.level = 14
+	r.time = 150.0
+	for id in ["cyclope", "cyclope", "cyclope", "owl", "mushroom", "snake", "bamboo", "slime", "butterfly"]:
+		r.recruit(id, 1)
+	await _wait(6.0)
+	await _shot("17_parade")
+	r.parade_cd = 0.0
+	r.try_parade()
+	await _wait(0.35)
+	await _shot("18_parade_charge")

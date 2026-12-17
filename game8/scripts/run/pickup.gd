@@ -66,6 +66,14 @@ func setup(k: String, v: int) -> void:
 			sprite.texture = Fx.tex("Items/Scroll/ScrollFire.png")
 			glow.modulate = Color(1.0, 0.4, 0.2, 0.6)
 			glow.scale = Vector2.ONE * 0.6
+		"soul":
+			sprite.texture = Fx.tex("FX/Magic/Spirit/SpriteSheetBlue.png" if value <= 1 else "FX/Magic/Spirit/SpriteSheet.png")
+			sprite.hframes = 5
+			anim_frames = 5
+			sprite.material = Fx.additive()
+			sprite.scale = Vector2.ONE * (0.8 if value <= 1 else 1.1)
+			glow.modulate = Color(0.45, 0.75, 1.0, 0.7) if value <= 1 else Color(1.0, 0.8, 0.35, 0.8)
+			glow.scale = Vector2.ONE * 0.8
 		"tear":
 			sprite.texture = Fx.tex("Items/Potion/WaterPot.png")
 			glow.modulate = Color(0.5, 0.85, 1.0, 0.7)

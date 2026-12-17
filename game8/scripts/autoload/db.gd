@@ -206,6 +206,8 @@ const BOSSES := {
 const STORY := {
 	1: [["Actor/Characters/Master/Faceset.png", "老師父", "百鬼夜行的傳說成真了……今夜起，妖怪將一連四夜湧入人間。"],
 		["Actor/Characters/Master/Faceset.png", "老師父", "撐過八分鐘，擊倒統領這片竹林的首領，就能守住村子。"],
+		["Actor/Characters/Master/Faceset.png", "老師父", "記住：被打倒的妖怪偶爾會留下藍色的「妖魂」。撿起來，牠就會成為你的夥伴。"],
+		["Actor/Characters/Master/Faceset.png", "老師父", "三隻同種的夥伴會合體成大妖。按 R 號令整支百鬼夜行一起衝鋒！"],
 		["@", "", "交給我吧！師父，我會活著回來的！"]],
 	2: [["Actor/Characters/Master/Faceset.png", "老師父", "黃沙古城的封印也鬆動了。小心，那裡的亡靈武者劍法凌厲。"],
 		["@", "", "沙子好燙……不過再多的敵人，我也不會退！"]],
@@ -247,6 +249,7 @@ const SHOP := {
 	"xp": {"name": "悟性", "desc": "經驗值 +6%", "max": 5, "icon": "Items/Scroll/ScrollEmpty.png"},
 	"gold": {"name": "招財", "desc": "金幣 +10%", "max": 5, "icon": "Items/Treasure/GoldCoin.png"},
 	"cooldown": {"name": "精神統一", "desc": "冷卻 -3%", "max": 4, "icon": "Items/Scroll/ScrollThunder.png"},
+	"parade": {"name": "百鬼之主", "desc": "百鬼夜行隊伍上限 +2", "max": 2, "icon": "Items/Scroll/ScrollEmpty.png"},
 	"revive": {"name": "替身術", "desc": "死亡時復活一次（每級 +1 次）", "max": 2, "icon": "Items/Other/Stamp.png"},
 	"reroll": {"name": "占卜", "desc": "升級時可重抽選項 +1 次", "max": 3, "icon": "Items/Food/FortuneCookie.png"},
 }
@@ -271,6 +274,8 @@ const ACHIEVEMENTS := {
 	"endless_15": {"name": "長夜不盡", "desc": "在無盡模式中存活 15 分鐘。"},
 	"hard_clear": {"name": "修羅之道", "desc": "以修羅難度通關任一關卡。"},
 	"all_chars": {"name": "八方忍眾", "desc": "解鎖全部 8 名角色。"},
+	"parade_full": {"name": "百鬼夜行", "desc": "一局中讓百鬼夜行隊伍排滿。"},
+	"fusion": {"name": "大妖合體", "desc": "讓三隻同種夥伴合體成大妖。"},
 }
 
 

@@ -25,6 +25,7 @@ var shrine_label: Label
 var tut: Control
 var dash_icon: Control
 var _last_icons := ""
+var parade_label: Label
 var _boss_shown_hp := 1.0
 
 
@@ -120,6 +121,9 @@ func setup(r: Run) -> void:
 	dash_icon.size = Vector2(40, 10)
 	dash_icon.draw.connect(_draw_dash)
 	root.add_child(dash_icon)
+	parade_label = lbl("", 11, Color(0.6, 0.85, 1.0))
+	parade_label.position = Vector2(100, 47)
+	root.add_child(parade_label)
 
 	# 武器與被動欄
 	icons_box = HBoxContainer.new()
@@ -219,6 +223,12 @@ func _process(_d: float) -> void:
 	hp_fill.value = run.player.hp / mhp * 1000.0
 	hp_label.text = "%d/%d" % [maxi(0, ceili(run.player.hp)), int(mhp)]
 	lv_label.text = "Lv %d" % run.level
+	if run.allies.is_empty():
+		parade_label.text = ""
+	else:
+		var ready: bool = run.parade_cd <= 0.0
+		parade_label.text = "百鬼 %d/%d　%s" % [run.allies.size(), run.ally_cap(), "R 突擊！" if ready else "R %d" % ceili(run.parade_cd)]
+		parade_label.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0) if ready else Color(0.6, 0.65, 0.75))
 	var t := int(run.time)
 	time_label.text = "%02d:%02d" % [t / 60, t % 60]
 	if run.time >= DB.STAGE_TIME and not run.boss_dead:
@@ -504,7 +514,7 @@ func shrine_progress(sn: Node2D, ratio: float, inside: bool) -> void:
 func show_tutorial() -> void:
 	tut = PanelContainer.new()
 	tut.add_theme_stylebox_override("panel", preload("res://scripts/ui/theme_builder.gd").np(12, 5, Vector4(10, 6, 10, 6)))
-	var l := lbl("WASD / 方向鍵 / 按住左鍵：移動　　武器自動攻擊\n空白鍵 / 右鍵：衝刺（無敵）　　Q：奧義\n收集寶石升級，打倒精英拿寶箱，撐過 8 分鐘迎戰首領！\nEsc：暫停", 11)
+	var l := lbl("WASD / 方向鍵 / 按住左鍵：移動　　武器自動攻擊\n空白鍵 / 右鍵：衝刺（無敵）　Q：奧義　R：百鬼突擊\n收集寶石升級，撿藍色妖魂收服夥伴，撐過 8 分鐘迎戰首領！\nEsc：暫停", 11)
 	tut.add_child(l)
 	root.add_child(tut)
 	tut.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
