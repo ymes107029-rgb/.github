@@ -129,6 +129,83 @@ func _tanks(r: Run, n: int, rad: float) -> Array:
 	return out
 
 
+func _test_v15() -> void:
+	var r := _make_run({"stage": 1, "char": "aoi", "seed": 77, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	r.weapons.clear()
+	for e in r.enemies.duplicate():
+		r.kill_enemy(e, false)
+	var might0 := float(r.st["might"])
+	var cd0 := float(r.st["cooldown"])
+	# ---- 殺氣與鬼神化 ----
+	var victims: Array = []
+	for i in 30:
+		victims.append(r.spawn_enemy("slime", r.player.position + Vector2(200 + i, 0), false))
+	for v in victims:
+		r.kill_enemy(v, true)
+	ok(r.rage >= 30.0 and r.rage_t <= 0.0, "擊殺累積殺氣（%.0f）" % r.rage)
+	r.rage = r.RAGE_MAX - 1.0
+	var last := r.spawn_enemy("slime", r.player.position + Vector2(0, 220), false)
+	r.kill_enemy(last, true)
+	ok(r.rage_t > 0.0, "殺氣集滿自動鬼神化")
+	ok(absf(float(r.st["might"]) - might0 * 1.5) < 0.01, "鬼神化傷害 ×1.5")
+	ok(float(r.st["cooldown"]) < cd0, "鬼神化冷卻縮短")
+	ok("rage_first" in G.meta["achievements"], "鬼神降臨成就")
+	ok(r.dash_max_cd() < 1.0, "鬼神化衝刺冷卻縮短")
+	# 擊殺連爆
+	r.dmg_stats.clear()
+	var pack := _tanks(r, 8, 14.0)
+	for t in pack:
+		(t as Enemy).hp = 50.0
+	var c := r.spawn_enemy("slime", r.player.position, false)
+	r._build_grid()
+	r.kill_enemy(c, true)
+	await _sim(r, 0.4)
+	ok(r.dmg_stats.has("rage"), "鬼神化擊殺會連鎖爆炸")
+	await _sim(r, r.RAGE_TIME + 0.5)
+	ok(r.rage_t <= 0.0 and absf(float(r.st["might"]) - might0) < 0.01, "鬼神化結束後數值恢復")
+	ok(r.rage < 1.0 or r.rage < r.RAGE_MAX, "鬼神化結束殺氣歸零後重新累積")
+	for e in r.enemies.duplicate():
+		r.kill_enemy(e, false)
+	await _sim(r, 0.5)
+	# ---- 多重斬殺 ----
+	r.kill_times.clear()
+	r.multi_tier = 0
+	r.rage_t = 0.0
+	for i in 26:
+		r.kill_enemy(r.spawn_enemy("slime", r.player.position + Vector2(250, i), false), true)
+	await _sim(r, 0.05)
+	ok(r.best_multi >= 25, "1 秒內 25 殺觸發多重斬殺（%d）" % r.best_multi)
+	# ---- 屍體飛散與地面痕跡 ----
+	ok(r.splats.size() > 0 and r.splats.size() <= r.SPLAT_CAP, "擊殺留下痕跡且有上限（%d）" % r.splats.size())
+	var fly := r.spawn_enemy("slime", r.player.position + Vector2(60, 0), false)
+	var p0 := fly.position
+	r.damage_enemy(fly, 99999.0, r.player.position, 0.0, "test")
+	await _sim(r, 0.15)
+	ok(is_instance_valid(fly) and fly.position.x > p0.x + 5.0, "屍體朝受擊反方向飛出")
+	# ---- 衝刺斬 ----
+	for e in r.enemies.duplicate():
+		r.kill_enemy(e, false)
+	await _sim(r, 0.5)
+	r.rage = 0.0
+	r.dmg_stats.clear()
+	r.auto_test = false
+	await _sim(r, 0.05)
+	var tgt := _tanks(r, 1, 30.0)
+	r.player.move_dir = Vector2.ZERO
+	r.player.dash_cd = 0.0
+	r.player.facing = ((tgt[0] as Enemy).position - r.player.position).normalized()
+	r.try_dash()
+	await _sim(r, 0.3)
+	ok(r.dmg_stats.has("dash"), "衝刺路徑上的妖怪會被斬")
+	ok(r.player.dash_cd <= 1.2, "衝刺冷卻 1.2 秒")
+	# 存檔保留殺氣
+	r.rage = 77.0
+	ok(absf(float(r.to_save()["rage"]) - 77.0) < 0.01, "存檔保留殺氣")
+	r.queue_free()
+	await get_tree().process_frame
+
+
 func _test_v14() -> void:
 	# ---- 全角色傷害提高 ----
 	var r := _make_run({"stage": 1, "char": "aoi", "seed": 41, "auto_test": true, "god": true})
@@ -578,6 +655,7 @@ func _test_runs() -> void:
 	await _test_new_systems()
 	await _test_parade()
 	await _test_v14()
+	await _test_v15()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame

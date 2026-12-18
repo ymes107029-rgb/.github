@@ -22,7 +22,7 @@ func open(_args: Dictionary) -> void:
 	left.add_child(UiKit.label("【操作】", 11, Color(1, 0.8, 0.5)))
 	var ctl := [
 		["WASD / 方向鍵 / 按住左鍵", "移動"],
-		["空白鍵 / Shift / 滑鼠右鍵", "衝刺（短暫無敵）"],
+		["空白鍵 / Shift / 滑鼠右鍵", "衝刺斬（無敵＋斬飛妖怪）"],
 		["Q / E / 滑鼠中鍵", "奧義（集滿後使用）"],
 		["R / F", "百鬼突擊（號令夥伴衝鋒）"],
 		["滑鼠", "瞄準（關閉自動瞄準時）"],
@@ -37,11 +37,10 @@ func open(_args: Dictionary) -> void:
 		r.add_child(a)
 		r.add_child(UiKit.label(c[1], 11))
 		left.add_child(r)
-	left.add_child(UiKit.label("", 11))
 	left.add_child(UiKit.label("【畫面】", 11, Color(1, 0.8, 0.5)))
 	left.add_child(UiKit.label("左上：生命、奧義、衝刺、忍術與道具\n上方：經驗條與存活時間　右上：擊敗數與金幣", 11))
-	left.add_child(UiKit.label("【v1.4 新內容】", 11, Color(1, 0.8, 0.5)))
-	left.add_child(UiKit.label("・等級無上限：忍術 5 級後可「超越強化」\n・保命道具：不動護符、金剛身、噬魂勾玉、九死一生\n・新戰場「無限城」：每 90 秒上一層，沒有盡頭", 11))
+	left.add_child(UiKit.label("【v1.5 新內容】", 11, Color(1, 0.8, 0.5)))
+	left.add_child(UiKit.label("・殺氣集滿（左上紅條）自動「鬼神化」10 秒：\n　傷害 ×1.5、冷卻 -40%、擊殺連鎖爆炸\n・1 秒內大量擊殺會觸發「多重斬殺」", 11))
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
 	right.custom_minimum_size = Vector2(290, 0)

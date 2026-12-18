@@ -85,6 +85,25 @@ var best_combo := 0
 var ult_active := false
 var meteors: Array = []           # 鬼火雨 [剩餘秒數, 位置, 已預警]
 const COMBO_WINDOW := 2.5
+# v1.5 爽快系統：殺氣→鬼神化、多重斬殺、屍體飛散、衝刺斬
+const RAGE_MAX := 150.0
+const RAGE_TIME := 10.0
+const MULTI_TIERS := [10, 25, 50, 100]
+const MULTI_NAMES := ["十人斬！", "二十五人斬！", "五十人斬！！", "百人斬！！！"]
+const SPLAT_CAP := 90
+var rage := 0.0                    # 殺氣（集滿自動鬼神化）
+var rage_t := 0.0                  # 鬼神化剩餘秒數
+var rage_count := 0
+var rage_booms: Array = []         # 鬼神化擊殺連爆待處理位置
+var rage_aura: Sprite2D
+var rage_after_t := 0.0
+var kill_times: Array = []         # 最近 1 秒的擊殺時間（多重斬殺）
+var multi_tier := 0
+var best_multi := 0
+var splats: Array = []
+var xp_chain := 0
+var xp_chain_t := 0.0
+var dash_hits := {}
 const BASE_MIGHT := 1.2            # 全角色基礎傷害（v1.4 由 1.0 提高為 1.2）
 const PERF_CAP := 380              # 同時存在的妖怪上限（效能），超過的「數量」轉成精英與血量
 var shield_charges := 0
@@ -466,7 +485,7 @@ func to_save() -> Dictionary:
 		"shrines": shrines_used, "scrolls": scrolls_got, "midboss": midboss_done, "boss": boss_spawned,
 		"events": events_done.keys(), "racoon": racoon_time, "racoon_done": racoon_done,
 		"pending": pending_levels, "endless": endless, "hard": hard, "bosses_killed": bosses_killed,
-		"next_boss": next_boss_t, "best_combo": best_combo, "allies": allies.map(func(a: Ally) -> Array: return [a.id, a.tier]),
+		"next_boss": next_boss_t, "best_combo": best_combo, "rage": rage if rage_t <= 0.0 else 0.0, "allies": allies.map(func(a: Ally) -> Array: return [a.id, a.tier]),
 		"alive_bosses": alive_bosses().filter(func(b: Enemy) -> bool: return (b as Boss).is_mid or stage == 5) \
 			.map(func(b: Enemy) -> Array: return [(b as Boss).boss_id, (b as Boss).is_mid]),
 		"laststand_cd": laststand_cd, "shield": shield_charges,
@@ -508,6 +527,7 @@ func _apply_resume(r: Dictionary) -> void:
 	bosses_killed = int(r.get("bosses_killed", 0))
 	next_boss_t = float(r.get("next_boss", -1.0))
 	best_combo = int(r.get("best_combo", 0))
+	rage = float(r.get("rage", 0.0))
 	# 存檔時首領還活著 → 讀檔後重新出現
 	if bool(r.get("boss", false)) and bosses_killed == 0:
 		events_done.erase("boss")
@@ -567,6 +587,10 @@ func recalc_stats() -> void:
 	s["ls_cd"] = 0.0 if lsl == 0 else maxf(20.0, 66.0 - lo.call("laststand") * 6.0 - hi.call("laststand") * 2.0)
 	s["ls_heal"] = 0.0 if lsl == 0 else 0.12 + lsl * 0.03
 	s["ls_inv"] = 2.0 + hi.call("laststand") * 0.2
+	if rage_t > 0.0:
+		s["might"] = float(s["might"]) * 1.5
+		s["cooldown"] = maxf(0.15, float(s["cooldown"]) * 0.6)
+		s["speed"] = float(s["speed"]) * 1.25
 	var old_max: float = st.get("max_hp", s["max_hp"])
 	st = s
 	if player and old_max < s["max_hp"]:
@@ -607,6 +631,7 @@ func _physics_process(delta: float) -> void:
 	_update_allies(dt)
 	_update_meteors(dt)
 	_update_survival(dt)
+	_update_rage(dt)
 	var t6 := Time.get_ticks_usec()
 	wpn.update(dt)
 	var t7 := Time.get_ticks_usec()
@@ -632,6 +657,8 @@ func _process(delta: float) -> void:
 		camera.offset = Vector2.ZERO
 	hurt_flash = maxf(0.0, hurt_flash - delta * 2.5)
 	flash_amt = maxf(0.0, flash_amt - delta * 2.0)
+	if flash_amt <= 0.0:
+		post.set_shader_parameter("flash_color", Color.WHITE)
 	post.set_shader_parameter("hurt", hurt_flash)
 	post.set_shader_parameter("aberration", hurt_flash * 3.0 + flash_amt * 2.0)
 	post.set_shader_parameter("flash", flash_amt * 0.6)
@@ -681,7 +708,13 @@ func _update_player(dt: float) -> void:
 		player.dash_t -= dt
 		vel = player.dash_vec * 300.0
 		if int(player.dash_t * 60.0) % 2 == 0:
-			Fx.afterimage(fx_layer, player.sprite, Color(0.5, 0.8, 1.0, 0.55))
+			Fx.afterimage(fx_layer, player.sprite, Color(1.0, 0.35, 0.25, 0.6) if rage_t > 0.0 else Color(0.5, 0.8, 1.0, 0.55))
+		_dash_slash()
+	elif rage_t > 0.0 and mv != Vector2.ZERO:
+		rage_after_t -= dt
+		if rage_after_t <= 0.0:
+			rage_after_t = 0.07
+			Fx.afterimage(fx_layer, player.sprite, Color(1.0, 0.3, 0.2, 0.45))
 	player.position = world.resolve(player.position + vel * dt, player.radius)
 	player.animate(dt)
 	if trail.is_empty() or player.position.distance_to(trail[0]) >= TRAIL_STEP:
@@ -707,10 +740,33 @@ func try_dash() -> void:
 	var d := player.move_dir if player.move_dir != Vector2.ZERO else player.facing
 	player.dash_vec = d.normalized()
 	player.dash_t = 0.16
-	player.dash_cd = 1.6
+	player.dash_cd = dash_max_cd()
+	dash_hits.clear()
 	player.invuln = maxf(player.invuln, 0.3)
 	Snd.play("dash", -2.0)
 	Fx.anim(ground_fx, "FX/Smoke/Smoke/SpriteSheet.png", player.position, 6, 18.0, 0.8)
+
+
+func dash_max_cd() -> float:
+	return 0.5 if rage_t > 0.0 else 1.2
+
+
+## 衝刺斬：衝刺路徑上的妖怪受到傷害並被撞飛。
+func _dash_slash() -> void:
+	var hit := false
+	var dmg := (16.0 + level * 1.5) * float(st["might"])
+	for e in query(player.position, 16.0):
+		var en: Enemy = e
+		var key := en.get_instance_id()
+		if dash_hits.has(key) or en.dead:
+			continue
+		dash_hits[key] = true
+		hit = true
+		damage_enemy(en, dmg * (0.5 if en.is_boss else 1.0), player.position - player.dash_vec * 10.0, 150.0, "dash")
+		Fx.anim(fx_layer, "FX/SlashFx/Cut/SpriteSheet.png", en.position + Vector2(0, -6), 5, 24.0, 1.0, player.dash_vec.angle(), true, Color(1, 0.9, 0.7))
+	if hit and dash_hits.size() <= 6:
+		Snd.play("slash", -4.0, 0.1, 1.2)
+		shake(2.0)
 
 
 func _auto_move() -> Vector2:
@@ -750,7 +806,7 @@ func _director(dt: float) -> void:
 	var sdef: Dictionary = DB.STAGES[stage]
 	var minute := time / 60.0
 	# 數量無限增加：超過效能上限的部分轉成精英機率與血量倍率（pressure）
-	var want := 16.0 + time * 0.5
+	var want := 20.0 + time * 0.55
 	var cap := float(PERF_CAP) if (endless or stage == 5) else 280.0
 	var target_alive := int(minf(want, cap))
 	var excess := maxf(0.0, want - cap) / cap
@@ -1242,6 +1298,8 @@ func _player_down() -> void:
 		return
 	over = true
 	player.dead = true
+	if rage_t > 0.0:
+		_rage_end()
 	Snd.play("gameover")
 	Snd.music("lament")
 	time_scale_target = 1.0
@@ -1406,6 +1464,7 @@ func damage_enemy(en: Enemy, amount: float, from: Vector2, knock: float, src: St
 	var crit := randf() < float(st["crit"])
 	var a := amount * (float(st.get("crit_dmg", 2.0)) if crit else 1.0) * randf_range(0.9, 1.1)
 	en.hp -= a
+	en.last_from = from
 	dmg_stats[src] = float(dmg_stats.get(src, 0.0)) + a
 	en.hit_flash()
 	if knock > 0.0 and not en.is_boss:
@@ -1533,6 +1592,7 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 		ult = minf(100.0, ult + (1.0 if not en.elite else 8.0))
 		_drop(en)
 		_add_combo()
+		_on_kill_juice(en)
 		if wpn.has("aura").get("evo", false) and en.position.distance_to(player.position) < 80.0:
 			player.hp = minf(float(st["max_hp"]), player.hp + 0.4)
 		var lh := float(st.get("leech", 0.0))
@@ -1545,14 +1605,170 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos + Vector2(0, -5), 6, 20.0, 0.7 if not en.elite else 1.4)
 	Fx.burst(fx_layer, pos + Vector2(0, -5), Color(1, 0.95, 0.85), 6, 50.0, 0.35, 1.5)
 	if reward:
-		Snd.play("kill", -9.0, 0.2)
+		Snd.play("kill", -9.0, 0.08, 1.0 + minf(0.5, combo * 0.002))
 	if en.is_boss:
 		_boss_killed(en as Boss)
-	var tw := en.create_tween()
-	tw.tween_property(en, "scale", en.scale * Vector2(1.4, 0.3), 0.12)
-	tw.tween_callback(en.queue_free)
+		var tw0 := en.create_tween()
+		tw0.tween_property(en, "scale", en.scale * Vector2(1.4, 0.3), 0.12)
+		tw0.tween_callback(en.queue_free)
+	else:
+		_launch_corpse(en)
 	if kills == 1000:
 		_achieve("kill_1000")
+
+
+## 屍體被打飛：朝受擊反方向旋轉飛出並淡出，地上留下妖氣痕跡。
+func _launch_corpse(en: Enemy) -> void:
+	var pos := en.position
+	var dv := pos - en.last_from
+	dv = dv.normalized() if dv.length() > 0.5 else Vector2.from_angle(randf() * TAU)
+	var dist := randf_range(26.0, 48.0) * (1.6 if rage_t > 0.0 else 1.0)
+	en.z_index = 3
+	var tw := en.create_tween().set_parallel(true)
+	tw.tween_property(en, "position", pos + dv * dist, 0.32).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(en.sprite, "position:y", -10.0, 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(en.sprite, "rotation", (1.0 if dv.x >= 0.0 else -1.0) * randf_range(4.0, 8.0), 0.32)
+	tw.tween_property(en, "modulate:a", 0.0, 0.18).set_delay(0.16)
+	tw.chain().tween_callback(en.queue_free)
+	if en.shadow:
+		en.shadow.visible = false
+	if randf() < (1.0 if en.elite else 0.5):
+		_splat(pos + dv * dist * 0.8, 1.6 if en.elite else 1.0)
+
+
+func _splat(pos: Vector2, sz: float) -> void:
+	var s := Sprite2D.new()
+	s.texture = Fx.soft_tex()
+	s.position = pos
+	s.rotation = randf() * TAU
+	var k := randf_range(0.5, 0.9) * sz
+	s.scale = Vector2(k * 1.3, k * 0.8)
+	s.modulate = Color(0.3, 0.06, 0.2, 0.5) if rage_t <= 0.0 else Color(0.55, 0.08, 0.05, 0.55)
+	ground_fx.add_child(s)
+	splats.append(s)
+	while splats.size() > SPLAT_CAP:
+		var o: Node = splats.pop_front()
+		if is_instance_valid(o):
+			o.queue_free()
+	var tw := s.create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(s, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(func() -> void:
+		splats.erase(s)
+		s.queue_free())
+
+
+## 每次擊殺：殺氣、多重斬殺、精英頓幀、鬼神化連爆。
+func _on_kill_juice(en: Enemy) -> void:
+	if en.elite:
+		hitstop = maxf(hitstop, 0.06)
+		shake(4.0)
+		flash_amt = maxf(flash_amt, 0.25)
+		Fx.ring(fx_layer, en.position, Color(1, 0.8, 0.3), 6, 70, 0.4)
+	if rage_t > 0.0:
+		if not en.is_boss and rage_booms.size() < 24:
+			rage_booms.append(en.position)
+	elif not en.is_boss:
+		rage = minf(RAGE_MAX, rage + (8.0 if en.elite else 1.0))
+		if rage >= RAGE_MAX:
+			_rage_start()
+	kill_times.append(time)
+
+
+func _rage_start() -> void:
+	rage_t = RAGE_TIME
+	rage = RAGE_MAX
+	rage_count += 1
+	recalc_stats()
+	hitstop = maxf(hitstop, 0.08)
+	flash_amt = 0.7
+	post.set_shader_parameter("flash_color", Color(1.0, 0.35, 0.2))
+	shake(9.0)
+	Snd.play("big_explode", 0.0, 0.0, 0.8)
+	Snd.play("powerup", 0.0)
+	Snd.music_pitch(1.08)
+	hud.call("banner", "殺氣爆發", "鬼神化！ 傷害 ×1.5・冷卻 -40%・擊殺連爆", Color(1.0, 0.4, 0.25))
+	Fx.ring(fx_layer, player.position, Color(1.0, 0.35, 0.2), 8, 200, 0.6)
+	Fx.ring(fx_layer, player.position, Color(1.0, 0.8, 0.4), 4, 120, 0.4)
+	for e in query(player.position, 90.0):
+		damage_enemy(e, 30.0 * float(st["might"]), player.position, 160.0, "rage", false)
+	if rage_aura == null or not is_instance_valid(rage_aura):
+		rage_aura = Sprite2D.new()
+		rage_aura.texture = Fx.glow_tex()
+		rage_aura.material = Fx.additive()
+		rage_aura.position = Vector2(0, -6)
+		rage_aura.z_index = -1
+		player.add_child(rage_aura)
+	rage_aura.visible = true
+	if rage_count == 1:
+		_achieve("rage_first")
+
+
+func _rage_end() -> void:
+	rage_t = 0.0
+	rage = 0.0
+	rage_booms.clear()
+	recalc_stats()
+	Snd.music_pitch(1.0)
+	post.set_shader_parameter("rage", 0.0)
+	if rage_aura and is_instance_valid(rage_aura):
+		rage_aura.visible = false
+	hud.call("toast", "鬼神化結束", Color(1.0, 0.6, 0.5))
+
+
+func _update_rage(dt: float) -> void:
+	# 多重斬殺（1 秒內擊殺數）
+	while not kill_times.is_empty() and time - float(kill_times[0]) > 1.0:
+		kill_times.pop_front()
+	var n := kill_times.size()
+	if n < 5:
+		multi_tier = 0
+	elif multi_tier < MULTI_TIERS.size() and n >= int(MULTI_TIERS[multi_tier]):
+		var tier := multi_tier
+		while tier + 1 < MULTI_TIERS.size() and n >= int(MULTI_TIERS[tier + 1]):
+			tier += 1
+		multi_tier = tier + 1
+		best_multi = maxi(best_multi, int(MULTI_TIERS[tier]))
+		hud.call("multikill", MULTI_NAMES[tier], tier)
+		shake(2.0 + tier * 2.0)
+		Snd.play("success_big" if tier >= 2 else "success", -2.0)
+		if tier >= 2:
+			flash_amt = maxf(flash_amt, 0.2 + tier * 0.1)
+			post.set_shader_parameter("flash_color", Color(1.0, 0.9, 0.6))
+		if tier >= 3:
+			hitstop = maxf(hitstop, 0.08)
+			_achieve("multi_100")
+		if rage_t <= 0.0:
+			rage = minf(RAGE_MAX, rage + 6.0 * (tier + 1))
+			if rage >= RAGE_MAX:
+				_rage_start()
+	if xp_chain_t > 0.0:
+		xp_chain_t -= dt
+		if xp_chain_t <= 0.0:
+			xp_chain = 0
+	if rage_t <= 0.0:
+		return
+	rage_t -= dt
+	rage = RAGE_MAX * maxf(0.0, rage_t) / RAGE_TIME
+	var pulse := 0.5 + 0.5 * sin(time * 10.0)
+	post.set_shader_parameter("rage", 0.6 + 0.4 * pulse if rage_t > 2.0 else (0.6 + 0.4 * pulse) * rage_t / 2.0)
+	if rage_aura and is_instance_valid(rage_aura):
+		var k := 1.3 + 0.25 * pulse
+		rage_aura.scale = Vector2(k, k)
+		rage_aura.modulate = Color(1.0, 0.3, 0.15, 0.55)
+	# 擊殺連爆（每幀最多 6 次）
+	var cnt := 0
+	while not rage_booms.is_empty() and cnt < 6:
+		cnt += 1
+		var bp: Vector2 = rage_booms.pop_front()
+		Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", bp + Vector2(0, -6), 5, 16.0, 0.9, 0.0, true, Color(1.0, 0.6, 0.4))
+		Fx.glow(fx_layer, bp, Color(1.0, 0.35, 0.15, 0.7), 46.0, 0.25, 1.4)
+		for e in query(bp, 28.0 * float(st["area"])):
+			damage_enemy(e, 10.0 * float(st["might"]), bp, 70.0, "rage", false)
+	if cnt > 0:
+		Snd.play("explode", -12.0, 0.15)
+	if rage_t <= 0.0:
+		_rage_end()
 
 
 func _add_combo() -> void:
@@ -1856,7 +2072,9 @@ func _collect(pk: Pickup) -> void:
 	match pk.kind:
 		"xp":
 			add_xp(pk.value)
-			Snd.play("xp", -14.0, 0.0, 1.0 + minf(0.6, float(pk.value) * 0.02) + randf() * 0.05)
+			xp_chain = mini(xp_chain + 1, 40)
+			xp_chain_t = 0.35
+			Snd.play("xp", -14.0, 0.0, 1.0 + xp_chain * 0.025 + minf(0.3, float(pk.value) * 0.01))
 		"gold":
 			var g := int(ceil(pk.value * float(st["gold"])))
 			gold += g
@@ -2331,6 +2549,8 @@ func chest_closed(final: bool) -> void:
 # ============================================================ 結束
 func _end_run(win: bool) -> void:
 	victory = win
+	if rage_t > 0.0:
+		_rage_end()
 	G.delete_run_save()
 	var cleared_now := false
 	if win and stage <= 4:
@@ -2411,3 +2631,4 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	Snd.music_pitch(1.0)

@@ -24,6 +24,7 @@ var fps_label: Label
 var shrine_label: Label
 var tut: Control
 var dash_icon: Control
+var rage_bar: Control
 var _last_icons := ""
 var parade_label: Label
 var _boss_shown_hp := 1.0
@@ -121,8 +122,13 @@ func setup(r: Run) -> void:
 	dash_icon.size = Vector2(40, 10)
 	dash_icon.draw.connect(_draw_dash)
 	root.add_child(dash_icon)
+	rage_bar = Control.new()
+	rage_bar.position = Vector2(55, 63)
+	rage_bar.size = Vector2(160, 8)
+	rage_bar.draw.connect(_draw_rage)
+	root.add_child(rage_bar)
 	parade_label = lbl("", 11, Color(0.6, 0.85, 1.0))
-	parade_label.position = Vector2(100, 47)
+	parade_label.position = Vector2(128, 47)
 	root.add_child(parade_label)
 
 	# 武器與被動欄
@@ -239,6 +245,7 @@ func _process(_d: float) -> void:
 	xp_bar.queue_redraw()
 	ult_bar.queue_redraw()
 	dash_icon.queue_redraw()
+	rage_bar.queue_redraw()
 	fps_label.text = "FPS %d" % Engine.get_frames_per_second() if G.settings["show_fps"] else ""
 	_refresh_icons()
 	if boss_box.visible and is_instance_valid(boss_ref):
@@ -272,11 +279,45 @@ func _draw_ult() -> void:
 
 
 func _draw_dash() -> void:
-	var cd: float = clampf(run.player.dash_cd / 1.6, 0.0, 1.0)
+	var cd: float = clampf(run.player.dash_cd / run.dash_max_cd(), 0.0, 1.0)
 	var c := Color(0.6, 0.9, 1.0) if cd <= 0.0 else Color(0.4, 0.45, 0.55)
 	dash_icon.draw_rect(Rect2(0, 3, 40, 3), Color(0.1, 0.07, 0.12, 0.8))
 	dash_icon.draw_rect(Rect2(0, 3, 40 * (1.0 - cd), 3), c)
+	dash_icon.draw_string_outline(G.font, Vector2(44, 9), "衝刺", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0.06, 0.05, 0.1))
 	dash_icon.draw_string(G.font, Vector2(44, 9), "衝刺", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c)
+
+
+func _draw_rage() -> void:
+	var ratio: float = clampf(run.rage / run.RAGE_MAX, 0.0, 1.0)
+	var on: bool = run.rage_t > 0.0
+	rage_bar.draw_rect(Rect2(0, 0, 106, 5), Color(0.1, 0.07, 0.12, 0.9))
+	var c := Color(1.0, 0.3, 0.2) if on else Color(0.85, 0.25, 0.3).lerp(Color(1.0, 0.55, 0.2), ratio)
+	if on or ratio > 0.85:
+		c = c.lightened(0.3 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.015)))
+	rage_bar.draw_rect(Rect2(1, 1, 104 * ratio, 3), c)
+	var txt := "鬼神化 %.1f" % run.rage_t if on else "殺氣"
+	rage_bar.draw_string_outline(G.font, Vector2(110, 8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 4, Color(0.12, 0.04, 0.06))
+	rage_bar.draw_string(G.font, Vector2(110, 8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c.lightened(0.2))
+
+
+## 多重斬殺：畫面中央大字。
+func multikill(text: String, tier: int) -> void:
+	var l := lbl(text, 22 if tier < 2 else 33, [Color(1, 0.9, 0.5), Color(1, 0.75, 0.3), Color(1, 0.5, 0.25), Color(1, 0.3, 0.3)][tier])
+	l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(l)
+	l.size = Vector2(400, 40)
+	l.position = Vector2(root.size.x * 0.5 - 200, root.size.y * 0.5 - 118)
+	l.pivot_offset = Vector2(200, 20)
+	l.scale = Vector2(2.4, 2.4)
+	l.rotation = randf_range(-0.08, 0.08)
+	var tw := l.create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.6 + tier * 0.15)
+	tw.tween_property(l, "position:y", l.position.y - 16, 0.3)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)
 
 
 func _refresh_icons() -> void:
@@ -584,6 +625,7 @@ func combo(n: int, ratio: float) -> void:
 	combo_box.visible = true
 	combo_box.modulate.a = 1.0
 	combo_num.text = txt
+	combo_sub.text = "百鬼斬" if n >= 1000 else ("神斬" if n >= 400 else ("鬼斬" if n >= 200 else ("絕斬" if n >= 100 else ("好斬" if n >= 50 else "連斬"))))
 	var heat := clampf(n / 300.0, 0.0, 1.0)
 	combo_num.add_theme_color_override("font_color", Color(1, 0.85, 0.35).lerp(Color(1, 0.3, 0.25), heat))
 	combo_box.scale = Vector2(1.25, 1.25)

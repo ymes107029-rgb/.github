@@ -18,6 +18,7 @@ var slow_t := 0.0
 var slow_amt := 0.0
 var freeze_t := 0.0
 var knock := Vector2.ZERO
+var last_from := Vector2.ZERO    # 最後一次受擊的來源位置（屍體飛散方向）
 var flash_t := 0.0
 var anim_t := 0.0
 var dir := 0                 # 0 下 1 上 2 左 3 右

@@ -199,7 +199,7 @@ func _build_ui() -> void:
 		b.modulate.a = 0.0
 		b.create_tween().tween_property(b, "modulate:a", 1.0, 0.3).set_delay(0.4 + i * 0.06)
 	# 角落資訊
-	var info := UiKit.label("金幣 %d　擊敗 %d　v1.4" % [int(G.meta["gold"]), int(G.meta["kills_total"])], 11, Color(0.95, 0.9, 0.8))
+	var info := UiKit.label("金幣 %d　擊敗 %d　v1.5" % [int(G.meta["gold"]), int(G.meta["kills_total"])], 11, Color(0.95, 0.9, 0.8))
 	ui.add_child(info)
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	info.offset_left = -220

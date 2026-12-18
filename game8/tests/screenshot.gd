@@ -239,6 +239,26 @@ func _run_shots() -> void:
 	r.time = DB.FLOOR_TIME * 4 - 1.0
 	await _wait(5.0)
 	await _shot("21_infinite_castle")
+	# v1.5：鬼神化＋多重斬殺
+	get_tree().paused = false
+	G.pending_run = {"stage": 2, "char": "akamaru", "seed": 61, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["katana", "kusari", "fireball", "aura"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 5
+	r.weapons[1]["evo"] = true
+	r.level = 24
+	r.recalc_stats()
+	r.time = 330.0
+	await _wait(6.0)
+	r._rage_start()
+	await _wait(2.6)
+	r.hud.call("multikill", "五十人斬！！", 2)
+	await _wait(0.25)
+	await _shot("23_oni_rage")
 	get_tree().paused = false
 	main.show_screen("select", {})
 	await _wait(0.5)

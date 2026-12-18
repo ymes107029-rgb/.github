@@ -334,6 +334,8 @@ const ACHIEVEMENTS := {
 	"infinite_20": {"name": "天守閣", "desc": "到達無限城第 20 層。"},
 	"weapon_10": {"name": "超越極限", "desc": "任一武器達到 Lv 10。"},
 	"last_stand": {"name": "九死一生", "desc": "在九死一生的爆發中活下來。"},
+	"rage_first": {"name": "鬼神降臨", "desc": "集滿殺氣，第一次進入鬼神化。"},
+	"multi_100": {"name": "一瞬百斬", "desc": "1 秒內擊敗 100 隻妖怪。"},
 }
 
 

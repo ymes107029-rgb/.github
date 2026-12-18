@@ -23,6 +23,9 @@ func _ready() -> void:
 	r.racoon_time = -1.0
 	for i in 600:
 		await get_tree().physics_frame
+	if "--rage" in OS.get_cmdline_user_args():
+		r._rage_start()
+		r.rage_t = 1e6
 	r.prof = [0, 0, 0, 0, 0, 0, 0]
 	var worst := 0.0
 	var total := 0.0

@@ -21,8 +21,13 @@ func _ready() -> void:
 		i += 1
 	plan.append({"char": "aoi", "stage": 5, "endless": true, "hard": false})
 	plan.append({"char": "kage", "stage": 5, "endless": true, "hard": true})
-	for p in plan:
-		await _one_run(p)
+	var only := -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = int(a.substr(7))
+	for pi in plan.size():
+		if only < 0 or pi == only:
+			await _one_run(plan[pi])
 	# 選單畫面
 	for scr in ["title", "select", "shop", "codex", "howto"]:
 		main.show_screen(scr, {})
@@ -64,6 +69,8 @@ func _one_run(p: Dictionary) -> void:
 			break
 		r.time = maxf(r.time, t)
 		await _drive(r, 9.0)
+		if "--verbose" in OS.get_cmdline_user_args():
+			print("SOAK  t=%.1f 時間倍率 %.2f 敵 %d 首領 %s 鬼神化 %.1f 暫停 %s" % [r.time, Engine.time_scale, r.enemies.size(), str(r.boss_spawned), r.rage_t, str(get_tree().paused)])
 		# 中頭目／首領：打一陣子後擊殺
 		if is_instance_valid(r) and r.boss and is_instance_valid(r.boss) and not r.boss.dead:
 			await _drive(r, 4.0)

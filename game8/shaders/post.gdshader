@@ -10,6 +10,7 @@ uniform float frost = 0.0;
 uniform float saturation = 1.0;
 uniform float contrast = 1.06;
 uniform float flash = 0.0;
+uniform float rage = 0.0;
 uniform vec4 flash_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
 void fragment() {
@@ -35,6 +36,8 @@ void fragment() {
 	float edge = smoothstep(0.35, 1.0, r);
 	col = mix(col, vec3(0.85, 0.05, 0.08), edge * (hurt * 0.6 + low_hp * pulse * 0.35));
 	col = mix(col, vec3(0.75, 0.92, 1.0), edge * frost * 0.7);
+	col = mix(col, vec3(1.0, 0.22, 0.08), edge * rage * 0.45);
+	col = mix(col, col * vec3(1.08, 0.97, 0.95), rage * 0.4);
 	col = mix(col, flash_color.rgb, flash);
 	COLOR = vec4(col, 1.0);
 }
