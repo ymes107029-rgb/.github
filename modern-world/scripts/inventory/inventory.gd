@@ -100,11 +100,11 @@ func use(id: String) -> bool:
 func drop(id: String, n := 1) -> bool:
 	if not remove(id, n):
 		return false
-	if Game.player and Game.world:
+	if Game.player and Game.world and "interactables_root" in Game.world:
 		var p: Node3D = Game.player
 		var fy: float = p.get("face_yaw") if p.get("face_yaw") != null else 0.0
 		var pos: Vector3 = p.global_position + Basis(Vector3.UP, fy) * Vector3(0, 0, 1.6) + Vector3(0, 0.6, 0)
-		Pickup.spawn(Game.world, id, n, pos)
+		Pickup.spawn(Game.world.interactables_root, id, n, pos)
 	Game.notify("丟棄了 %s ×%d" % [ItemDB.item_name(id), n])
 	return true
 

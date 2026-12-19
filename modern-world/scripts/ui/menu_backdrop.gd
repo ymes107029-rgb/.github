@@ -42,9 +42,10 @@ func _draw() -> void:
 		var pts := PackedVector2Array()
 		var base := s.y * (0.62 + layer * 0.1)
 		pts.append(Vector2(0, s.y))
-		for x in range(0, int(s.x) + 20, 20):
+		for x in range(0, int(s.x) + 1, 20):
 			var h := sin(x * 0.004 + layer * 2.0) * 50.0 + sin(x * 0.011 + layer) * 22.0 + sin(x * 0.0007 * (layer + 1)) * 30.0
 			pts.append(Vector2(x, base - h - (3 - layer) * 14.0))
+		pts.append(Vector2(s.x, base - (sin(s.x * 0.004 + layer * 2.0) * 50.0 + sin(s.x * 0.011 + layer) * 22.0 + sin(s.x * 0.0007 * (layer + 1)) * 30.0) - (3 - layer) * 14.0))
 		pts.append(Vector2(s.x, s.y))
 		var c: Color = cols[layer]
 		draw_colored_polygon(pts, c.lerp(hor, (1.0 - layer * 0.25) * 0.25 * day + 0.0))

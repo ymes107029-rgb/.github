@@ -10,7 +10,7 @@ static func get_icon(id: String) -> Texture2D:
 
 ## 在 host 底下建立離屏 SubViewport，逐一渲染所有物品。
 static func build_all(host: Node) -> void:
-	if _building or cache.size() >= ItemDB.ITEMS.size():
+	if _building or cache.size() >= ItemDB.ITEMS.size() or DisplayServer.get_name() == "headless":
 		return
 	_building = true
 	var vp := SubViewport.new()
@@ -53,6 +53,9 @@ static func build_all(host: Node) -> void:
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
+		if img == null or img.is_empty():
+			cache[id] = null
+			continue
 		cache[id] = ImageTexture.create_from_image(img)
 	vp.queue_free()
 	_building = false

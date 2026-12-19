@@ -17,7 +17,7 @@ func check(name: String, ok: bool, detail := "") -> void:
 
 func frames(n: int) -> void:
 	for i in n:
-		await get_tree().process_frame
+		await get_tree().physics_frame
 
 func until(cond: Callable, max_frames := 600) -> bool:
 	for i in max_frames:
@@ -88,14 +88,12 @@ func _t_movement(pl: Player) -> void:
 	var walked := pl.global_position.distance_to(p0)
 	Input.action_release("move_forward")
 	check("04 移動（W 前進）", walked > 1.5, "移動 %.1f m" % walked)
-	# 跑步
+	# 跑步（轉身朝剛走過的空曠方向）
+	pl.cam_yaw = PI
 	await frames(20)
-	var p1 := pl.global_position
-	var f1 := Engine.get_physics_frames()
 	Input.action_press("move_forward")
 	Input.action_press("run")
 	await frames(60)
-	var f2 := Engine.get_physics_frames()
 	var run_speed := Vector2(pl.velocity.x, pl.velocity.z).length()
 	Input.action_release("run")
 	Input.action_release("move_forward")
@@ -293,6 +291,9 @@ func _t_vehicle(lv: Level, pl: Player) -> void:
 		if n is Car:
 			car = n
 			break
+	car.global_position = Vector3(45, Game.world_data.height_at(45, 100) + 1.2, 100)
+	car.global_rotation = Vector3.ZERO
+	car.linear_velocity = Vector3.ZERO
 	_teleport(pl, car.global_position + Vector3(-2.5, 1.0, 0))
 	await frames(60)
 	pl.cam_yaw = 0.0
@@ -307,14 +308,19 @@ func _t_vehicle(lv: Level, pl: Player) -> void:
 	var spd := car.speed_kmh
 	Input.action_release("move_forward")
 	var moved := car.global_position.distance_to(c0)
-	check("11b 載具：油門前進", moved > 3.0 and spd > 5.0, "位移 %.1f m, 速度 %.0f km/h" % [moved, spd])
+	check("11b 載具：油門前進", moved > 3.0 and spd > 5.0, "位移 %.1f m, 速度 %.0f km/h " % [moved, spd])
 	# 煞車
 	Input.action_press("brake")
 	await frames(120)
 	var spd2 := car.speed_kmh
 	Input.action_release("brake")
 	check("11c 載具：煞車減速", spd2 < spd * 0.6 or spd2 < 5.0, "%.0f → %.0f km/h" % [spd, spd2])
-	# 轉向
+	# 轉向（回到空曠路段）
+	car.global_position = Vector3(45, Game.world_data.height_at(45, 60) + 1.2, 60)
+	car.global_rotation = Vector3.ZERO
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	await frames(40)
 	var yaw0 := car.global_rotation.y
 	Input.action_press("move_forward")
 	Input.action_press("move_left")
@@ -322,7 +328,7 @@ func _t_vehicle(lv: Level, pl: Player) -> void:
 	Input.action_release("move_left")
 	Input.action_release("move_forward")
 	var dyaw := absf(angle_difference(yaw0, car.global_rotation.y))
-	check("11d 載具：轉向", dyaw > 0.1, "轉了 %.0f°" % rad_to_deg(dyaw))
+	check("11d 載具：轉向", dyaw > 0.1, "轉了 %.0f°，steering=%.2f 速度 %.0f km/h 位置 %s" % [rad_to_deg(dyaw), car.steering, car.speed_kmh, car.global_position])
 	# 碰撞：撞擊靜止牆
 	var wall := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -332,7 +338,7 @@ func _t_vehicle(lv: Level, pl: Player) -> void:
 	wall.add_child(cs)
 	wall.collision_layer = 1
 	lv.add_child(wall)
-	var fwd := -car.global_transform.basis.z
+	var fwd := car.global_transform.basis.z
 	wall.global_position = car.global_position + fwd * 14.0 + Vector3(0, 2, 0)
 	wall.global_rotation.y = atan2(fwd.x, fwd.z)
 	Input.action_press("move_forward")
@@ -373,7 +379,7 @@ func _t_vehicle(lv: Level, pl: Player) -> void:
 	boat.exit(pl)
 	await frames(3)
 	# 游泳
-	var wp := Vector3(boat.global_position.x + 2, 0.5, boat.global_position.z)
+	var wp := Vector3(boat.global_position.x + 9, 0.5, boat.global_position.z + 9)
 	_teleport(pl, wp)
 	await frames(60)
 	check("11i 游泳：落水進入游泳狀態", pl.swimming or pl.global_position.y < 0.2, "swimming=%s y=%.2f" % [pl.swimming, pl.global_position.y])
@@ -388,7 +394,7 @@ func _t_build(lv: Level, pl: Player) -> void:
 	b.set_active(true)
 	b.select("floor")
 	pl.cam_yaw = 0.0
-	pl.cam_pitch = -0.6
+	pl.cam_pitch = -0.12
 	await frames(10)
 	b._update_ghost()
 	check("12 建造：材料不足時無法放置", not b.valid and b.reason.begins_with("材料不足"), b.reason)
@@ -396,7 +402,12 @@ func _t_build(lv: Level, pl: Player) -> void:
 	Inventory.add("nails", 20)
 	Inventory.add("glass", 4)
 	await frames(5)
-	b._update_ghost()
+	for yaw in [0.0, PI * 0.5, PI, PI * 1.5]:
+		pl.cam_yaw = yaw
+		await frames(3)
+		b._update_ghost()
+		if b.valid:
+			break
 	var planks0 := Inventory.count("plank")
 	b.try_place()
 	check("12b 建造：預覽有效並放置地板", b.placed.size() == 1 and Inventory.count("plank") == planks0 - 3, "valid=%s %s" % [b.valid, b.reason])
@@ -413,12 +424,17 @@ func _t_build(lv: Level, pl: Player) -> void:
 	var quest_built := Quests.pieces_built
 	check("12e 建造：計入任務進度", quest_built >= 1, "已建 %d" % quest_built)
 	# 拆除
-	pl.cam_pitch = -0.6
+	var target_piece: Node3D = b.placed[b.placed.size() - 1]
+	var cp := pl.cam.global_position
+	var dv := (target_piece.global_position + Vector3(0, 0.3, 0)) - cp
+	pl.cam_yaw = atan2(-dv.x, -dv.z)
+	pl.cam_pitch = atan2(dv.y, Vector2(dv.x, dv.z).length())
 	await frames(3)
 	var pc0 := Inventory.count("plank")
+	var n_before := b.placed.size()
 	b.try_demolish()
 	await frames(3)
-	check("12f 建造：拆除並返還材料", Inventory.count("plank") >= pc0, "木板 %d → %d" % [pc0, Inventory.count("plank")])
+	check("12f 建造：拆除並返還材料", b.placed.size() == n_before - 1 and Inventory.count("plank") > pc0, "木板 %d → %d，零件 %d → %d" % [pc0, Inventory.count("plank"), n_before, b.placed.size()])
 	# 旋轉
 	var y0 := b.yaw_steps
 	b._unhandled_input(_key_event("rotate_piece"))
@@ -435,19 +451,23 @@ func _key_event(action: String) -> InputEvent:
 func _t_weather(lv: Level) -> void:
 	var ok := true
 	var detail := ""
+	lv.sky.forced = true
 	for w in 6:
 		Game.set_weather(w)
-		lv.sky.forced = true
-		await frames(40)
-		var emitting_rain: bool = lv.sky.rain.emitting
-		var emitting_snow: bool = lv.sky.snow.emitting
+		var want: Callable
 		match w:
-			Game.Weather.RAIN, Game.Weather.HEAVY_RAIN:
-				pass
-		detail += "%s(雨%s雪%s) " % [Game.WEATHER_NAMES[w], emitting_rain, emitting_snow]
+			Game.Weather.CLEAR: want = func(): return not lv.sky.rain.emitting and not lv.sky.snow.emitting and lv.sky._w_cur["dark"] < 0.05
+			Game.Weather.CLOUDY: want = func(): return not lv.sky.rain.emitting and lv.sky._w_cur["dark"] > 0.25
+			Game.Weather.RAIN: want = func(): return lv.sky.rain.emitting and lv.sky._w_cur["rain"] > 0.9
+			Game.Weather.HEAVY_RAIN: want = func(): return lv.sky.rain.emitting and lv.sky._w_cur["rain"] > 1.6
+			Game.Weather.FOG: want = func(): return lv.sky.env.fog_density > 0.008 and not lv.sky.rain.emitting
+			_: want = func(): return lv.sky.snow.emitting and not lv.sky.rain.emitting
+		var got := await until(want, 1500)
+		ok = ok and got
+		detail += "%s%s " % [Game.WEATHER_NAMES[w], "✓" if got else "✗"]
 	Game.set_weather(Game.Weather.HEAVY_RAIN)
-	await frames(240)
-	check("14 天氣：六種天氣皆可切換並運作", ok, detail)
+	await until(func(): return lv.sky.rain.emitting, 900)
+	check("14 天氣：六種天氣（晴/陰/雨/大雨/霧/雪）皆可切換並套用視覺與粒子", ok, detail)
 	var rain_ok: bool = lv.sky.rain.emitting
 	check("14b 天氣：大雨時雨粒子啟動", rain_ok)
 	Game.set_weather(Game.Weather.SNOW)

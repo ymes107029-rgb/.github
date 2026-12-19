@@ -26,6 +26,7 @@ func setup(t: String, v: int, xf: Transform3D) -> void:
 func _ready() -> void:
 	collision_layer = 8 | 2
 	collision_mask = 1 | 8 | 4
+	can_sleep = false
 	add_to_group("vehicle")
 	info = VehicleModels.build(vtype, variant)
 	var size: Vector3 = info["size"]
@@ -35,13 +36,11 @@ func _ready() -> void:
 	center_of_mass = Vector3(0, 0.25, 0)
 	linear_damp = 0.05
 	angular_damp = 1.2
-	# 模型：車頭朝 +Z，VehicleBody3D 前進為 -Z，故外觀旋轉 180°
-	var pivot := Node3D.new()
-	pivot.rotation.y = PI
-	add_child(pivot)
+	# 模型與 VehicleBody3D 的前進方向皆為 +Z（實測：正的 engine_force 沿 +Z 前進）
 	var body: Node3D = info["body"]
-	pivot.add_child(body)
-	seat_local = Vector3(-(info["seat"] as Vector3).x, (info["seat"] as Vector3).y, -(info["seat"] as Vector3).z)
+	add_child(body)
+	var sv: Vector3 = info["seat"]
+	seat_local = Vector3(absf(sv.x), sv.y, sv.z)   # 左駕（面向 +Z 時左側為 +X）
 	var cs := CollisionShape3D.new()
 	var bx := BoxShape3D.new()
 	bx.size = Vector3(size.x * 0.95, size.y * 0.55, size.z * 0.96)
@@ -60,7 +59,7 @@ func _ready() -> void:
 			wn.get_parent().remove_child(wn)
 		var vw := VehicleWheel3D.new()
 		var p: Vector3 = w["pos"]
-		vw.position = Vector3(-p.x, p.y, -p.z)
+		vw.position = p
 		vw.wheel_radius = w["radius"]
 		vw.wheel_rest_length = 0.12
 		vw.suspension_travel = 0.3
@@ -72,7 +71,7 @@ func _ready() -> void:
 		vw.use_as_steering = w["front"]
 		vw.use_as_traction = true
 		wn.position = Vector3.ZERO
-		wn.rotation = Vector3(0, PI, 0)
+		wn.rotation = Vector3.ZERO
 		vw.add_child(wn)
 		add_child(vw)
 		if w["front"]:
@@ -80,8 +79,8 @@ func _ready() -> void:
 	# 頭燈
 	for sx in [-1, 1]:
 		var sl := SpotLight3D.new()
-		sl.position = Vector3(sx * size.x * 0.32, 0.75, -size.z * 0.5)
-		sl.rotation_degrees = Vector3(-6, 0, 0)
+		sl.position = Vector3(sx * size.x * 0.32, 0.75, size.z * 0.5)
+		sl.transform.basis = Basis.looking_at(Vector3(0, -0.1, 1.0), Vector3.UP)
 		sl.spot_range = 32.0
 		sl.spot_angle = 30.0
 		sl.light_energy = 2.2
@@ -106,8 +105,8 @@ func enter(p: Player) -> void:
 	p.vehicle = self
 	p.col.disabled = true
 	p.arm.spring_length = 6.5
-	p.cam_yaw = global_rotation.y
-	p.rig.global_rotation.y = global_rotation.y + PI
+	p.cam_yaw = global_rotation.y + PI
+	p.rig.global_rotation.y = global_rotation.y
 	AudioFX.play("door", 0.7)
 	Game.notify("W/S 油門／煞車　A/D 轉向　空白鍵 手煞車　H 喇叭　F 車燈　E 下車")
 
@@ -120,7 +119,7 @@ func exit(p: Player) -> void:
 	steering = 0.0
 	p.vehicle = null
 	p.col.disabled = false
-	var side := global_transform.basis.x * -2.0
+	var side := global_transform.basis.x * 2.2
 	p.global_position = global_position + side + Vector3(0, 0.6, 0)
 	p.velocity = Vector3.ZERO
 	p.arm.spring_length = 4.2
@@ -144,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		brake = 4.0
 		return
 	var p := occupant
-	var fwd_speed := -global_transform.basis.z.dot(linear_velocity)
+	var fwd_speed := global_transform.basis.z.dot(linear_velocity)
 	var throttle := Input.get_axis("move_back", "move_forward") if not Game.input_blocked() else 0.0
 	var steer_in := Input.get_axis("move_right", "move_left") if not Game.input_blocked() else 0.0
 	var hand := Input.is_action_pressed("brake") and not Game.input_blocked()
@@ -177,11 +176,11 @@ func _physics_process(delta: float) -> void:
 		_set_lights(not _lights_on)
 	# 攝影機跟隨車頭
 	if absf(fwd_speed) > 3.0 and not Input.is_action_pressed("aim"):
-		var target_yaw := global_rotation.y + (0.0 if fwd_speed > 0.0 else PI)
+		var target_yaw := global_rotation.y + PI + (0.0 if fwd_speed > 0.0 else PI)
 		p.cam_yaw = lerp_angle(p.cam_yaw, target_yaw, clampf(delta * 1.2, 0.0, 1.0))
-	p.face_yaw = global_rotation.y + PI
+	p.face_yaw = global_rotation.y
 	p.rig.rotation.y = 0.0
-	p.rig.global_rotation.y = global_rotation.y + PI
+	p.rig.global_rotation.y = global_rotation.y
 	# 翻車自救
 	if global_transform.basis.y.y < 0.2 and linear_velocity.length() < 2.0:
 		global_transform = Transform3D(Basis(Vector3.UP, global_rotation.y), global_position + Vector3(0, 1.5, 0))

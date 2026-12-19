@@ -81,9 +81,9 @@ static func _animals(root: Node3D, wd: WorldData, rng: RandomNumberGenerator) ->
 
 static func _vehicles(root: Node3D, wd: WorldData, rng: RandomNumberGenerator) -> void:
 	var list := [
-		["sedan", 0, Vector3(51, 0, 24), 0.0],
-		["suv", 1, Vector3(-42, 0, -70), PI],
-		["sedan", 2, Vector3(43, 0, 150), 0.0],
+		["sedan", 0, Vector3(45, 0, 100), 0.0],
+		["suv", 1, Vector3(-45, 0, -100), PI],
+		["sedan", 2, Vector3(135, 0, 100), 0.0],
 		["offroad", 0, Vector3(6, 0, 452), 0.0],
 		["offroad", 1, Vector3(-440, 0, -10), 1.2],
 		["suv", 2, Vector3(24, 0, -405), 0.5],
@@ -97,7 +97,8 @@ static func _vehicles(root: Node3D, wd: WorldData, rng: RandomNumberGenerator) -
 		root.add_child(car)
 	for b in [Vector3(14, 0, 16), Vector3(-8, 0, 462), Vector3(430, 0, 14)]:
 		var lv := LightVehicle.new()
-		lv.setup("bicycle", rng.randi() % 3, Vector3(b.x, wd.height_at(b.x, b.z), b.z), rng.randf() * TAU)
+		var fs := free_spot(wd, b.x + (46.0 if b.x < 100.0 and b.z < 100.0 else 0.0), b.z, 14.0, rng, 1.0)
+		lv.setup("bicycle", rng.randi() % 3, fs, rng.randf() * TAU)
 		lv.name = "Bike_%d" % root.get_child_count()
 		root.add_child(lv)
 	# 船：碼頭東側水面

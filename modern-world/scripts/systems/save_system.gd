@@ -48,7 +48,7 @@ static func collect(level: Level) -> Dictionary:
 	var p: Player = level.player
 	var pos := p.global_position
 	if p.vehicle != null and p.vehicle is Node3D:
-		pos = (p.vehicle as Node3D).global_position + (p.vehicle as Node3D).global_transform.basis.x * -2.2 + Vector3(0, 0.8, 0)
+		pos = (p.vehicle as Node3D).global_position + (p.vehicle as Node3D).global_transform.basis.x * 2.2 + Vector3(0, 0.8, 0)
 	var vehicles := {}
 	for v in level.get_tree().get_nodes_in_group("vehicle"):
 		var n := v as Node3D

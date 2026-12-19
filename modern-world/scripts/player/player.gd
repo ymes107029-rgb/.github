@@ -132,10 +132,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		first_person = not first_person
 	elif event.is_action_pressed("use_tool"):
 		use_tool()
-	elif event.is_action_pressed("crouch") and vehicle == null and sitting == null and not swimming:
-		crouching = true
-	elif event.is_action_released("crouch"):
-		crouching = false
 
 func _process(_delta: float) -> void:
 	var pos := global_position
@@ -176,7 +172,7 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (Basis(Vector3.UP, cam_yaw) * Vector3(input.x, 0, input.y)).normalized() if input.length() > 0.01 else Vector3.ZERO
 	var want_run := Input.is_action_pressed("run") and Game.stamina > 2.0 and not crouching and dir != Vector3.ZERO
-	crouching = crouching and Input.is_action_pressed("crouch")
+	crouching = Input.is_action_pressed("crouch") and not swimming
 	_set_crouch(crouching)
 	var speed := WALK
 	if crouching: speed = CROUCH

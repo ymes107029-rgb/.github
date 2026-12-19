@@ -236,9 +236,9 @@ func _update_visuals(_delta: float) -> void:
 	env.ambient_light_color = s[4]
 	env.ambient_light_energy = s[5] * (1.0 - dark * 0.3)
 	# 太陽軌跡：6 點日出（東）→ 12 點最高 → 18 點日落
-	var ang := (h - 6.0) / 12.0 * PI
+	var ang := clampf((h - 5.5) / 13.0, -0.2, 1.2) * PI
 	var elev := sin(ang)
-	var yaw := lerp_angle(deg_to_rad(90.0), deg_to_rad(-90.0), clampf((h - 6.0) / 12.0, 0.0, 1.0))
+	var yaw := lerp_angle(deg_to_rad(90.0), deg_to_rad(-90.0), clampf((h - 5.5) / 13.0, 0.0, 1.0))
 	sun.rotation = Vector3(-asin(clampf(elev, 0.02, 1.0)), yaw, 0.0)
 	var sun_vis := clampf(elev * 4.0, 0.0, 1.0)
 	sun.light_color = s[2]
