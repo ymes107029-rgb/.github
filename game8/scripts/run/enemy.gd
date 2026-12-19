@@ -18,6 +18,7 @@ var slow_t := 0.0
 var slow_amt := 0.0
 var freeze_t := 0.0
 var knock := Vector2.ZERO
+var horde := false                # 妖怪大潮的成員（經驗掉落減半）
 var last_from := Vector2.ZERO    # 最後一次受擊的來源位置（屍體飛散方向）
 var flash_t := 0.0
 var anim_t := 0.0

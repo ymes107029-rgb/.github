@@ -5,7 +5,7 @@ config_version=5
 
 config/name="百鬼斬"
 config/description="可愛像素風 Roguelite 割草生存動作遊戲"
-config/version="1.5.0"
+config/version="1.6.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.png"

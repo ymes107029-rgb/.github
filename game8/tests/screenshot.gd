@@ -259,6 +259,27 @@ func _run_shots() -> void:
 	r.hud.call("multikill", "五十人斬！！", 2)
 	await _wait(0.25)
 	await _shot("23_oni_rage")
+	# v1.6：妖怪大潮＋奧義全螢幕清場
+	get_tree().paused = false
+	G.pending_run = {"stage": 1, "char": "aoi", "seed": 71, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["shuriken", "thunder", "spirit"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 4
+	r.level = 15
+	r.recalc_stats()
+	r.time = 150.0
+	await _wait(3.0)
+	r._ev_horde()
+	await _wait(1.6)
+	await _shot("24_horde")
+	r.ult = 100.0
+	r.try_ult()
+	await _wait(0.62)
+	await _shot("25_ult_clear")
 	get_tree().paused = false
 	main.show_screen("select", {})
 	await _wait(0.5)

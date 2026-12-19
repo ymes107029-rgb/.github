@@ -71,7 +71,7 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 	right.add_child(UiKit.label("—— 傷害統計 ——", 11, Color(0.6, 0.85, 1.0)))
 	var names := {"shuriken": "手裡劍", "fuma": "風魔大手裡劍", "kunai": "苦無", "senbon": "千本苦無", "katana": "居合斬",
 		"mikazuki": "月牙・居合", "fireball": "火遁", "fireball5": "火遁", "gouka": "業火", "fire_zone": "火焰地帶", "thunder": "雷遁",
-		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "rage": "鬼神化連爆", "dash": "衝刺斬", "revive": "替身術",
+		"raijin": "雷神", "ice": "冰遁", "zero": "絕對零度", "spirit": "式神", "aura": "結界", "ult": "奧義", "bomb": "火遁卷軸", "rage": "鬼神化連爆", "dash": "衝刺斬", "onislash": "鬼神斬", "comboburst": "連斬爆發", "revive": "替身術",
 		"rock": "土遁・岩突", "chiretsu": "地裂天崩", "arrow": "破魔矢", "hamaya": "天之破魔矢", "meteor": "鬼火雨", "parade": "百鬼夜行", "kusari": "鎖鐮", "shura": "修羅鎖鐮", "smoke": "煙玉", "dokugiri": "毒霧地獄",
 		"wind": "風遁・旋風", "kamikaze": "神風", "beam": "光遁・破邪光", "amaterasu": "天照", "laststand": "九死一生"}
 	var merged := {}

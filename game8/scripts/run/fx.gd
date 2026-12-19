@@ -180,7 +180,8 @@ static func damage_number(parent: Node, pos: Vector2, amount: float, crit: bool,
 	l.text = str(int(round(amount)))
 	l.add_theme_font_override("font", G.font)
 	l.add_theme_font_size_override("font_size", 11)
-	l.add_theme_color_override("font_color", Color(1, 0.85, 0.2) if crit else color)
+	var big := amount >= 100.0
+	l.add_theme_color_override("font_color", Color(1, 0.85, 0.2) if crit else (Color(1.0, 0.6, 0.3) if big else color))
 	l.add_theme_color_override("font_outline_color", Color(0.15, 0.05, 0.05))
 	l.add_theme_constant_override("outline_size", 3 if not crit else 4)
 	l.position = pos + Vector2(randf_range(-6, 6) - 10, -18)
@@ -191,8 +192,11 @@ static func damage_number(parent: Node, pos: Vector2, amount: float, crit: bool,
 	l.scale = Vector2(0.6, 0.6) if crit else Vector2(0.5, 0.5)
 	parent.add_child(l)
 	var tw := l.create_tween()
-	tw.tween_property(l, "scale", Vector2(1.7, 1.7) if crit else Vector2(1.0, 1.0), 0.08)
-	tw.tween_property(l, "scale", Vector2(1.3, 1.3) if crit else Vector2(0.85, 0.85), 0.1)
+	var pk := 1.7 if crit else (1.35 if big else 1.0)
+	if crit and big:
+		pk = 2.2
+	tw.tween_property(l, "scale", Vector2(pk, pk), 0.08)
+	tw.tween_property(l, "scale", Vector2(pk * 0.76, pk * 0.85) if crit else Vector2(pk * 0.85, pk * 0.85), 0.1)
 	tw.parallel().tween_property(l, "position:y", l.position.y - 14, 0.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(l.queue_free)

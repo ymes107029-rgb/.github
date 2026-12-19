@@ -86,8 +86,10 @@ var ult_active := false
 var meteors: Array = []           # 鬼火雨 [剩餘秒數, 位置, 已預警]
 const COMBO_WINDOW := 2.5
 # v1.5 爽快系統：殺氣→鬼神化、多重斬殺、屍體飛散、衝刺斬
-const RAGE_MAX := 150.0
-const RAGE_TIME := 10.0
+const RAGE_MAX := 100.0
+const RAGE_TIME := 12.0
+const HORDE_GAP := 45.0            # v1.6 妖怪大潮間隔
+const RESONANCE := 0.1             # v1.6 進化共鳴：每把進化武器全傷害 +10%
 const MULTI_TIERS := [10, 25, 50, 100]
 const MULTI_NAMES := ["十人斬！", "二十五人斬！", "五十人斬！！", "百人斬！！！"]
 const SPLAT_CAP := 90
@@ -104,6 +106,12 @@ var splats: Array = []
 var xp_chain := 0
 var xp_chain_t := 0.0
 var dash_hits := {}
+var oni_slash_t := 0.0
+var last_ult_t := -99.0
+var rage_pending := false
+var horde_t := 60.0
+var hordes := 0
+var frame_kills := 0
 const BASE_MIGHT := 1.2            # 全角色基礎傷害（v1.4 由 1.0 提高為 1.2）
 const PERF_CAP := 380              # 同時存在的妖怪上限（效能），超過的「數量」轉成精英與血量
 var shield_charges := 0
@@ -587,7 +595,15 @@ func recalc_stats() -> void:
 	s["ls_cd"] = 0.0 if lsl == 0 else maxf(20.0, 66.0 - lo.call("laststand") * 6.0 - hi.call("laststand") * 2.0)
 	s["ls_heal"] = 0.0 if lsl == 0 else 0.12 + lsl * 0.03
 	s["ls_inv"] = 2.0 + hi.call("laststand") * 0.2
+	var evo_n := 0
+	for w in weapons:
+		if bool(w.get("evo", false)):
+			evo_n += 1
+	s["resonance"] = evo_n
+	s["might"] = float(s["might"]) * (1.0 + evo_n * RESONANCE)
 	if rage_t > 0.0:
+		s["amount"] = int(s["amount"]) + 2
+		s["magnet"] = float(s["magnet"]) * 3.0
 		s["might"] = float(s["might"]) * 1.5
 		s["cooldown"] = maxf(0.15, float(s["cooldown"]) * 0.6)
 		s["speed"] = float(s["speed"]) * 1.25
@@ -600,7 +616,7 @@ func recalc_stats() -> void:
 
 
 func _xp_req(lv: int) -> float:
-	return 5.0 + (lv - 1) * 8.0 + maxf(0.0, lv - 20.0) * 10.0
+	return 5.0 + (lv - 1) * 8.0 + maxf(0.0, lv - 20.0) * 12.0 + maxf(0.0, lv - 35.0) * 30.0
 
 
 # ============================================================ 主迴圈
@@ -635,6 +651,10 @@ func _physics_process(delta: float) -> void:
 	var t6 := Time.get_ticks_usec()
 	wpn.update(dt)
 	var t7 := Time.get_ticks_usec()
+	if frame_kills >= 8:
+		shake(2.0 + minf(4.0, frame_kills * 0.1))
+		flash_amt = maxf(flash_amt, minf(0.25, frame_kills * 0.01))
+	frame_kills = 0
 	if prof.size() == 7:
 		var tt := [t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5, t7 - t6]
 		for i in 7:
@@ -806,7 +826,7 @@ func _director(dt: float) -> void:
 	var sdef: Dictionary = DB.STAGES[stage]
 	var minute := time / 60.0
 	# 數量無限增加：超過效能上限的部分轉成精英機率與血量倍率（pressure）
-	var want := 20.0 + time * 0.55
+	var want := 20.0 + time * 0.75
 	var cap := float(PERF_CAP) if (endless or stage == 5) else 280.0
 	var target_alive := int(minf(want, cap))
 	var excess := maxf(0.0, want - cap) / cap
@@ -819,7 +839,7 @@ func _director(dt: float) -> void:
 	if spawn_t <= 0.0:
 		spawn_t = 0.35
 		var deficit := target_alive - enemies.size()
-		var n := clampi(deficit, 0, 4 + int(minute))
+		var n := clampi(deficit, 0, 6 + int(minute) * 2)
 		for i in n:
 			spawn_enemy(_pick_enemy(sdef), _edge_pos(), randf() < minf(0.25, excess * 0.15))
 	# 精英
@@ -833,6 +853,12 @@ func _director(dt: float) -> void:
 		_director_infinite()
 	else:
 		_director_events()
+	# v1.6 妖怪大潮：定期一大群弱小妖怪從四面八方衝來
+	horde_t -= dt
+	if horde_t <= 0.0:
+		horde_t = HORDE_GAP
+		if not boss_dead and not (boss_spawned and is_instance_valid(boss) and not boss.dead and bosses_killed == 0 and stage != 5):
+			_ev_horde()
 	if racoon_time > 0.0 and not racoon_done and time >= racoon_time:
 		racoon_done = true
 		var r := spawn_enemy("goldracoon", player.position + Vector2.from_angle(randf() * TAU) * 160.0, false)
@@ -1018,6 +1044,28 @@ func _ev_ring() -> void:
 		spawn_enemy(id, clamp_world(p), false)
 	hud.call("toast", "被包圍了！", Color(1.0, 0.5, 0.4))
 	Snd.play("alert2")
+
+
+func _ev_horde() -> void:
+	var room := PERF_CAP + 40 - enemies.size()
+	var n := mini(48 + int(time / 60.0) * 4, room)
+	if n < 12:
+		return
+	hordes += 1
+	var sdef: Dictionary = DB.STAGES[stage]
+	var id := _pick_enemy(sdef)
+	for i in n:
+		var a := TAU * i / n + randf_range(-0.05, 0.05)
+		var p := player.position + Vector2.from_angle(a) * randf_range(230.0, 290.0)
+		var e := spawn_enemy(id, clamp_world(p), false)
+		e.max_hp *= 0.4
+		e.hp = e.max_hp
+		e.spd *= 1.25
+		e.horde = true
+		e.sprite.modulate = Color(1.0, 0.85, 0.85)
+	hud.call("banner", "妖怪大潮", "%d 隻妖怪蜂擁而至！砍個痛快！" % n, Color(1.0, 0.5, 0.35))
+	Snd.play("alert2")
+	shake(3.0)
 
 
 func _ev_parade() -> void:
@@ -1589,7 +1637,8 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 		kills += 1
 		G.meta["kills_total"] = int(G.meta["kills_total"]) + 1
 		G.meta["seen_enemies"][en.id] = int(G.meta["seen_enemies"].get(en.id, 0)) + 1
-		ult = minf(100.0, ult + (1.0 if not en.elite else 8.0))
+		ult = minf(100.0, ult + (1.5 if not en.elite else 10.0))
+		frame_kills += 1
 		_drop(en)
 		_add_combo()
 		_on_kill_juice(en)
@@ -1676,6 +1725,16 @@ func _on_kill_juice(en: Enemy) -> void:
 
 
 func _rage_start() -> void:
+	# 奧義切入畫面還在時先等一下，避免兩個橫幅疊在一起
+	if time - last_ult_t < 1.0 or ult_active:
+		rage = RAGE_MAX
+		if not rage_pending:
+			rage_pending = true
+			get_tree().create_timer(1.0, false).timeout.connect(func() -> void:
+				rage_pending = false
+				if not over and rage_t <= 0.0:
+					_rage_start())
+		return
 	rage_t = RAGE_TIME
 	rage = RAGE_MAX
 	rage_count += 1
@@ -1756,6 +1815,18 @@ func _update_rage(dt: float) -> void:
 		var k := 1.3 + 0.25 * pulse
 		rage_aura.scale = Vector2(k, k)
 		rage_aura.modulate = Color(1.0, 0.3, 0.15, 0.55)
+	# 鬼神斬：每 1.2 秒以自己為中心迴旋斬
+	oni_slash_t -= dt
+	if oni_slash_t <= 0.0:
+		oni_slash_t = 1.2
+		var r := 110.0 * float(st["area"])
+		Fx.anim(fx_layer, "FX/SlashFx/CircularSlash/SpriteSheet.png", player.position + Vector2(0, -6), 4, 18.0, r / 24.0, randf() * TAU, true, Color(1.0, 0.45, 0.3))
+		Fx.ring(fx_layer, player.position, Color(1.0, 0.4, 0.25), 10, r, 0.3)
+		Snd.play("slash", -3.0, 0.1, 0.8)
+		shake(2.5)
+		for e in query(player.position, r):
+			var en: Enemy = e
+			damage_enemy(en, (25.0 + level * 2.0) * float(st["might"]) * (0.5 if en.is_boss else 1.0), player.position, 160.0, "onislash", false)
 	# 擊殺連爆（每幀最多 6 次）
 	var cnt := 0
 	while not rage_booms.is_empty() and cnt < 6:
@@ -1804,9 +1875,24 @@ func _add_combo() -> void:
 		if combo % 250 == 0:
 			_make_pickup("chest", 1, player.position + Vector2(0, 20))
 			txt += "、寶箱"
+		if combo % 100 == 0:
+			call_deferred("_combo_burst")
+			txt += "、連斬爆發"
 		hud.call("toast", "%d 連斬！獎勵：%s" % [combo, txt], Color(1.0, 0.8, 0.35))
 		Snd.play("bonus", -4.0)
 		Fx.ring(fx_layer, player.position, Color(1, 0.8, 0.35), 6, 60, 0.4)
+
+
+## 每 100 連斬：以自己為中心的衝擊波，震飛並重創周圍妖怪。
+func _combo_burst() -> void:
+	var r := 160.0
+	Fx.ring(fx_layer, player.position, Color(1.0, 0.85, 0.4), 8, r, 0.45)
+	Fx.glow(fx_layer, player.position, Color(1.0, 0.8, 0.4, 0.8), 120.0, 0.4, 2.0)
+	Snd.play("big_explode", -4.0, 0.05, 1.2)
+	shake(5.0)
+	for e in query(player.position, r):
+		var en: Enemy = e
+		damage_enemy(en, (40.0 + level * 3.0) * float(st["might"]) * (0.4 if en.is_boss else 1.0), player.position, 200.0, "comboburst", false)
 
 
 func _update_combo(dt: float) -> void:
@@ -1830,7 +1916,8 @@ func _drop(en: Enemy) -> void:
 		hud.call("toast", "金幣雨！", Color(1, 0.85, 0.3))
 		Snd.play("gold_big")
 		return
-	_make_pickup("xp", en.xp, pos)
+	if not en.horde or randf() < 0.5:
+		_make_pickup("xp", en.xp, pos)
 	if en.elite or randf() < 0.011 * float(st["luck"]):
 		var soul := _make_pickup("soul", 1, pos + Vector2(-6, 2))
 		soul.extra = en.id
@@ -2381,6 +2468,7 @@ func try_ult() -> void:
 
 func _ult_strike() -> void:
 	ult_active = false
+	last_ult_t = time
 	if over or not is_inside_tree():
 		return
 	time_scale_target = 1.0
@@ -2405,11 +2493,27 @@ func _ult_strike() -> void:
 		var tw := l.create_tween()
 		tw.tween_property(l, "width", 0.0, 0.35).set_delay(i * 0.03)
 		tw.tween_callback(l.queue_free)
-	for e in query(player.position, 360.0):
+	# v1.6 全螢幕清場：畫面內小怪一擊必殺、精英扣 60%、首領扣 15%
+	var n_fx := 0
+	for e in query(player.position, 520.0):
 		var en: Enemy = e
-		var d := en.max_hp * 0.12 if en.is_boss else dmg
-		damage_enemy(en, d, player.position, 140.0, "ult")
-		Fx.anim(fx_layer, "FX/SlashFx/Cut/SpriteSheet.png", en.position + Vector2(0, -6), 5, 20.0, 1.2, randf() * TAU, true, c)
+		var d := dmg
+		if en.is_boss:
+			d = en.max_hp * 0.15
+		elif en.elite:
+			d = maxf(dmg, en.max_hp * 0.6)
+		else:
+			d = maxf(dmg, en.hp * 1.2 + 1.0)
+		damage_enemy(en, d, player.position, 220.0, "ult", n_fx < 40)
+		if n_fx < 60:
+			Fx.anim(fx_layer, "FX/SlashFx/Cut/SpriteSheet.png", en.position + Vector2(0, -6), 5, 20.0, 1.2, randf() * TAU, true, c)
+		n_fx += 1
+	for k in 3:
+		Fx.ring(fx_layer, player.position, c, 10.0 + k * 20.0, 420.0 + k * 60.0, 0.6 + k * 0.15)
+	post.set_shader_parameter("flash_color", c.lightened(0.4))
+	rage = minf(RAGE_MAX, rage + RAGE_MAX * 0.5) if rage_t <= 0.0 else rage
+	if rage >= RAGE_MAX and rage_t <= 0.0:
+		_rage_start()
 	# 角色專屬追加效果
 	match char_id:
 		"yukimaru":
@@ -2480,11 +2584,21 @@ func apply_upgrade(o: Dictionary) -> void:
 			var w2 := wpn.has(o["id"])
 			w2["evo"] = true
 			_achieve("evolve")
+			if hud:
+				hud.call("toast", "進化共鳴！全傷害 +10%%（目前 +%d%%）" % ((_evo_count()) * 10), Color(1.0, 0.85, 0.4))
 		"heal":
 			player.hp = minf(float(st["max_hp"]), player.hp + 40.0)
 		"gold":
 			gold += 40
 	recalc_stats()
+
+
+func _evo_count() -> int:
+	var n := 0
+	for w in weapons:
+		if bool(w.get("evo", false)):
+			n += 1
+	return n
 
 
 func evolution_ready() -> Array:

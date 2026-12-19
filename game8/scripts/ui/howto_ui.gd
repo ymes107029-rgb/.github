@@ -23,7 +23,7 @@ func open(_args: Dictionary) -> void:
 	var ctl := [
 		["WASD / 方向鍵 / 按住左鍵", "移動"],
 		["空白鍵 / Shift / 滑鼠右鍵", "衝刺斬（無敵＋斬飛妖怪）"],
-		["Q / E / 滑鼠中鍵", "奧義（集滿後使用）"],
+		["Q / E / 滑鼠中鍵", "奧義（全螢幕清場）"],
 		["R / F", "百鬼突擊（號令夥伴衝鋒）"],
 		["滑鼠", "瞄準（關閉自動瞄準時）"],
 		["1～4 / 滑鼠左鍵", "選擇升級"],
@@ -39,8 +39,8 @@ func open(_args: Dictionary) -> void:
 		left.add_child(r)
 	left.add_child(UiKit.label("【畫面】", 11, Color(1, 0.8, 0.5)))
 	left.add_child(UiKit.label("左上：生命、奧義、衝刺、忍術與道具\n上方：經驗條與存活時間　右上：擊敗數與金幣", 11))
-	left.add_child(UiKit.label("【v1.5 新內容】", 11, Color(1, 0.8, 0.5)))
-	left.add_child(UiKit.label("・殺氣集滿（左上紅條）自動「鬼神化」10 秒：\n　傷害 ×1.5、冷卻 -40%、擊殺連鎖爆炸\n・1 秒內大量擊殺會觸發「多重斬殺」", 11))
+	left.add_child(UiKit.label("【v1.5～1.6 新內容】", 11, Color(1, 0.8, 0.5)))
+	left.add_child(UiKit.label("・殺氣集滿（左上紅條）自動「鬼神化」12 秒：\n　傷害 ×1.5、冷卻 -40%、投射物 +2、擊殺連爆\n・奧義＝全螢幕清場；每 45 秒「妖怪大潮」", 11))
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 4)
 	right.custom_minimum_size = Vector2(290, 0)

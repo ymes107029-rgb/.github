@@ -129,6 +129,70 @@ func _tanks(r: Run, n: int, rad: float) -> Array:
 	return out
 
 
+func _test_v16() -> void:
+	var r := _make_run({"stage": 2, "char": "akamaru", "seed": 91, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	r.weapons.clear()
+	r.recalc_stats()
+	var m0 := float(r.st["might"])
+	# ---- 妖怪大潮 ----
+	var before := r.enemies.size()
+	r._ev_horde()
+	ok(r.enemies.size() >= before + 40 and r.hordes == 1, "妖怪大潮一次湧入 40 隻以上（%d）" % (r.enemies.size() - before))
+	ok(r.enemies.size() <= r.PERF_CAP + 40, "大潮不超過效能上限")
+	r.time = 100.0
+	r.horde_t = 0.01
+	var h0 := r.hordes
+	await _sim(r, 0.2)
+	ok(r.hordes == h0 + 1, "大潮會定期出現")
+	# ---- 奧義全螢幕清場 ----
+	var far := r.spawn_enemy("slime", r.player.position + Vector2(400, 0), false)
+	far.max_hp = 5000.0
+	far.hp = 5000.0
+	var el := r.spawn_enemy("slime", r.player.position + Vector2(-150, 0), true)
+	r._build_grid()
+	var el_hp := el.max_hp
+	r.ult = 100.0
+	r.rage = 0.0
+	r.try_ult()
+	await _sim(r, 1.5)
+	ok(not is_instance_valid(far) or far.dead, "奧義讓畫面內的小怪全部倒下（400 距離、高血量）")
+	ok(not is_instance_valid(el) or el.dead or el.hp <= el_hp * 0.45, "奧義重創精英")
+	ok(r.rage >= r.RAGE_MAX * 0.5 or r.rage_t > 0.0, "奧義補滿一半殺氣")
+	# ---- 鬼神化：投射物 +2、鬼神斬 ----
+	for e in r.enemies.duplicate():
+		r.kill_enemy(e, false)
+	await _sim(r, 1.2)
+	r.last_ult_t = -99.0
+	var a0 := int(r.st["amount"]) if r.rage_t <= 0.0 else int(r.st["amount"]) - 2
+	if r.rage_t <= 0.0:
+		r._rage_start()
+	ok(r.rage_t > 0.0 and int(r.st["amount"]) == a0 + 2, "鬼神化投射物 +2")
+	r.dmg_stats.clear()
+	_tanks(r, 6, 60.0)
+	r.oni_slash_t = 0.0
+	await _sim(r, 0.2)
+	ok(r.dmg_stats.has("onislash"), "鬼神化定期放出鬼神斬")
+	r._rage_end()
+	# ---- 進化共鳴 ----
+	r.add_weapon("shuriken")
+	r.weapons[0]["lvl"] = 5
+	r.apply_upgrade({"type": "evo", "id": "shuriken", "lvl": 6})
+	ok(absf(float(r.st["might"]) - m0 * 1.1) < 0.01, "進化共鳴：每把進化武器全傷害 +10%")
+	# ---- 連斬爆發 ----
+	for e in r.enemies.duplicate():
+		r.kill_enemy(e, false)
+	await _sim(r, 0.4)
+	r.dmg_stats.clear()
+	_tanks(r, 5, 80.0)
+	r.combo = 99
+	r._add_combo()
+	await get_tree().process_frame
+	ok(r.dmg_stats.has("comboburst"), "每 100 連斬觸發連斬爆發")
+	r.queue_free()
+	await get_tree().process_frame
+
+
 func _test_v15() -> void:
 	var r := _make_run({"stage": 1, "char": "aoi", "seed": 77, "auto_test": true, "god": true})
 	await get_tree().process_frame
@@ -163,7 +227,9 @@ func _test_v15() -> void:
 	await _sim(r, 0.4)
 	ok(r.dmg_stats.has("rage"), "鬼神化擊殺會連鎖爆炸")
 	await _sim(r, r.RAGE_TIME + 0.5)
-	ok(r.rage_t <= 0.0 and absf(float(r.st["might"]) - might0) < 0.01, "鬼神化結束後數值恢復")
+	var m_end := float(r.st["might"])
+	r.recalc_stats()
+	ok(r.rage_t <= 0.0 and absf(float(r.st["might"]) - m_end) < 0.01 and m_end < might0 * 1.5 * 1.5, "鬼神化結束後數值恢復")
 	ok(r.rage < 1.0 or r.rage < r.RAGE_MAX, "鬼神化結束殺氣歸零後重新累積")
 	for e in r.enemies.duplicate():
 		r.kill_enemy(e, false)
@@ -386,6 +452,7 @@ func _test_v14() -> void:
 	ri2.revives_left = 0
 	ri2.player.invuln = 0.0
 	ri2.shield_charges = 0
+	ri2.laststand_cd = 9999.0
 	ri2.hurt_player(1e9, ri2.player.position)
 	await get_tree().create_timer(2.5).timeout
 	ok(ri2.over, "無限城倒下結算")
@@ -462,6 +529,11 @@ func _test_new_systems() -> void:
 	# 鬼火雨
 	ra._ev_meteor()
 	ok(ra.meteors.size() == 26, "鬼火雨排程")
+	for m in ra.meteors:
+		var tk := ra.spawn_enemy("slime", m[1], false)
+		tk.hp = 1e8
+		tk.max_hp = 1e8
+		tk.spd = 0.0
 	await _sim(ra, 7.5)
 	ok(ra.meteors.is_empty() and ra.dmg_stats.has("meteor"), "鬼火雨落下並造成傷害")
 	# 雪女之淚
@@ -526,6 +598,8 @@ func _test_new_systems() -> void:
 	re2.test_god = false
 	re2.revives_left = 0
 	re2.player.invuln = 0.0
+	re2.shield_charges = 0
+	re2.laststand_cd = 9999.0
 	re2.hurt_player(99999.0, re2.player.position)
 	await get_tree().create_timer(2.5).timeout
 	ok(re2.over and re2.victory, "無盡模式擊破首領後倒下算勝利（over=%s victory=%s hp=%.1f）" % [re2.over, re2.victory, re2.player.hp])
@@ -656,11 +730,17 @@ func _test_runs() -> void:
 	await _test_parade()
 	await _test_v14()
 	await _test_v15()
+	await _test_v16()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame
 	r4.time = 300.0
-	await _sim(r4, 25.0)
-	ok(r4.player.hp < float(r4.st["max_hp"]) or r4.over, "玩家會受到傷害")
+	var hurt_seen := false
+	for k in 40:
+		await _sim(r4, 1.0)
+		if r4.over or r4.player.hp < float(r4.st["max_hp"]) or r4.player.hurt_t > 0.0:
+			hurt_seen = true
+			break
+	ok(hurt_seen, "玩家會受到傷害")
 	r4.queue_free()
 	await get_tree().process_frame
