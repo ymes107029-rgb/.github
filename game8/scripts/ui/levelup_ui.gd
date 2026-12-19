@@ -50,6 +50,15 @@ func open(r: Run, o: Array) -> void:
 	reroll_btn.disabled = run.rerolls_left <= 0
 	row.add_child(reroll_btn)
 	row.add_child(UiKit.button("略過（+15 金幣）", _skip, 120))
+	row.add_child(UiKit.button("之後自動升級", _auto, 120))
+	if run.pending_levels > 0:
+		var more := UiKit.label("還有 %d 次升級" % run.pending_levels, 11, Color(1, 0.85, 0.5))
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(more)
+		more.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		more.offset_left = -200
+		more.offset_right = 200
+		more.offset_top = 76
 
 
 func _build_cards() -> void:
@@ -60,6 +69,7 @@ func _build_cards() -> void:
 	var cw := 132.0
 	var gap := 10.0
 	var total := n * cw + (n - 1) * gap
+	var rec: Dictionary = run.best_option(opts)
 	for i in n:
 		var o: Dictionary = opts[i]
 		var info := UiKit.upgrade_info(o, run)
@@ -88,7 +98,10 @@ func _build_cards() -> void:
 		v.offset_right = -9
 		v.offset_top = 9
 		v.offset_bottom = -9
-		var tag := UiKit.label(info["tag"], 11, Color(0.75, 0.2, 0.1) if o["type"] != "evo" else Color(0.85, 0.4, 0.0), 0)
+		var tag_txt: String = info["tag"]
+		if o == rec:
+			tag_txt = "★推薦　" + tag_txt
+		var tag := UiKit.label(tag_txt, 11, Color(0.75, 0.2, 0.1) if o["type"] != "evo" else Color(0.85, 0.4, 0.0), 0)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		v.add_child(tag)
 		var icbg := Panel.new()
@@ -153,6 +166,16 @@ func _choose(i: int) -> void:
 	tw.tween_property(card, "scale", Vector2(1.12, 1.12), 0.08)
 	tw.tween_property(card, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(_close)
+
+
+## 開啟自動升級：這次選推薦項目，之後的升級都不再跳出選單（可在設定關閉）。
+func _auto() -> void:
+	if grace > 0.0 or done:
+		return
+	G.settings["auto_level"] = true
+	G.save_game()
+	run.hud.call("toast", "已開啟自動升級（可在設定關閉）", Color(0.7, 0.95, 1.0))
+	_choose(opts.find(run.best_option(opts)))
 
 
 func _reroll() -> void:

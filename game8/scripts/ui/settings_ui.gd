@@ -21,8 +21,8 @@ func open(cb: Callable = Callable()) -> void:
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	p.offset_left = -160
 	p.offset_right = 160
-	p.offset_top = -140
-	p.offset_bottom = 140
+	p.offset_top = -150
+	p.offset_bottom = 150
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	p.add_child(v)
@@ -34,6 +34,8 @@ func open(cb: Callable = Callable()) -> void:
 	_toggle(v, "畫面震動", "shake")
 	_toggle(v, "顯示傷害數字", "damage_numbers")
 	_toggle(v, "自動瞄準（關閉時以滑鼠瞄準）", "auto_aim")
+	_toggle(v, "畫面閃光與色差（關閉可減輕刺眼）", "flash")
+	_toggle(v, "自動升級（不跳出升級選單）", "auto_level")
 	_toggle(v, "顯示 FPS", "show_fps")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -74,6 +76,21 @@ func _toggle(v: VBoxContainer, text: String, key: String) -> void:
 	var c := CheckButton.new()
 	c.text = text
 	c.button_pressed = bool(G.settings[key])
+	# 精簡行高：設定項目變多後仍能放進一個畫面
+	var e := StyleBoxEmpty.new()
+	e.content_margin_top = 1
+	e.content_margin_bottom = 1
+	e.content_margin_left = 2
+	e.content_margin_right = 2
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		c.add_theme_stylebox_override(st, e)
+	var f := StyleBoxFlat.new()
+	f.draw_center = false
+	f.border_color = Color(1, 0.85, 0.4)
+	f.set_border_width_all(1)
+	f.content_margin_top = 1
+	f.content_margin_bottom = 1
+	c.add_theme_stylebox_override("focus", f)
 	c.toggled.connect(func(on: bool) -> void:
 		G.settings[key] = on
 		Snd.play("ui_ok")

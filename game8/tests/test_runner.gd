@@ -129,6 +129,60 @@ func _tanks(r: Run, n: int, rad: float) -> Array:
 	return out
 
 
+func _test_v17() -> void:
+	var r := _make_run({"stage": 1, "char": "aoi", "seed": 17, "auto_test": true, "god": true})
+	await get_tree().process_frame
+	# 推薦選項：可以進化時一定選進化
+	var opts := [{"type": "passive", "id": "speed", "lvl": 1}, {"type": "evo", "id": "shuriken", "lvl": 6}, {"type": "weapon", "id": "kunai", "lvl": 1}]
+	ok(String(r.best_option(opts)["type"]) == "evo", "推薦選項優先進化")
+	r.weapons.clear()
+	r.add_weapon("shuriken")
+	r.passives = {"haste": 1}
+	var o2 := [{"type": "passive", "id": "luck", "lvl": 1}, {"type": "weapon", "id": "shuriken", "lvl": 2}]
+	ok(String(r.best_option(o2)["id"]) == "shuriken", "推薦選項優先把有進化道具的武器升級")
+	# 自動升級設定：不跳出選單、不暫停
+	var old: bool = G.settings.get("auto_level", false)
+	G.settings["auto_level"] = true
+	r.auto_test = false
+	var lv0: int = int(r.weapons[0]["lvl"]) + int(r.passives.values().reduce(func(a, b): return a + b, 0)) + r.weapons.size()
+	r.pending_levels = 1
+	r._open_levelup()
+	var lv1: int = int(r.weapons[0]["lvl"]) + int(r.passives.values().reduce(func(a, b): return a + b, 0)) + r.weapons.size()
+	ok(not get_tree().paused and lv1 > lv0, "自動升級直接套用且不暫停")
+	ok(not r.overlay_layer.get_children().any(func(c: Node) -> bool: return c.get_script() != null and c.get_script().resource_path.get_file() == "levelup_ui.gd"), "自動升級不開啟選單")
+	G.settings["auto_level"] = old
+	# 升級選單有推薦標記
+	r.pending_levels = 1
+	r._open_levelup()
+	await get_tree().process_frame
+	var ui: Node = null
+	for c in r.overlay_layer.get_children():
+		if c.get_script() != null and c.get_script().resource_path.get_file() == "levelup_ui.gd":
+			ui = c
+	ok(ui != null, "關閉自動升級時會開啟選單")
+	if ui:
+		var found := false
+		var stack: Array = [ui]
+		while not stack.is_empty():
+			var nd: Node = stack.pop_back()
+			if nd is Label and (nd as Label).text.contains("推薦"):
+				found = true
+			stack.append_array(nd.get_children())
+		ok(found, "升級卡片標出推薦項目")
+		ui.call("_close")
+	get_tree().paused = false
+	# 特效預算
+	var cnt := 0
+	for i in 50:
+		if Fx.allow("test_budget", 10):
+			cnt += 1
+	ok(cnt == 10, "每幀特效預算上限")
+	# 閃光設定
+	ok(G.settings.has("flash") and G.settings.has("auto_level"), "新設定項目")
+	r.queue_free()
+	await get_tree().process_frame
+
+
 func _test_v16() -> void:
 	var r := _make_run({"stage": 2, "char": "akamaru", "seed": 91, "auto_test": true, "god": true})
 	await get_tree().process_frame
@@ -177,8 +231,11 @@ func _test_v16() -> void:
 	# ---- 進化共鳴 ----
 	r.add_weapon("shuriken")
 	r.weapons[0]["lvl"] = 5
+	r.recalc_stats()
+	m0 = float(r.st["might"]) / (1.0 + r._evo_count() * r.RESONANCE)
+	var n_evo := r._evo_count() + 1
 	r.apply_upgrade({"type": "evo", "id": "shuriken", "lvl": 6})
-	ok(absf(float(r.st["might"]) - m0 * 1.1) < 0.01, "進化共鳴：每把進化武器全傷害 +10%")
+	ok(absf(float(r.st["might"]) - m0 * (1.0 + n_evo * r.RESONANCE)) < 0.01, "進化共鳴：每把進化武器全傷害 +10%")
 	# ---- 連斬爆發 ----
 	for e in r.enemies.duplicate():
 		r.kill_enemy(e, false)
@@ -731,6 +788,7 @@ func _test_runs() -> void:
 	await _test_v14()
 	await _test_v15()
 	await _test_v16()
+	await _test_v17()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame

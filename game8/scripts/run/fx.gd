@@ -7,6 +7,21 @@ static var _ring_tex: Texture2D
 static var _soft_tex: Texture2D
 static var _tex_cache := {}
 static var add_mat: CanvasItemMaterial
+static var _budget_frame := -1
+static var _budget := {}
+
+
+## 每幀特效預算：同一幀同類特效超過上限就略過（大量擊殺時保持流暢）。
+static func allow(key: String, max_n: int) -> bool:
+	var f := Engine.get_physics_frames()
+	if f != _budget_frame:
+		_budget_frame = f
+		_budget.clear()
+	var n: int = _budget.get(key, 0)
+	if n >= max_n:
+		return false
+	_budget[key] = n + 1
+	return true
 
 
 static func tex(path: String) -> Texture2D:

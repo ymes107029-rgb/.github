@@ -52,6 +52,8 @@ func open(run: Run, win: bool, unlocked: Array, cleared_now: bool) -> void:
 		["獲得金幣", str(run.gold) + ("（×1.5）" if run.hard else "")],
 		["最高連斬", str(run.best_combo)],
 	]
+	if run.best_multi > 0 or run.rage_count > 0:
+		stats.append(["鬼神化", "%d 次　最高 %d 人斬" % [run.rage_count, run.best_multi]])
 	if run.endless:
 		stats.append(["擊破首領", str(run.bosses_killed)])
 	if run.stage == 5:

@@ -680,8 +680,9 @@ func _process(delta: float) -> void:
 	if flash_amt <= 0.0:
 		post.set_shader_parameter("flash_color", Color.WHITE)
 	post.set_shader_parameter("hurt", hurt_flash)
-	post.set_shader_parameter("aberration", hurt_flash * 3.0 + flash_amt * 2.0)
-	post.set_shader_parameter("flash", flash_amt * 0.6)
+	var fl := 1.0 if G.settings.get("flash", true) else 0.2
+	post.set_shader_parameter("aberration", (hurt_flash * 3.0 + flash_amt * 2.0) * fl)
+	post.set_shader_parameter("flash", flash_amt * 0.6 * fl)
 	var ratio: float = player.hp / float(st["max_hp"])
 	post.set_shader_parameter("low_hp", clampf((0.3 - ratio) / 0.3, 0.0, 1.0))
 	Engine.time_scale = move_toward(Engine.time_scale, time_scale_target, delta * 2.0) if not get_tree().paused else Engine.time_scale
@@ -1182,7 +1183,8 @@ func query(pos: Vector2, r: float) -> Array:
 					if not is_instance_valid(e):
 						continue
 					var en: Enemy = e
-					if not en.dead and en.position.distance_to(pos) <= r + en.radius:
+					var rr := r + en.radius
+					if not en.dead and en.position.distance_squared_to(pos) <= rr * rr:
 						out.append(en)
 	return out
 
@@ -1429,7 +1431,8 @@ func _update_projs(dt: float) -> void:
 				if pr.slow > 0.0:
 					en.slow_t = 1.5
 					en.slow_amt = pr.slow
-				Fx.anim(fx_layer, "FX/Particle/Spark.png", pr.position, 7, 30.0, 1.0, randf() * TAU, true)
+				if Fx.allow("spark", 14):
+					Fx.anim(fx_layer, "FX/Particle/Spark.png", pr.position, 7, 30.0, 1.0, randf() * TAU, true)
 				if pr.pierce == 0:
 					_kill_proj(pr)
 					break
@@ -1651,8 +1654,10 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 			player.hp = minf(float(st["max_hp"]), player.hp + h)
 	# 死亡特效
 	var pos := en.position
-	Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos + Vector2(0, -5), 6, 20.0, 0.7 if not en.elite else 1.4)
-	Fx.burst(fx_layer, pos + Vector2(0, -5), Color(1, 0.95, 0.85), 6, 50.0, 0.35, 1.5)
+	if en.elite or en.is_boss or Fx.allow("kill_smoke", 18):
+		Fx.anim(fx_layer, "FX/Smoke/Smoke/SpriteSheet.png", pos + Vector2(0, -5), 6, 20.0, 0.7 if not en.elite else 1.4)
+	if en.elite or en.is_boss or Fx.allow("kill_burst", 8):
+		Fx.burst(fx_layer, pos + Vector2(0, -5), Color(1, 0.95, 0.85), 6, 50.0, 0.35, 1.5)
 	if reward:
 		Snd.play("kill", -9.0, 0.08, 1.0 + minf(0.5, combo * 0.002))
 	if en.is_boss:
@@ -1681,7 +1686,7 @@ func _launch_corpse(en: Enemy) -> void:
 	tw.chain().tween_callback(en.queue_free)
 	if en.shadow:
 		en.shadow.visible = false
-	if randf() < (1.0 if en.elite else 0.5):
+	if randf() < (1.0 if en.elite else 0.5) and Fx.allow("splat", 10):
 		_splat(pos + dv * dist * 0.8, 1.6 if en.elite else 1.0)
 
 
@@ -2622,10 +2627,56 @@ func _open_levelup() -> void:
 	if auto_test:
 		apply_upgrade(opts[0])
 		return
+	# 自動升級（設定）：不暫停，直接選最推薦的一項
+	if G.settings.get("auto_level", false):
+		var best := best_option(opts)
+		apply_upgrade(best)
+		var info := UiKit.upgrade_info(best, self)
+		hud.call("toast", "自動升級：%s" % String(info.get("name", "")), Color(0.7, 0.95, 1.0))
+		return
 	_ui_pause()
 	var ui = preload("res://scripts/ui/levelup_ui.gd").new()
 	overlay_layer.add_child(ui)
 	ui.call("open", self, opts)
+
+
+## 自動升級用：依「進化路線 > 武器升到 5 級 > 保命與輸出道具 > 超越強化」挑選。
+func best_option(opts: Array) -> Dictionary:
+	var best: Dictionary = opts[0]
+	var best_s := -1.0
+	var needs := {}
+	for w in weapons:
+		if not bool(w["evo"]):
+			needs[String(DB.WEAPONS[w["id"]]["evo_need"])] = true
+	for o in opts:
+		var s := 10.0
+		var t := String(o["type"])
+		var lv := int(o.get("lvl", 0))
+		if t == "evo":
+			s = 200.0
+		elif t == "weapon":
+			var w := wpn.has(o["id"])
+			if w.is_empty():
+				s = 60.0 if weapons.size() < 4 else 35.0
+			elif lv <= 5:
+				var has_need := int(passives.get(String(DB.WEAPONS[o["id"]]["evo_need"]), 0)) > 0
+				s = (100.0 if has_need else 75.0) + lv
+			else:
+				s = 40.0 + (10.0 if bool(w["evo"]) else 0.0)
+		elif t == "passive":
+			var id := String(o["id"])
+			if needs.has(id) and lv == 1:
+				s = 90.0
+			elif id in ["might", "haste", "amount", "area"]:
+				s = 55.0 if lv <= int(DB.PASSIVES[id]["max"]) else 38.0
+			elif id in ["shield", "guard", "laststand", "vital"]:
+				s = 50.0 if lv <= int(DB.PASSIVES[id]["max"]) else 30.0
+			else:
+				s = 32.0 if lv <= int(DB.PASSIVES[id]["max"]) else 20.0
+		if s > best_s:
+			best_s = s
+			best = o
+	return best
 
 
 func _open_chest(tier: int) -> void:

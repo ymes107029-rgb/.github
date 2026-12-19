@@ -74,7 +74,7 @@ func step(delta: float, player_pos: Vector2) -> void:
 				hit_ids.erase(k)
 	if trail_color.a > 0.0:
 		trail_t -= delta
-		if trail_t <= 0.0:
+		if trail_t <= 0.0 and Fx.allow("trail", 36):
 			trail_t = 0.03
 			var g := Sprite2D.new()
 			g.texture = Fx.soft_tex()

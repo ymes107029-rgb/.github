@@ -8,7 +8,7 @@ const SAVE_VERSION := 1
 var settings := {
 	"master": 0.8, "music": 0.7, "sfx": 0.8,
 	"fullscreen": false, "shake": true, "damage_numbers": true,
-	"auto_aim": true, "show_fps": false,
+	"auto_aim": true, "show_fps": false, "flash": true, "auto_level": false,
 }
 
 var meta := {}

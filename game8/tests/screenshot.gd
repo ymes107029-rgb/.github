@@ -45,6 +45,12 @@ func _ready() -> void:
 		main.show_screen("howto", {})
 		await _wait(0.6)
 		await _shot("16_howto")
+		var su = preload("res://scripts/ui/settings_ui.gd").new()
+		main.add_child(su)
+		su.call("open")
+		await _wait(0.5)
+		await _shot("26_settings")
+		su.queue_free()
 	if only == "all" or only == "run":
 		await _run_shots()
 	get_tree().quit()
