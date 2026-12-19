@@ -1,0 +1,16 @@
+{
+ "seed": "種子",
+ "crop": "農作物",
+ "fruit": "水果",
+ "flower": "花卉",
+ "animal": "動物產品",
+ "material": "材料",
+ "tool": "工具",
+ "food": "食物",
+ "furniture": "家具",
+ "decor": "裝飾品",
+ "collectible": "收藏品",
+ "quest": "任務物品",
+ "forage": "採集物",
+ "fish": "魚類"
+}

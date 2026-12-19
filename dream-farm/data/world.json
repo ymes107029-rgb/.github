@@ -1,0 +1,770 @@
+{
+ "world": {
+  "size": [
+   128,
+   96
+  ],
+  "start": [
+   63,
+   42
+  ],
+  "regions": {
+   "farm": {
+    "name": "玩家農場",
+    "rect": [
+     44,
+     30,
+     86,
+     66
+    ]
+   },
+   "pasture": {
+    "name": "動物牧場",
+    "rect": [
+     88,
+     42,
+     122,
+     74
+    ]
+   },
+   "forest": {
+    "name": "森林",
+    "rect": [
+     3,
+     28,
+     43,
+     74
+    ]
+   },
+   "village": {
+    "name": "村莊",
+    "rect": [
+     45,
+     2,
+     95,
+     28
+    ]
+   },
+   "lake": {
+    "name": "湖泊",
+    "rect": [
+     3,
+     2,
+     44,
+     27
+    ]
+   },
+   "mountain": {
+    "name": "山區",
+    "rect": [
+     96,
+     2,
+     126,
+     41
+    ]
+   },
+   "beach": {
+    "name": "海邊",
+    "rect": [
+     44,
+     70,
+     126,
+     94
+    ]
+   },
+   "secret": {
+    "name": "秘密花園",
+    "rect": [
+     3,
+     76,
+     38,
+     94
+    ]
+   }
+  },
+  "unlocks": {
+   "mountain": "q_mountain_road",
+   "beach": "q_beach_invite",
+   "secret": "q_secret_key"
+  },
+  "buildings": [
+   {
+    "id": "seed_shop",
+    "style": "seed_shop",
+    "foot": [
+     50,
+     7,
+     55,
+     9
+    ],
+    "door": [
+     52,
+     9
+    ],
+    "interior": "shop_seed",
+    "name": "小梅花店"
+   },
+   {
+    "id": "animal_shop",
+    "style": "animal_shop",
+    "foot": [
+     58,
+     7,
+     64,
+     9
+    ],
+    "door": [
+     61,
+     9
+    ],
+    "interior": "shop_animal",
+    "name": "老王牧場商店"
+   },
+   {
+    "id": "furniture_shop",
+    "style": "furniture_shop",
+    "foot": [
+     79,
+     7,
+     84,
+     9
+    ],
+    "door": [
+     81,
+     9
+    ],
+    "interior": "shop_furniture",
+    "name": "阿福木工坊"
+   },
+   {
+    "id": "tool_shop",
+    "style": "tool_shop",
+    "foot": [
+     87,
+     7,
+     92,
+     9
+    ],
+    "door": [
+     89,
+     9
+    ],
+    "interior": "shop_tool",
+    "name": "鐵叔鐵匠鋪"
+   },
+   {
+    "id": "restaurant",
+    "style": "restaurant",
+    "foot": [
+     58,
+     20,
+     64,
+     22
+    ],
+    "door": [
+     61,
+     22
+    ],
+    "interior": "restaurant",
+    "name": "莎莎餐廳"
+   },
+   {
+    "id": "town_hall",
+    "style": "town_hall",
+    "foot": [
+     80,
+     20,
+     85,
+     22
+    ],
+    "door": [
+     82,
+     22
+    ],
+    "interior": "home_grandma",
+    "name": "村長家"
+   },
+   {
+    "id": "home_hua",
+    "style": "house_pink",
+    "foot": [
+     50,
+     20,
+     54,
+     22
+    ],
+    "door": [
+     52,
+     22
+    ],
+    "interior": "home_hua",
+    "name": "小花的家"
+   },
+   {
+    "id": "home_hai",
+    "style": "fisher_hut",
+    "foot": [
+     37,
+     8,
+     41,
+     10
+    ],
+    "door": [
+     39,
+     10
+    ],
+    "interior": "home_hai",
+    "name": "阿海的小屋"
+   },
+   {
+    "id": "home_eileen",
+    "style": "greenhouse",
+    "foot": [
+     46,
+     33,
+     50,
+     35
+    ],
+    "door": [
+     48,
+     35
+    ],
+    "interior": "home_eileen",
+    "name": "艾琳的溫室"
+   },
+   {
+    "id": "farmhouse",
+    "style": "house",
+    "foot": [
+     60,
+     36,
+     66,
+     40
+    ],
+    "door": [
+     63,
+     40
+    ],
+    "interior": "house",
+    "name": "我的家"
+   },
+   {
+    "id": "coop",
+    "style": "coop",
+    "foot": [
+     91,
+     47,
+     95,
+     49
+    ],
+    "door": null,
+    "interior": null,
+    "name": "雞舍"
+   },
+   {
+    "id": "barn",
+    "style": "barn",
+    "foot": [
+     99,
+     46,
+     105,
+     49
+    ],
+    "door": null,
+    "interior": null,
+    "name": "牛棚"
+   },
+   {
+    "id": "sheep_shed",
+    "style": "sheep_shed",
+    "foot": [
+     97,
+     62,
+     102,
+     64
+    ],
+    "door": null,
+    "interior": null,
+    "name": "羊圈"
+   },
+   {
+    "id": "hutch",
+    "style": "hutch",
+    "foot": [
+     109,
+     48,
+     111,
+     49
+    ],
+    "door": null,
+    "interior": null,
+    "name": "兔舍"
+   },
+   {
+    "id": "duck_house",
+    "style": "duck_house",
+    "foot": [
+     115,
+     56,
+     116,
+     57
+    ],
+    "door": null,
+    "interior": null,
+    "name": "鴨屋"
+   },
+   {
+    "id": "cave",
+    "style": "cave",
+    "foot": [
+     110,
+     8,
+     114,
+     10
+    ],
+    "door": [
+     112,
+     10
+    ],
+    "interior": "cave",
+    "name": "礦坑入口"
+   },
+   {
+    "id": "hut_abandoned",
+    "style": "hut_ruin",
+    "foot": [
+     16,
+     82,
+     20,
+     84
+    ],
+    "door": null,
+    "interior": null,
+    "name": "廢棄小屋"
+   }
+  ],
+  "zones": {
+   "coop": [
+    89,
+    51,
+    98,
+    56
+   ],
+   "barn": [
+    99,
+    51,
+    108,
+    57
+   ],
+   "sheep": [
+    94,
+    60,
+    105,
+    69
+   ],
+   "pond": [
+    108,
+    58,
+    117,
+    66
+   ],
+   "rabbit": [
+    108,
+    51,
+    114,
+    56
+   ]
+  },
+  "pond": [
+   109,
+   59,
+   116,
+   65
+  ],
+  "stalls": {
+   "coop": {
+    "feed": [
+     91,
+     54
+    ],
+    "water": [
+     96,
+     54
+    ]
+   },
+   "barn": {
+    "feed": [
+     101,
+     55
+    ],
+    "water": [
+     106,
+     55
+    ]
+   },
+   "sheep": {
+    "feed": [
+     96,
+     66
+    ],
+    "water": [
+     103,
+     66
+    ]
+   },
+   "pond": {
+    "feed": [
+     110,
+     57
+    ],
+    "water": [
+     115,
+     57
+    ]
+   }
+  },
+  "spots": {
+   "plaza": [
+    70,
+    14
+   ],
+   "board": [
+    68,
+    11
+   ],
+   "fountain": [
+    70,
+    15
+   ],
+   "well": [
+    75,
+    40
+   ],
+   "chest": [
+    58,
+    42
+   ],
+   "dock": [
+    33,
+    14
+   ],
+   "pier": [
+    70,
+    82
+   ],
+   "lake_c": [
+    19,
+    13
+   ],
+   "well2": [
+    74,
+    24
+   ]
+  }
+ },
+ "house_tiers": [
+  {
+   "id": "cabin",
+   "name": "木製小屋",
+   "iw": 10,
+   "ih": 8,
+   "price": 0
+  },
+  {
+   "id": "country",
+   "name": "鄉村住宅",
+   "iw": 12,
+   "ih": 9,
+   "price": 6000
+  },
+  {
+   "id": "modern",
+   "name": "現代住宅",
+   "iw": 14,
+   "ih": 10,
+   "price": 15000
+  },
+  {
+   "id": "manor",
+   "name": "大型農場住宅",
+   "iw": 16,
+   "ih": 11,
+   "price": 35000
+  }
+ ],
+ "house_expand": [
+  2500,
+  5000
+ ],
+ "farm_levels": [
+  [
+   56,
+   46,
+   67,
+   53,
+   0
+  ],
+  [
+   52,
+   44,
+   71,
+   55,
+   3000
+  ],
+  [
+   48,
+   42,
+   75,
+   60,
+   8000
+  ]
+ ],
+ "forage": {
+  "forest": [
+   [
+    "mushroom_wild",
+    [
+     0,
+     1,
+     2
+    ]
+   ],
+   [
+    "mushroom_shiitake",
+    [
+     0,
+     2
+    ]
+   ],
+   [
+    "mushroom_porcini",
+    [
+     2
+    ]
+   ],
+   [
+    "mushroom_morel",
+    [
+     0
+    ]
+   ],
+   [
+    "wf_dandelion",
+    [
+     0,
+     1
+    ]
+   ],
+   [
+    "wf_cosmos",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "wf_bluebell",
+    [
+     0
+    ]
+   ],
+   [
+    "wf_poppy",
+    [
+     1
+    ]
+   ],
+   [
+    "herb_mint",
+    [
+     0,
+     1
+    ]
+   ],
+   [
+    "herb_rosemary",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "herb_mugwort",
+    [
+     0,
+     2,
+     3
+    ]
+   ],
+   [
+    "wild_berry",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "chestnut",
+    [
+     2
+    ]
+   ],
+   [
+    "mushroom_wild",
+    [
+     3
+    ]
+   ],
+   [
+    "herb_mugwort",
+    [
+     3
+    ]
+   ]
+  ],
+  "beach": [
+   [
+    "shell_conch",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   [
+    "shell_scallop",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   [
+    "shell_starfish",
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    "shell_coral",
+    [
+     1
+    ]
+   ],
+   [
+    "driftwood",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ]
+  ],
+  "secret": [
+   [
+    "mushroom_morel",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   [
+    "wf_bluebell",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ],
+   [
+    "herb_rosemary",
+    [
+     0,
+     1,
+     2,
+     3
+    ]
+   ]
+  ]
+ },
+ "treasures": [
+  "ancient_coin",
+  "fossil",
+  "amber",
+  "old_pottery",
+  "jade",
+  "pearl",
+  "music_box",
+  "golden_acorn",
+  "star_fragment",
+  "ancient_map"
+ ],
+ "tools": [
+  {
+   "id": "hoe",
+   "name": "鋤頭",
+   "desc": "翻土用。升級後一次可耕多格。"
+  },
+  {
+   "id": "can",
+   "name": "水壺",
+   "desc": "澆水用。升級後容量更大、範圍更廣。"
+  },
+  {
+   "id": "axe",
+   "name": "斧頭",
+   "desc": "砍樹與清除木樁。升級後更省力。"
+  },
+  {
+   "id": "pickaxe",
+   "name": "鐵鎬",
+   "desc": "敲碎石頭與挖礦。升級後更省力。"
+  },
+  {
+   "id": "sickle",
+   "name": "鐮刀",
+   "desc": "割草、剪羊毛與收成。升級後範圍更廣。"
+  },
+  {
+   "id": "rod",
+   "name": "魚竿",
+   "desc": "釣魚用。升級後更容易上鉤。"
+  }
+ ],
+ "tool_levels": [
+  "基本",
+  "銅製",
+  "鋼製",
+  "黃金"
+ ],
+ "tool_prices": [
+  0,
+  1500,
+  4000,
+  10000
+ ],
+ "season_names": [
+  "春",
+  "夏",
+  "秋",
+  "冬"
+ ],
+ "sell_cats": [
+  "crop",
+  "fruit",
+  "flower",
+  "animal",
+  "forage",
+  "material",
+  "fish",
+  "collectible",
+  "food"
+ ]
+}

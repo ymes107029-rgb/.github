@@ -1,0 +1,204 @@
+[
+ {
+  "id": "salad_veg",
+  "name": "蔬菜沙拉",
+  "ingredients": [
+   [
+    "carrot",
+    1
+   ],
+   [
+    "cabbage",
+    1
+   ],
+   [
+    "tomato",
+    1
+   ]
+  ],
+  "price": 220,
+  "energy": 50,
+  "desc": "清爽健康的蔬菜沙拉。"
+ },
+ {
+  "id": "salad_fruit",
+  "name": "水果沙拉",
+  "ingredients": [
+   [
+    "strawberry",
+    1
+   ],
+   [
+    "apple",
+    1
+   ],
+   [
+    "orange",
+    1
+   ]
+  ],
+  "price": 300,
+  "energy": 55,
+  "desc": "五彩繽紛的水果沙拉。"
+ },
+ {
+  "id": "cake_strawberry",
+  "name": "草莓蛋糕",
+  "ingredients": [
+   [
+    "strawberry",
+    2
+   ],
+   [
+    "egg",
+    1
+   ],
+   [
+    "flour",
+    1
+   ],
+   [
+    "sugar",
+    1
+   ]
+  ],
+  "price": 480,
+  "energy": 80,
+  "desc": "鬆軟綿密的草莓蛋糕。"
+ },
+ {
+  "id": "soup_pumpkin",
+  "name": "南瓜湯",
+  "ingredients": [
+   [
+    "pumpkin",
+    1
+   ],
+   [
+    "milk",
+    1
+   ]
+  ],
+  "price": 330,
+  "energy": 60,
+  "desc": "暖呼呼的南瓜濃湯。"
+ },
+ {
+  "id": "bread",
+  "name": "麵包",
+  "ingredients": [
+   [
+    "flour",
+    2
+   ],
+   [
+    "egg",
+    1
+   ]
+  ],
+  "price": 160,
+  "energy": 40,
+  "desc": "剛出爐的香噴噴麵包。"
+ },
+ {
+  "id": "soup_mushroom",
+  "name": "蘑菇湯",
+  "ingredients": [
+   [
+    "mushroom_wild",
+    1
+   ],
+   [
+    "mushroom_shiitake",
+    1
+   ],
+   [
+    "milk",
+    1
+   ]
+  ],
+  "price": 360,
+  "energy": 65,
+  "desc": "鮮美的蘑菇濃湯。"
+ },
+ {
+  "id": "cheese",
+  "name": "起司",
+  "ingredients": [
+   [
+    "milk",
+    2
+   ]
+  ],
+  "price": 260,
+  "energy": 45,
+  "desc": "濃郁的手工起司。"
+ },
+ {
+  "id": "stirfry",
+  "name": "炒蔬菜",
+  "ingredients": [
+   [
+    "eggplant",
+    1
+   ],
+   [
+    "onion",
+    1
+   ],
+   [
+    "chili",
+    1
+   ]
+  ],
+  "price": 280,
+  "energy": 55,
+  "desc": "香辣下飯的炒蔬菜。"
+ },
+ {
+  "id": "pie_fruit",
+  "name": "水果派",
+  "ingredients": [
+   [
+    "flour",
+    1
+   ],
+   [
+    "sugar",
+    1
+   ],
+   [
+    "apple",
+    1
+   ],
+   [
+    "blueberry",
+    1
+   ]
+  ],
+  "price": 420,
+  "energy": 75,
+  "desc": "酥脆的水果派。"
+ },
+ {
+  "id": "pudding_milk",
+  "name": "牛奶布丁",
+  "ingredients": [
+   [
+    "milk",
+    1
+   ],
+   [
+    "egg",
+    2
+   ],
+   [
+    "sugar",
+    1
+   ]
+  ],
+  "price": 310,
+  "energy": 60,
+  "desc": "滑嫩香甜的牛奶布丁。"
+ }
+]

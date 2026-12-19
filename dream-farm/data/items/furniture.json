@@ -1,0 +1,324 @@
+{
+ "defs": {
+  "bed_single": {
+   "name": "單人床",
+   "w": 2,
+   "h": 2,
+   "mode": "floor",
+   "price": 600,
+   "indoor": true
+  },
+  "bed_double": {
+   "name": "雙人床",
+   "w": 3,
+   "h": 2,
+   "mode": "floor",
+   "price": 1200,
+   "indoor": true
+  },
+  "sofa": {
+   "name": "沙發",
+   "w": 3,
+   "h": 1,
+   "mode": "floor",
+   "price": 900,
+   "indoor": true
+  },
+  "table_coffee": {
+   "name": "茶几",
+   "w": 2,
+   "h": 1,
+   "mode": "floor",
+   "price": 350,
+   "indoor": true
+  },
+  "table_dining": {
+   "name": "餐桌",
+   "w": 2,
+   "h": 2,
+   "mode": "floor",
+   "price": 700,
+   "indoor": true
+  },
+  "chair": {
+   "name": "椅子",
+   "w": 1,
+   "h": 1,
+   "mode": "floor",
+   "price": 150,
+   "indoor": true
+  },
+  "wardrobe": {
+   "name": "衣櫃",
+   "w": 2,
+   "h": 1,
+   "mode": "floor",
+   "price": 800,
+   "indoor": true
+  },
+  "bookshelf": {
+   "name": "書架",
+   "w": 2,
+   "h": 1,
+   "mode": "floor",
+   "price": 650,
+   "indoor": true
+  },
+  "tv": {
+   "name": "電視",
+   "w": 2,
+   "h": 1,
+   "mode": "floor",
+   "price": 1100,
+   "indoor": true
+  },
+  "kitchen": {
+   "name": "廚房",
+   "w": 3,
+   "h": 1,
+   "mode": "floor",
+   "price": 1500,
+   "indoor": true
+  },
+  "fridge": {
+   "name": "冰箱",
+   "w": 1,
+   "h": 1,
+   "mode": "floor",
+   "price": 1000,
+   "indoor": true
+  },
+  "rug_round": {
+   "name": "圓形地毯",
+   "w": 2,
+   "h": 2,
+   "mode": "rug",
+   "price": 300,
+   "indoor": true
+  },
+  "rug_red": {
+   "name": "紅色地毯",
+   "w": 3,
+   "h": 2,
+   "mode": "rug",
+   "price": 450,
+   "indoor": true
+  },
+  "curtain": {
+   "name": "窗簾",
+   "w": 1,
+   "h": 1,
+   "mode": "wall",
+   "price": 200,
+   "indoor": true
+  },
+  "lamp_wall": {
+   "name": "壁燈",
+   "w": 1,
+   "h": 1,
+   "mode": "wall",
+   "price": 250,
+   "indoor": true
+  },
+  "vase": {
+   "name": "花瓶",
+   "w": 1,
+   "h": 1,
+   "mode": "floor",
+   "price": 180,
+   "indoor": true
+  },
+  "painting": {
+   "name": "裝飾畫",
+   "w": 1,
+   "h": 1,
+   "mode": "wall",
+   "price": 400,
+   "indoor": true
+  },
+  "chest": {
+   "name": "儲物箱",
+   "w": 1,
+   "h": 1,
+   "mode": "floor",
+   "price": 300,
+   "indoor": true
+  },
+  "flowerbed": {
+   "name": "花圃",
+   "w": 2,
+   "h": 1,
+   "mode": "out",
+   "price": 250,
+   "indoor": false
+  },
+  "streetlamp": {
+   "name": "路燈",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 400,
+   "indoor": false
+  },
+  "fence_wood": {
+   "name": "木製圍欄",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 30,
+   "indoor": false
+  },
+  "stone_path": {
+   "name": "石頭小路",
+   "w": 1,
+   "h": 1,
+   "mode": "tile",
+   "price": 20,
+   "indoor": false
+  },
+  "fountain": {
+   "name": "噴水池",
+   "w": 3,
+   "h": 3,
+   "mode": "out",
+   "price": 3000,
+   "indoor": false
+  },
+  "swing": {
+   "name": "鞦韆",
+   "w": 3,
+   "h": 2,
+   "mode": "out",
+   "price": 1200,
+   "indoor": false
+  },
+  "bench": {
+   "name": "長椅",
+   "w": 2,
+   "h": 1,
+   "mode": "out",
+   "price": 350,
+   "indoor": false
+  },
+  "mailbox": {
+   "name": "信箱",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 200,
+   "indoor": false
+  },
+  "birdhouse": {
+   "name": "鳥屋",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 280,
+   "indoor": false
+  },
+  "flowerpot": {
+   "name": "花盆",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 120,
+   "indoor": false
+  },
+  "deco_tree": {
+   "name": "裝飾樹",
+   "w": 2,
+   "h": 2,
+   "mode": "out",
+   "price": 800,
+   "indoor": false
+  },
+  "outdoor_set": {
+   "name": "戶外桌椅",
+   "w": 2,
+   "h": 2,
+   "mode": "out",
+   "price": 900,
+   "indoor": false
+  },
+  "scarecrow": {
+   "name": "稻草人",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 500,
+   "indoor": false
+  },
+  "haybale": {
+   "name": "乾草堆",
+   "w": 1,
+   "h": 1,
+   "mode": "out",
+   "price": 150,
+   "indoor": false
+  }
+ },
+ "wallpapers": [
+  [
+   "cream",
+   "奶油條紋壁紙",
+   200
+  ],
+  [
+   "floral",
+   "粉紅花卉壁紙",
+   280
+  ],
+  [
+   "blue",
+   "天藍星點壁紙",
+   280
+  ],
+  [
+   "wood",
+   "原木壁板",
+   320
+  ],
+  [
+   "mint",
+   "薄荷格紋壁紙",
+   280
+  ],
+  [
+   "brick",
+   "紅磚牆面",
+   360
+  ]
+ ],
+ "floors": [
+  [
+   "oak",
+   "橡木地板",
+   200
+  ],
+  [
+   "walnut",
+   "胡桃木地板",
+   280
+  ],
+  [
+   "light",
+   "淺色寬板地板",
+   260
+  ],
+  [
+   "tile",
+   "棋盤格磁磚",
+   300
+  ],
+  [
+   "pine",
+   "松木拼板地板",
+   220
+  ],
+  [
+   "dark",
+   "深色復古地板",
+   320
+  ]
+ ]
+}

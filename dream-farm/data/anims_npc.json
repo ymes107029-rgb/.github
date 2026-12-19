@@ -1,0 +1,33 @@
+{
+ "frame": [
+  48,
+  64
+ ],
+ "cols": 6,
+ "rows": {
+  "idle_down": [
+   0,
+   2
+  ],
+  "idle_up": [
+   1,
+   2
+  ],
+  "idle_right": [
+   2,
+   2
+  ],
+  "walk_down": [
+   3,
+   6
+  ],
+  "walk_up": [
+   4,
+   6
+  ],
+  "walk_right": [
+   5,
+   6
+  ]
+ }
+}

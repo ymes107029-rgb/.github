@@ -1,0 +1,490 @@
+[
+ {
+  "id": "carrot",
+  "name": "胡蘿蔔",
+  "cat": "crop",
+  "seasons": [
+   0
+  ],
+  "days": 4,
+  "regrow": 0,
+  "price": 60,
+  "seed_price": 20,
+  "arch": "root",
+  "color": "#f08a2a",
+  "color2": "#4fa84a",
+  "desc": "脆甜多汁，春天最受歡迎的根莖蔬菜。",
+  "tree": false
+ },
+ {
+  "id": "potato",
+  "name": "馬鈴薯",
+  "cat": "crop",
+  "seasons": [
+   0
+  ],
+  "days": 5,
+  "regrow": 0,
+  "price": 80,
+  "seed_price": 30,
+  "arch": "potato",
+  "color": "#c9a15c",
+  "color2": "#4a9a44",
+  "desc": "什麼料理都百搭的澱粉小幫手。",
+  "tree": false
+ },
+ {
+  "id": "tomato",
+  "name": "番茄",
+  "cat": "crop",
+  "seasons": [
+   1
+  ],
+  "days": 6,
+  "regrow": 3,
+  "price": 70,
+  "seed_price": 40,
+  "arch": "vine_round",
+  "color": "#e8402e",
+  "color2": "#3f9a3e",
+  "desc": "陽光味十足，可以持續結果。",
+  "tree": false
+ },
+ {
+  "id": "corn",
+  "name": "玉米",
+  "cat": "crop",
+  "seasons": [
+   1,
+   2
+  ],
+  "days": 7,
+  "regrow": 4,
+  "price": 90,
+  "seed_price": 50,
+  "arch": "corn",
+  "color": "#f5d442",
+  "color2": "#5aa84a",
+  "desc": "金黃飽滿的玉米，夏秋都能種。",
+  "tree": false
+ },
+ {
+  "id": "cabbage",
+  "name": "高麗菜",
+  "cat": "crop",
+  "seasons": [
+   0,
+   3
+  ],
+  "days": 6,
+  "regrow": 0,
+  "price": 110,
+  "seed_price": 45,
+  "arch": "cabbage",
+  "color": "#9ad66a",
+  "color2": "#5aa84a",
+  "desc": "耐寒的圓滾滾蔬菜。",
+  "tree": false
+ },
+ {
+  "id": "pumpkin",
+  "name": "南瓜",
+  "cat": "crop",
+  "seasons": [
+   2
+  ],
+  "days": 8,
+  "regrow": 0,
+  "price": 200,
+  "seed_price": 80,
+  "arch": "ground_round",
+  "color": "#f08a1e",
+  "color2": "#4a9a44",
+  "desc": "秋天的象徵，可以煮湯做派。",
+  "tree": false
+ },
+ {
+  "id": "eggplant",
+  "name": "茄子",
+  "cat": "crop",
+  "seasons": [
+   1,
+   2
+  ],
+  "days": 5,
+  "regrow": 3,
+  "price": 85,
+  "seed_price": 35,
+  "arch": "vine_long",
+  "color": "#7a3a9a",
+  "color2": "#3f9a3e",
+  "desc": "紫亮亮的茄子，可持續收成。",
+  "tree": false
+ },
+ {
+  "id": "radish",
+  "name": "白蘿蔔",
+  "cat": "crop",
+  "seasons": [
+   0,
+   2,
+   3
+  ],
+  "days": 4,
+  "regrow": 0,
+  "price": 65,
+  "seed_price": 22,
+  "arch": "root_white",
+  "color": "#f6f4ec",
+  "color2": "#4fa84a",
+  "desc": "清脆爽口，連冬天都能長。",
+  "tree": false
+ },
+ {
+  "id": "onion",
+  "name": "洋蔥",
+  "cat": "crop",
+  "seasons": [
+   0,
+   3
+  ],
+  "days": 5,
+  "regrow": 0,
+  "price": 75,
+  "seed_price": 28,
+  "arch": "onion",
+  "color": "#e8c07a",
+  "color2": "#6ab04a",
+  "desc": "切的時候會讓人流眼淚。",
+  "tree": false
+ },
+ {
+  "id": "chili",
+  "name": "辣椒",
+  "cat": "crop",
+  "seasons": [
+   1
+  ],
+  "days": 5,
+  "regrow": 3,
+  "price": 70,
+  "seed_price": 30,
+  "arch": "vine_long",
+  "color": "#d8281e",
+  "color2": "#3f9a3e",
+  "desc": "辣勁十足的紅辣椒。",
+  "tree": false
+ },
+ {
+  "id": "strawberry",
+  "name": "草莓",
+  "cat": "fruit",
+  "seasons": [
+   0,
+   1
+  ],
+  "days": 5,
+  "regrow": 3,
+  "price": 90,
+  "seed_price": 50,
+  "arch": "berry_low",
+  "color": "#e83a4a",
+  "color2": "#4a9a44",
+  "desc": "酸甜多汁，做蛋糕的最佳主角。",
+  "tree": false
+ },
+ {
+  "id": "blueberry",
+  "name": "藍莓",
+  "cat": "fruit",
+  "seasons": [
+   1
+  ],
+  "days": 6,
+  "regrow": 3,
+  "price": 85,
+  "seed_price": 60,
+  "arch": "berry_bush",
+  "color": "#4a5ac8",
+  "color2": "#3f8a3e",
+  "desc": "一顆顆藍紫色的小果實。",
+  "tree": false
+ },
+ {
+  "id": "watermelon",
+  "name": "西瓜",
+  "cat": "fruit",
+  "seasons": [
+   1
+  ],
+  "days": 8,
+  "regrow": 0,
+  "price": 220,
+  "seed_price": 90,
+  "arch": "ground_stripe",
+  "color": "#3f9a4a",
+  "color2": "#e8404a",
+  "desc": "夏日消暑聖品。",
+  "tree": false
+ },
+ {
+  "id": "melon",
+  "name": "哈密瓜",
+  "cat": "fruit",
+  "seasons": [
+   1
+  ],
+  "days": 8,
+  "regrow": 0,
+  "price": 210,
+  "seed_price": 85,
+  "arch": "ground_net",
+  "color": "#e8d88a",
+  "color2": "#7ac06a",
+  "desc": "香甜柔軟，果肉橘黃。",
+  "tree": false
+ },
+ {
+  "id": "grape",
+  "name": "葡萄",
+  "cat": "fruit",
+  "seasons": [
+   2
+  ],
+  "days": 8,
+  "regrow": 4,
+  "price": 100,
+  "seed_price": 70,
+  "arch": "trellis",
+  "color": "#8a3aa8",
+  "color2": "#4a9a44",
+  "desc": "一串串紫色葡萄，需要棚架。",
+  "tree": false
+ },
+ {
+  "id": "apple",
+  "name": "蘋果",
+  "cat": "fruit",
+  "seasons": [
+   2
+  ],
+  "days": 10,
+  "regrow": 4,
+  "price": 120,
+  "seed_price": 400,
+  "arch": "tree_round",
+  "color": "#e03a3a",
+  "color2": "#4a9a44",
+  "desc": "果樹，成熟後在秋天結果。",
+  "tree": true
+ },
+ {
+  "id": "orange",
+  "name": "橘子",
+  "cat": "fruit",
+  "seasons": [
+   3
+  ],
+  "days": 10,
+  "regrow": 4,
+  "price": 110,
+  "seed_price": 380,
+  "arch": "tree_dense",
+  "color": "#f59a1e",
+  "color2": "#3f8a3e",
+  "desc": "果樹，冬天結出暖暖的橘子。",
+  "tree": true
+ },
+ {
+  "id": "peach",
+  "name": "桃子",
+  "cat": "fruit",
+  "seasons": [
+   1
+  ],
+  "days": 10,
+  "regrow": 4,
+  "price": 130,
+  "seed_price": 420,
+  "arch": "tree_round",
+  "color": "#ffa890",
+  "color2": "#6ab04a",
+  "desc": "果樹，夏天結出粉嫩桃子。",
+  "tree": true
+ },
+ {
+  "id": "cherry",
+  "name": "櫻桃",
+  "cat": "fruit",
+  "seasons": [
+   0
+  ],
+  "days": 10,
+  "regrow": 4,
+  "price": 140,
+  "seed_price": 450,
+  "arch": "tree_cherry",
+  "color": "#c8203a",
+  "color2": "#5aa84a",
+  "desc": "果樹，春天結成雙成對的櫻桃。",
+  "tree": true
+ },
+ {
+  "id": "banana",
+  "name": "香蕉",
+  "cat": "fruit",
+  "seasons": [
+   1
+  ],
+  "days": 12,
+  "regrow": 5,
+  "price": 150,
+  "seed_price": 500,
+  "arch": "tree_banana",
+  "color": "#f6dc3a",
+  "color2": "#4aa84a",
+  "desc": "熱帶風味的果樹，夏天結果。",
+  "tree": true
+ },
+ {
+  "id": "rose",
+  "name": "玫瑰",
+  "cat": "flower",
+  "seasons": [
+   0,
+   1,
+   2
+  ],
+  "days": 6,
+  "regrow": 0,
+  "price": 100,
+  "seed_price": 40,
+  "arch": "f_rose",
+  "color": "#e8305a",
+  "color2": "#3f8a3e",
+  "desc": "浪漫的紅玫瑰。",
+  "tree": false
+ },
+ {
+  "id": "sunflower",
+  "name": "向日葵",
+  "cat": "flower",
+  "seasons": [
+   1
+  ],
+  "days": 7,
+  "regrow": 0,
+  "price": 90,
+  "seed_price": 35,
+  "arch": "f_sunflower",
+  "color": "#ffd22a",
+  "color2": "#4a9a3e",
+  "desc": "永遠朝著太陽微笑。",
+  "tree": false
+ },
+ {
+  "id": "daisy",
+  "name": "雛菊",
+  "cat": "flower",
+  "seasons": [
+   0,
+   1
+  ],
+  "days": 4,
+  "regrow": 0,
+  "price": 55,
+  "seed_price": 18,
+  "arch": "f_daisy",
+  "color": "#ffffff",
+  "color2": "#5aa84a",
+  "desc": "小巧純潔的白色雛菊。",
+  "tree": false
+ },
+ {
+  "id": "tulip",
+  "name": "鬱金香",
+  "cat": "flower",
+  "seasons": [
+   0
+  ],
+  "days": 5,
+  "regrow": 0,
+  "price": 75,
+  "seed_price": 28,
+  "arch": "f_tulip",
+  "color": "#ff6a8a",
+  "color2": "#4aa84a",
+  "desc": "杯狀的花朵十分優雅。",
+  "tree": false
+ },
+ {
+  "id": "lavender",
+  "name": "薰衣草",
+  "cat": "flower",
+  "seasons": [
+   1
+  ],
+  "days": 6,
+  "regrow": 4,
+  "price": 85,
+  "seed_price": 35,
+  "arch": "f_lavender",
+  "color": "#9a7ae0",
+  "color2": "#6aa86a",
+  "desc": "香氣安神，可持續採收。",
+  "tree": false
+ },
+ {
+  "id": "lily",
+  "name": "百合",
+  "cat": "flower",
+  "seasons": [
+   0,
+   1
+  ],
+  "days": 6,
+  "regrow": 0,
+  "price": 95,
+  "seed_price": 38,
+  "arch": "f_lily",
+  "color": "#fff4f0",
+  "color2": "#4a9a44",
+  "desc": "潔白高雅的喇叭狀花朵。",
+  "tree": false
+ },
+ {
+  "id": "hydrangea",
+  "name": "繡球花",
+  "cat": "flower",
+  "seasons": [
+   1
+  ],
+  "days": 7,
+  "regrow": 0,
+  "price": 110,
+  "seed_price": 45,
+  "arch": "f_hydrangea",
+  "color": "#6a9af0",
+  "color2": "#3f8a3e",
+  "desc": "一大團藍色的小花球。",
+  "tree": false
+ },
+ {
+  "id": "violet",
+  "name": "紫羅蘭",
+  "cat": "flower",
+  "seasons": [
+   2,
+   3
+  ],
+  "days": 5,
+  "regrow": 0,
+  "price": 70,
+  "seed_price": 25,
+  "arch": "f_violet",
+  "color": "#8a52d8",
+  "color2": "#4a9a3e",
+  "desc": "耐寒的小紫花，冬天也開。",
+  "tree": false
+ }
+]

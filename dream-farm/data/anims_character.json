@@ -1,0 +1,141 @@
+{
+ "frame": [
+  48,
+  64
+ ],
+ "cols": 6,
+ "rows": {
+  "idle_down": [
+   0,
+   2
+  ],
+  "idle_up": [
+   1,
+   2
+  ],
+  "idle_right": [
+   2,
+   2
+  ],
+  "walk_down": [
+   3,
+   6
+  ],
+  "walk_up": [
+   4,
+   6
+  ],
+  "walk_right": [
+   5,
+   6
+  ],
+  "run_down": [
+   6,
+   6
+  ],
+  "run_up": [
+   7,
+   6
+  ],
+  "run_right": [
+   8,
+   6
+  ],
+  "hoe_down": [
+   9,
+   4
+  ],
+  "hoe_up": [
+   10,
+   4
+  ],
+  "hoe_right": [
+   11,
+   4
+  ],
+  "plant_down": [
+   12,
+   4
+  ],
+  "plant_up": [
+   13,
+   4
+  ],
+  "plant_right": [
+   14,
+   4
+  ],
+  "water_down": [
+   15,
+   4
+  ],
+  "water_up": [
+   16,
+   4
+  ],
+  "water_right": [
+   17,
+   4
+  ],
+  "harvest_down": [
+   18,
+   4
+  ],
+  "harvest_up": [
+   19,
+   4
+  ],
+  "harvest_right": [
+   20,
+   4
+  ],
+  "chop_down": [
+   21,
+   4
+  ],
+  "chop_up": [
+   22,
+   4
+  ],
+  "chop_right": [
+   23,
+   4
+  ],
+  "tool_down": [
+   24,
+   4
+  ],
+  "tool_up": [
+   25,
+   4
+  ],
+  "tool_right": [
+   26,
+   4
+  ],
+  "pickup_down": [
+   27,
+   4
+  ],
+  "pickup_up": [
+   28,
+   4
+  ],
+  "pickup_right": [
+   29,
+   4
+  ],
+  "fish_down": [
+   30,
+   4
+  ],
+  "fish_up": [
+   31,
+   4
+  ],
+  "fish_right": [
+   32,
+   4
+  ]
+ }
+}
