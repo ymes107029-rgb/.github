@@ -57,8 +57,10 @@ func _run() -> void:
 	await _t_npc_quest(pl)
 	await _t_vehicle(lv, pl)
 	await _t_build(lv, pl)
+	await _t_gather(lv, pl)
 	await _t_weather(lv)
 	await _t_save_load(lv, pl)
+	await _t_settings_exit()
 	_finish()
 
 func _count(n: Node) -> int:
@@ -528,4 +530,93 @@ func _finish() -> void:
 		f.store_line("總計：%d 項，失敗 %d 項" % [results.size(), fails])
 		f.close()
 	print("TEST_DONE total=%d fails=%d" % [results.size(), fails])
+	if main:
+		main.queue_free()
+	await get_tree().process_frame
 	get_tree().quit(1 if fails > 0 else 0)
+
+# ---------------- 採集與釣魚 ----------------
+func _t_gather(lv: Level, pl: Player) -> void:
+	# 找一棵森林中的樹（碰撞形狀帶 kind 中繼資料）
+	var tree_pos := Vector3.INF
+	for holder in lv.world.veg_root.get_children():
+		for c in holder.get_children():
+			if c is StaticBody3D:
+				for sc in c.get_children():
+					if sc is CollisionShape3D and str(sc.get_meta("kind", "")).begins_with("tree"):
+						var gp: Vector3 = sc.global_position
+						if gp.x < -380.0 and gp.x > -520.0 and absf(gp.z) < 120.0:
+							tree_pos = gp
+							break
+				if tree_pos != Vector3.INF:
+					break
+		if tree_pos != Vector3.INF:
+			break
+	check("16 世界中存在可砍伐的樹", tree_pos != Vector3.INF)
+	if tree_pos == Vector3.INF:
+		return
+	Inventory.clear()
+	Inventory.add("axe", 1)
+	Inventory.use("axe")
+	var stand := tree_pos + Vector3(1.6, 0, 0)
+	_teleport(pl, Vector3(stand.x, Game.world_data.height_at(stand.x, stand.z) + 1.0, stand.z))
+	pl.face_yaw = -PI * 0.5            # 面向 -X（朝樹）
+	await until(func(): return pl.is_on_floor(), 300)
+	var logs_before := _count_pickups(lv, "log")
+	for i in 3:
+		pl._tool_cd = 0.0
+		pl.use_tool()
+		await frames(5)
+	await frames(5)
+	var logs_after := _count_pickups(lv, "log")
+	check("16b 斧頭砍樹：掉落原木", logs_after > logs_before, "原木掉落物 %d → %d" % [logs_before, logs_after])
+	# 釣魚
+	_teleport(pl, Vector3(-520 + 40, Game.world_data.height_at(-480, 110) + 1.0, 110))
+	Inventory.add("fishing_rod", 1)
+	Inventory.use("fishing_rod")
+	var wp := Vector3(-520 + WorldData.LAKE_R * 0.75, 0, 110)
+	_teleport(pl, Vector3(wp.x, Game.world_data.height_at(wp.x, wp.z) + 1.0, wp.z))
+	pl.face_yaw = -PI * 0.5
+	await until(func(): return pl.is_on_floor(), 300)
+	var fish0 := Inventory.count("fish_raw") + Inventory.count("seashell") + Inventory.count("pearl")
+	pl._tool_cd = 0.0
+	pl.use_tool()
+	await frames(60 * 7)
+	var fish1 := Inventory.count("fish_raw") + Inventory.count("seashell") + Inventory.count("pearl")
+	check("16c 釣魚：水邊使用釣竿得到漁獲", fish1 > fish0, "漁獲 %d → %d，累計釣魚 %d" % [fish0, fish1, Quests.fish_caught])
+
+func _count_pickups(lv: Level, id: String) -> int:
+	var n := 0
+	for c in lv.world.interactables_root.get_children():
+		if c is Pickup and c.item_id == id:
+			n += c.amount
+	return n
+
+# ---------------- 設定、回主選單、乾淨退出 ----------------
+func _t_settings_exit() -> void:
+	Game.settings["master_volume"] = 0.33
+	Game.settings["quality"] = 0
+	Game.settings["fov"] = 90.0
+	Game.apply_settings()
+	await frames(3)
+	var fov_ok := absf(main.level.player.cam.fov - 90.0) < 0.1
+	Game.save_settings()
+	var cf := ConfigFile.new()
+	cf.load(Game.SETTINGS_PATH)
+	check("17 設定：音量／畫質／FOV 即時套用並存檔", fov_ok and not main.level.sky.sun.shadow_enabled and absf(float(cf.get_value("settings", "master_volume", 0.0)) - 0.33) < 0.01)
+	Game.settings["master_volume"] = 0.8
+	Game.settings["quality"] = 1
+	Game.settings["fov"] = 70.0
+	Game.apply_settings()
+	Game.save_settings()
+	main.back_to_menu()
+	await frames(10)
+	check("18 返回主選單並自動存檔", main.menu != null and SaveSystem.has_save("auto") and main.level == null and not Game.in_game)
+	var cont := false
+	for b in _find_buttons(main.menu):
+		if b.text == "繼續遊戲":
+			cont = not b.disabled
+	check("18b 主選單「繼續遊戲」在有存檔時可用", cont)
+
+func _exit_tree() -> void:
+	pass

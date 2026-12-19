@@ -16,16 +16,16 @@ var forced := false
 var _lightning := 0.0
 
 const KEYS := [  # 小時, 天空頂, 地平線, 太陽色, 太陽能量, 環境光色, 環境光能量
-	[0.0, Color("#05070f"), Color("#0b1222"), Color("#7a8cc0"), 0.05, Color("#1a2540"), 0.35],
+	[0.0, Color("#05070f"), Color("#0b1222"), Color("#7a8cc0"), 0.05, Color("#2a3a60"), 0.5],
 	[5.0, Color("#0e1630"), Color("#2a2c4a"), Color("#8a8cb0"), 0.1, Color("#2a3050"), 0.4],
 	[6.3, Color("#4a6a9a"), Color("#f08a5a"), Color("#ffb070"), 0.9, Color("#7a7a9a"), 0.55],
-	[8.0, Color("#3f7fd0"), Color("#a8cce8"), Color("#fff2dc"), 1.25, Color("#a8bcd8"), 0.75],
-	[12.0, Color("#2f78d8"), Color("#a0cdf0"), Color("#fffaf0"), 1.5, Color("#b4c8e0"), 0.85],
-	[16.5, Color("#3a78c8"), Color("#b4cce0"), Color("#fff0d0"), 1.3, Color("#b0bcd0"), 0.78],
+	[8.0, Color("#3f7fd0"), Color("#a8cce8"), Color("#fff2dc"), 1.0, Color("#a8bcd8"), 0.65],
+	[12.0, Color("#2f78d8"), Color("#a0cdf0"), Color("#fff8ec"), 1.05, Color("#b4c8e0"), 0.62],
+	[16.5, Color("#3a78c8"), Color("#b4cce0"), Color("#fff0d0"), 1.0, Color("#b0bcd0"), 0.62],
 	[18.2, Color("#4a5a90"), Color("#f09050"), Color("#ff9a58"), 0.9, Color("#8a7a90"), 0.55],
 	[19.6, Color("#141a38"), Color("#40304a"), Color("#8a80b0"), 0.12, Color("#2a3050"), 0.4],
-	[21.0, Color("#070a16"), Color("#0e1428"), Color("#7a8cc0"), 0.05, Color("#1a2540"), 0.35],
-	[24.0, Color("#05070f"), Color("#0b1222"), Color("#7a8cc0"), 0.05, Color("#1a2540"), 0.35],
+	[21.0, Color("#070a16"), Color("#0e1428"), Color("#7a8cc0"), 0.05, Color("#2a3a60"), 0.5],
+	[24.0, Color("#05070f"), Color("#0b1222"), Color("#7a8cc0"), 0.05, Color("#2a3a60"), 0.5],
 ]
 
 func setup(world_node: Node3D) -> void:
@@ -42,6 +42,7 @@ func setup(world_node: Node3D) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.95
 	env.fog_enabled = true
 	env.fog_light_color = Color("#b4c8e0")
 	env.fog_density = 0.0005
@@ -246,7 +247,7 @@ func _update_visuals(_delta: float) -> void:
 	sun.visible = sun_vis > 0.01
 	moon.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(30.0), 0.0)
 	var na := _night_amt()
-	moon.light_energy = na * 0.28 * (1.0 - dark * 0.5)
+	moon.light_energy = na * 0.42 * (1.0 - dark * 0.5)
 	moon.shadow_enabled = false
 	# 夜間燈光與窗戶
 	if world and world.has_method("set_night"):
