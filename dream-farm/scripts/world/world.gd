@@ -281,6 +281,9 @@ func _gen_objects() -> void:
 			var c := Vector2i(x, y)
 			if not _free_cell(c): continue
 			if abs(c.x - start.x) < 3 and abs(c.y - start.y) < 3: continue
+			# 初始農地（等級 0）保持乾淨，一開始就能直接翻土
+			var f0: Array = Data.farm_levels[0]
+			if c.x >= f0[0] - 1 and c.x <= f0[2] + 1 and c.y >= f0[1] - 1 and c.y <= f0[3] + 1: continue
 			var inner := protect_farm.has_point(c)
 			var r := rng.randf()
 			if not inner and r < 0.05:
@@ -436,6 +439,11 @@ func build_visual() -> void:
 	add_child(ysort)
 	overlay_layer = Node2D.new(); overlay_layer.name = "Overlay"
 	add_child(overlay_layer)
+	farm_border = Node2D.new(); farm_border.name = "FarmBorder"
+	farm_border.set_script(load("res://scripts/world/farm_border.gd"))
+	farm_border.z_index = 1
+	add_child(farm_border)
+	refresh_farm_border()
 	_fill_tiles()
 	_build_buildings()
 	for c in objs.keys():
@@ -688,6 +696,10 @@ func can_till(c: Vector2i) -> bool:
 	if g == G.COBBLE or g == G.PLANK or g == G.SAND or g == G.ROCK: return false
 	if path_row[idx(c)] >= 0: return false
 	return farm_area().has_point(c)
+
+var farm_border: Node2D
+func refresh_farm_border() -> void:
+	if farm_border: farm_border.set_area(farm_area())
 
 func farm_area() -> Rect2i:
 	var r: Array = Data.farm_levels[GameManager.farm_level]

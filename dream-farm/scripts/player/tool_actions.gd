@@ -124,7 +124,7 @@ static func use_tool(main, tool: String, c: Vector2i) -> void:
 
 static func _hint_till(w: World, c: Vector2i) -> void:
 	if not w.farm_area().has_point(c):
-		GameManager.say("這裡不是你的農地。農地範圍在藍色邊框內。", "warn")
+		GameManager.say("這裡不是你的農地。農地範圍在藍色虛線邊框內（家的南邊）。", "warn")
 	elif w.soil.has(c):
 		pass
 	elif w.objs.has(c):

@@ -346,6 +346,7 @@ func expand_farm() -> String:
 	var price: int = Data.farm_levels[nl][4]
 	if not GameManager.spend(price): return "金錢不足。"
 	GameManager.farm_level = nl
+	if world: world.refresh_farm_border()
 	GameManager.emit_event("expand_farm", "*", 1)
 	AudioManager.sfx("build")
 	return ""

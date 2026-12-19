@@ -53,7 +53,7 @@ func start_new(player_name: String) -> void:
 	QuestManager.give_start_quests()
 	var s = Data.world.start
 	player.place_at_cell(Vector2i(s[0], s[1]))
-	GameManager.say("歡迎來到夢幻農場！按 E 互動、空白鍵使用工具、1~0 切換快捷列。", "info")
+	GameManager.say("歡迎來到夢幻農場！房子南邊藍色虛線框是你的農地，用鋤頭（空白鍵）翻土、再播種。", "info")
 
 func start_from_save(data: Dictionary) -> bool:
 	_teardown()
