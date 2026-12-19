@@ -1,0 +1,162 @@
+[
+ {
+  "id": "a_first_harvest",
+  "name": "第一次收成",
+  "desc": "收成任一作物。",
+  "stat": "harvest_total",
+  "goal": 1,
+  "reward": 100
+ },
+ {
+  "id": "a_first_chicken",
+  "name": "第一次養雞",
+  "desc": "擁有第一隻雞。",
+  "stat": "own_chicken",
+  "goal": 1,
+  "reward": 150
+ },
+ {
+  "id": "a_first_fish",
+  "name": "第一次釣魚",
+  "desc": "釣到第一條魚。",
+  "stat": "fish_total",
+  "goal": 1,
+  "reward": 100
+ },
+ {
+  "id": "a_first_cook",
+  "name": "第一次料理",
+  "desc": "完成第一道料理。",
+  "stat": "cook_total",
+  "goal": 1,
+  "reward": 100
+ },
+ {
+  "id": "a_plant_100",
+  "name": "綠手指",
+  "desc": "累計種植 100 株植物。",
+  "stat": "plant_total",
+  "goal": 100,
+  "reward": 800
+ },
+ {
+  "id": "a_fish_20",
+  "name": "魚類圖鑑達人",
+  "desc": "收集 20 種魚。",
+  "stat": "fish_kinds",
+  "goal": 20,
+  "reward": 3000
+ },
+ {
+  "id": "a_first_house",
+  "name": "建造第一間房屋",
+  "desc": "升級或擴建你的房屋。",
+  "stat": "house_build",
+  "goal": 1,
+  "reward": 500
+ },
+ {
+  "id": "a_animals_10",
+  "name": "動物園園長",
+  "desc": "同時擁有 10 隻動物。",
+  "stat": "animals_own",
+  "goal": 10,
+  "reward": 1500
+ },
+ {
+  "id": "a_spring_all",
+  "name": "春之使者",
+  "desc": "完成全部春季任務。",
+  "stat": "spring_done",
+  "goal": 3,
+  "reward": 1000
+ },
+ {
+  "id": "a_rich",
+  "name": "小富翁",
+  "desc": "累計賺到 10000 元。",
+  "stat": "earn_total",
+  "goal": 10000,
+  "reward": 1000
+ },
+ {
+  "id": "a_chef",
+  "name": "料理達人",
+  "desc": "累計完成 20 道料理。",
+  "stat": "cook_total",
+  "goal": 20,
+  "reward": 1200
+ },
+ {
+  "id": "a_friend",
+  "name": "好朋友",
+  "desc": "與任一村民好感度達 5 顆心。",
+  "stat": "max_hearts",
+  "goal": 5,
+  "reward": 800
+ },
+ {
+  "id": "a_pet",
+  "name": "有毛孩子的人",
+  "desc": "領養寵物。",
+  "stat": "pets",
+  "goal": 1,
+  "reward": 300
+ },
+ {
+  "id": "a_all_areas",
+  "name": "探險家",
+  "desc": "解鎖所有區域。",
+  "stat": "areas_unlocked",
+  "goal": 8,
+  "reward": 2000
+ },
+ {
+  "id": "a_collector",
+  "name": "收藏家",
+  "desc": "收集 8 種收藏品。",
+  "stat": "collectibles",
+  "goal": 8,
+  "reward": 2500
+ },
+ {
+  "id": "a_forager",
+  "name": "採集高手",
+  "desc": "累計採集 50 個採集物。",
+  "stat": "forage_total",
+  "goal": 50,
+  "reward": 600
+ },
+ {
+  "id": "a_decorator",
+  "name": "室內設計師",
+  "desc": "累計放置 15 件家具。",
+  "stat": "place_total",
+  "goal": 15,
+  "reward": 700
+ },
+ {
+  "id": "a_season",
+  "name": "日子一天天過",
+  "desc": "度過 28 天。",
+  "stat": "days",
+  "goal": 28,
+  "reward": 500
+ },
+ {
+  "id": "a_tool",
+  "name": "精良工具",
+  "desc": "將任一工具升級到鋼製以上。",
+  "stat": "tool_level",
+  "goal": 2,
+  "reward": 1500
+ },
+ {
+  "id": "a_year",
+  "name": "農場週年",
+  "desc": "度過一整年(112 天)。",
+  "stat": "days",
+  "goal": 112,
+  "reward": 5000
+ }
+]

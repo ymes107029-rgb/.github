@@ -1,0 +1,913 @@
+[
+ {
+  "id": "q_meet",
+  "title": "認識鄰居",
+  "desc": "去村莊拜訪小梅、老王、阿福與鐵叔，打聲招呼。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "talk",
+    "target": "mei",
+    "n": 1,
+    "label": "和小梅說話"
+   },
+   {
+    "kind": "talk",
+    "target": "wang",
+    "n": 1,
+    "label": "和老王說話"
+   },
+   {
+    "kind": "talk",
+    "target": "fu",
+    "n": 1,
+    "label": "和阿福說話"
+   },
+   {
+    "kind": "talk",
+    "target": "tie",
+    "n": 1,
+    "label": "和鐵叔說話"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "seed_tomato",
+     3
+    ]
+   ],
+   "friend": {
+    "grandma": 40
+   }
+  },
+  "tag": "探索",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_first_steps",
+  "title": "第一次耕種",
+  "desc": "用鋤頭翻土 5 格，並播下 3 顆種子。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "till",
+    "target": "*",
+    "n": 5,
+    "label": "翻土"
+   },
+   {
+    "kind": "plant",
+    "target": "*",
+    "n": 3,
+    "label": "播種"
+   }
+  ],
+  "reward": {
+   "money": 200,
+   "items": [
+    [
+     "seed_carrot",
+     5
+    ]
+   ],
+   "friend": {
+    "mei": 30
+   }
+  },
+  "tag": "種植",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_water_day",
+  "title": "勤勞澆水",
+  "desc": "替作物澆水 10 次。",
+  "giver": "eileen",
+  "objectives": [
+   {
+    "kind": "water",
+    "target": "*",
+    "n": 10,
+    "label": "澆水"
+   }
+  ],
+  "reward": {
+   "money": 250,
+   "items": [
+    [
+     "seed_daisy",
+     4
+    ]
+   ],
+   "friend": {
+    "eileen": 30
+   }
+  },
+  "tag": "種植",
+  "pre": [
+   "q_first_steps"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_first_harvest",
+  "title": "第一次收成",
+  "desc": "收成 3 株作物。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "harvest",
+    "target": "*",
+    "n": 3,
+    "label": "收成作物"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "seed_potato",
+     4
+    ]
+   ]
+  },
+  "tag": "收成",
+  "pre": [
+   "q_first_steps"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_sell_first",
+  "title": "第一桶金",
+  "desc": "出售物品累計賺到 300 元。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "earn",
+    "target": "*",
+    "n": 300,
+    "label": "出售賺到的金額"
+   }
+  ],
+  "reward": {
+   "money": 200,
+   "items": [
+    [
+     "feed",
+     5
+    ]
+   ]
+  },
+  "tag": "商店交易",
+  "pre": [
+   "q_first_harvest"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_chicken_dream",
+  "title": "雞舍開張",
+  "desc": "向老王買一隻雞，並收集 3 顆雞蛋。",
+  "giver": "wang",
+  "objectives": [
+   {
+    "kind": "buy_animal",
+    "target": "chicken",
+    "n": 1,
+    "label": "購買雞"
+   },
+   {
+    "kind": "collect",
+    "target": "egg",
+    "n": 3,
+    "label": "收集雞蛋"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "feed",
+     10
+    ]
+   ],
+   "friend": {
+    "wang": 30
+   }
+  },
+  "tag": "動物照顧",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_cow_care",
+  "title": "牛的朋友",
+  "desc": "買一頭乳牛，並擠 2 次牛奶。",
+  "giver": "wang",
+  "objectives": [
+   {
+    "kind": "buy_animal",
+    "target": "cow",
+    "n": 1,
+    "label": "購買乳牛"
+   },
+   {
+    "kind": "collect",
+    "target": "milk",
+    "n": 2,
+    "label": "擠牛奶"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "items": [
+    [
+     "cheese",
+     1
+    ]
+   ]
+  },
+  "tag": "動物照顧",
+  "pre": [
+   "q_chicken_dream"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_animal_love",
+  "title": "溫柔照顧",
+  "desc": "餵食動物 5 次、撫摸動物 5 次。",
+  "giver": "wang",
+  "objectives": [
+   {
+    "kind": "feed_animal",
+    "target": "*",
+    "n": 5,
+    "label": "餵食動物"
+   },
+   {
+    "kind": "pet_animal",
+    "target": "*",
+    "n": 5,
+    "label": "撫摸動物"
+   }
+  ],
+  "reward": {
+   "money": 400,
+   "friend": {
+    "wang": 50
+   }
+  },
+  "tag": "動物照顧",
+  "pre": [
+   "q_chicken_dream"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_gather_wood",
+  "title": "蓋房材料",
+  "desc": "砍樹收集 10 個木材。",
+  "giver": "fu",
+  "objectives": [
+   {
+    "kind": "collect",
+    "target": "wood",
+    "n": 10,
+    "label": "收集木材"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "f_chair",
+     2
+    ]
+   ],
+   "friend": {
+    "fu": 40
+   }
+  },
+  "tag": "採集",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_mountain_road",
+  "title": "修復山路",
+  "desc": "山路被落石擋住了，交付 15 個木材與 10 塊石頭給村長奶奶。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "deliver",
+    "target": "wood",
+    "n": 15,
+    "label": "交付木材"
+   },
+   {
+    "kind": "deliver",
+    "target": "stone",
+    "n": 10,
+    "label": "交付石頭"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "unlock": [
+    "mountain"
+   ],
+   "friend": {
+    "grandma": 60
+   }
+  },
+  "tag": "探索",
+  "pre": [
+   "q_meet"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_fishing_first",
+  "title": "第一次釣魚",
+  "desc": "去湖邊的碼頭釣到一條魚。",
+  "giver": "hai",
+  "objectives": [
+   {
+    "kind": "fish",
+    "target": "*",
+    "n": 1,
+    "label": "釣到魚"
+   }
+  ],
+  "reward": {
+   "money": 200,
+   "friend": {
+    "hai": 40
+   }
+  },
+  "tag": "釣魚",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_beach_invite",
+  "title": "海邊的邀請",
+  "desc": "阿海想帶你去海邊。先釣 3 條魚證明你的實力！",
+  "giver": "hai",
+  "objectives": [
+   {
+    "kind": "fish",
+    "target": "*",
+    "n": 3,
+    "label": "釣到魚"
+   }
+  ],
+  "reward": {
+   "money": 400,
+   "unlock": [
+    "beach"
+   ],
+   "friend": {
+    "hai": 60
+   }
+  },
+  "tag": "探索",
+  "pre": [
+   "q_fishing_first"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_fish_5",
+  "title": "釣魚新手",
+  "desc": "釣到 5 種不同的魚。",
+  "giver": "hai",
+  "objectives": [
+   {
+    "kind": "fish_kinds",
+    "target": "*",
+    "n": 5,
+    "label": "釣到不同種類的魚"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "friend": {
+    "hai": 50
+   }
+  },
+  "tag": "釣魚",
+  "pre": [
+   "q_beach_invite"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_first_cook",
+  "title": "第一次料理",
+  "desc": "在家中的廚房做出一道料理。",
+  "giver": "sasa",
+  "objectives": [
+   {
+    "kind": "cook",
+    "target": "*",
+    "n": 1,
+    "label": "完成料理"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "flour",
+     5
+    ],
+    [
+     "sugar",
+     5
+    ]
+   ],
+   "friend": {
+    "sasa": 40
+   }
+  },
+  "tag": "料理",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_salad_order",
+  "title": "餐廳訂單",
+  "desc": "做 2 份蔬菜沙拉給莎莎的餐廳。",
+  "giver": "sasa",
+  "objectives": [
+   {
+    "kind": "cook",
+    "target": "salad_veg",
+    "n": 2,
+    "label": "製作蔬菜沙拉"
+   }
+  ],
+  "reward": {
+   "money": 600,
+   "friend": {
+    "sasa": 60
+   }
+  },
+  "tag": "料理",
+  "pre": [
+   "q_first_cook"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_build_first",
+  "title": "佈置小屋",
+  "desc": "在家中放置 3 件家具。",
+  "giver": "fu",
+  "objectives": [
+   {
+    "kind": "place_indoor",
+    "target": "*",
+    "n": 3,
+    "label": "放置家具"
+   }
+  ],
+  "reward": {
+   "money": 400,
+   "items": [
+    [
+     "f_vase",
+     1
+    ]
+   ],
+   "friend": {
+    "fu": 40
+   }
+  },
+  "tag": "建造",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_garden_party",
+  "title": "戶外花園",
+  "desc": "在農場放置 5 件戶外裝飾。",
+  "giver": "fu",
+  "objectives": [
+   {
+    "kind": "place_outdoor",
+    "target": "*",
+    "n": 5,
+    "label": "放置戶外裝飾"
+   }
+  ],
+  "reward": {
+   "money": 600,
+   "items": [
+    [
+     "f_bench",
+     1
+    ]
+   ],
+   "friend": {
+    "fu": 50
+   }
+  },
+  "tag": "建造",
+  "pre": [
+   "q_build_first"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_spring_flower",
+  "title": "春日花園",
+  "desc": "在春天收成 5 朵花。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "harvest_cat",
+    "target": "flower",
+    "n": 5,
+    "label": "收成花卉"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "items": [
+    [
+     "seed_rose",
+     3
+    ]
+   ]
+  },
+  "tag": "春季",
+  "pre": [],
+  "minday": 1,
+  "season": 0
+ },
+ {
+  "id": "q_spring_veg",
+  "title": "春季蔬菜",
+  "desc": "在春天收成 8 株蔬菜。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "harvest_cat",
+    "target": "crop",
+    "n": 8,
+    "label": "收成蔬菜"
+   }
+  ],
+  "reward": {
+   "money": 500
+  },
+  "tag": "春季",
+  "pre": [],
+  "minday": 1,
+  "season": 0
+ },
+ {
+  "id": "q_spring_fish",
+  "title": "春季漁獲",
+  "desc": "在春天釣到 3 條魚。",
+  "giver": "hai",
+  "objectives": [
+   {
+    "kind": "fish",
+    "target": "*",
+    "n": 3,
+    "label": "釣到魚"
+   }
+  ],
+  "reward": {
+   "money": 400
+  },
+  "tag": "春季",
+  "pre": [],
+  "minday": 1,
+  "season": 0
+ },
+ {
+  "id": "q_summer_fruit",
+  "title": "夏日果園",
+  "desc": "收成 3 顆西瓜或草莓。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "harvest",
+    "target": "watermelon",
+    "n": 1,
+    "label": "收成西瓜"
+   },
+   {
+    "kind": "harvest",
+    "target": "strawberry",
+    "n": 2,
+    "label": "收成草莓"
+   }
+  ],
+  "reward": {
+   "money": 600
+  },
+  "tag": "夏季",
+  "pre": [],
+  "minday": 1,
+  "season": 1
+ },
+ {
+  "id": "q_autumn_pumpkin",
+  "title": "南瓜季",
+  "desc": "收成 3 顆南瓜。",
+  "giver": "mei",
+  "objectives": [
+   {
+    "kind": "harvest",
+    "target": "pumpkin",
+    "n": 3,
+    "label": "收成南瓜"
+   }
+  ],
+  "reward": {
+   "money": 800,
+   "items": [
+    [
+     "seed_pumpkin",
+     3
+    ]
+   ]
+  },
+  "tag": "秋季",
+  "pre": [],
+  "minday": 1,
+  "season": 2
+ },
+ {
+  "id": "q_winter_warm",
+  "title": "暖冬料理",
+  "desc": "做 2 碗南瓜湯或蘑菇湯。",
+  "giver": "sasa",
+  "objectives": [
+   {
+    "kind": "cook",
+    "target": "soup_pumpkin",
+    "n": 1,
+    "label": "製作南瓜湯"
+   },
+   {
+    "kind": "cook",
+    "target": "soup_mushroom",
+    "n": 1,
+    "label": "製作蘑菇湯"
+   }
+  ],
+  "reward": {
+   "money": 700
+  },
+  "tag": "冬季",
+  "pre": [],
+  "minday": 1,
+  "season": 3
+ },
+ {
+  "id": "q_forest_walk",
+  "title": "森林漫步",
+  "desc": "在森林採集 10 個物品。",
+  "giver": "hua",
+  "objectives": [
+   {
+    "kind": "forage",
+    "target": "*",
+    "n": 10,
+    "label": "採集物品"
+   }
+  ],
+  "reward": {
+   "money": 400,
+   "friend": {
+    "hua": 50
+   }
+  },
+  "tag": "採集",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_mushroom_hunt",
+  "title": "蘑菇獵人",
+  "desc": "採集 5 個蘑菇。",
+  "giver": "hua",
+  "objectives": [
+   {
+    "kind": "forage_prefix",
+    "target": "mushroom",
+    "n": 5,
+    "label": "採集蘑菇"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "items": [
+    [
+     "mushroom_morel",
+     1
+    ]
+   ],
+   "friend": {
+    "hua": 40
+   }
+  },
+  "tag": "採集",
+  "pre": [
+   "q_forest_walk"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_miner",
+  "title": "礦工入門",
+  "desc": "到山區挖 5 塊礦石。",
+  "giver": "tie",
+  "objectives": [
+   {
+    "kind": "mine_ore",
+    "target": "*",
+    "n": 5,
+    "label": "挖礦石"
+   }
+  ],
+  "reward": {
+   "money": 600,
+   "items": [
+    [
+     "coal",
+     5
+    ]
+   ],
+   "friend": {
+    "tie": 40
+   }
+  },
+  "tag": "採集",
+  "pre": [
+   "q_mountain_road"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_tool_upgrade",
+  "title": "工具升級",
+  "desc": "向鐵叔升級任一工具。",
+  "giver": "tie",
+  "objectives": [
+   {
+    "kind": "upgrade_tool",
+    "target": "*",
+    "n": 1,
+    "label": "升級工具"
+   }
+  ],
+  "reward": {
+   "money": 500,
+   "friend": {
+    "tie": 50
+   }
+  },
+  "tag": "商店交易",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_secret_key",
+  "title": "祕密花園的鑰匙",
+  "desc": "到山區或森林尋找藏起來的老鑰匙（挖掘閃光處），交給村長奶奶。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "collect",
+    "target": "rusty_key",
+    "n": 1,
+    "label": "找到老鑰匙"
+   }
+  ],
+  "reward": {
+   "money": 1000,
+   "unlock": [
+    "secret"
+   ],
+   "friend": {
+    "grandma": 80
+   }
+  },
+  "tag": "探索",
+  "pre": [
+   "q_mountain_road"
+  ],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_pet_friend",
+  "title": "毛孩子",
+  "desc": "領養一隻寵物。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "adopt_pet",
+    "target": "*",
+    "n": 1,
+    "label": "領養寵物"
+   }
+  ],
+  "reward": {
+   "money": 300,
+   "items": [
+    [
+     "feed",
+     5
+    ]
+   ]
+  },
+  "tag": "動物照顧",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_expand_farm",
+  "title": "擴大農場",
+  "desc": "擴建農場一次。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "expand_farm",
+    "target": "*",
+    "n": 1,
+    "label": "擴建農場"
+   }
+  ],
+  "reward": {
+   "money": 500
+  },
+  "tag": "建造",
+  "pre": [],
+  "minday": 1,
+  "season": null
+ },
+ {
+  "id": "q_rich_farmer",
+  "title": "小有積蓄",
+  "desc": "累計賺到 5000 元。",
+  "giver": "grandma",
+  "objectives": [
+   {
+    "kind": "earn",
+    "target": "*",
+    "n": 5000,
+    "label": "累計賺到金額"
+   }
+  ],
+  "reward": {
+   "money": 1000,
+   "items": [
+    [
+     "f_fountain",
+     1
+    ]
+   ]
+  },
+  "tag": "商店交易",
+  "pre": [
+   "q_sell_first"
+  ],
+  "minday": 1,
+  "season": null
+ }
+]

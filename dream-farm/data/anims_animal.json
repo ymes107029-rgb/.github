@@ -1,0 +1,67 @@
+{
+ "frame": [
+  64,
+  48
+ ],
+ "rows": {
+  "idle": [
+   0,
+   2
+  ],
+  "walk": [
+   1,
+   4
+  ],
+  "eat": [
+   2,
+   2
+  ],
+  "sleep": [
+   3,
+   1
+  ],
+  "special": [
+   4,
+   2
+  ]
+ },
+ "species": {
+  "chicken": [
+   "white",
+   "brown",
+   "black"
+  ],
+  "duck": [
+   "yellow",
+   "white"
+  ],
+  "rabbit": [
+   "white",
+   "brown",
+   "gray"
+  ],
+  "cow": [
+   "bw",
+   "brown"
+  ],
+  "sheep": [
+   "white",
+   "gray"
+  ],
+  "goat": [
+   "white",
+   "brown",
+   "gray"
+  ],
+  "dog": [
+   "golden",
+   "brown",
+   "black"
+  ],
+  "cat": [
+   "orange",
+   "gray",
+   "tuxedo"
+  ]
+ }
+}

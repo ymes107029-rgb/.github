@@ -1,0 +1,213 @@
+{
+ "shop_seed": {
+  "name": "小梅花店",
+  "npc": "mei",
+  "tabs": [
+   [
+    "蔬菜種子",
+    [
+     "seed_carrot",
+     "seed_potato",
+     "seed_tomato",
+     "seed_corn",
+     "seed_cabbage",
+     "seed_pumpkin",
+     "seed_eggplant",
+     "seed_radish",
+     "seed_onion",
+     "seed_chili"
+    ]
+   ],
+   [
+    "水果種子",
+    [
+     "seed_strawberry",
+     "seed_blueberry",
+     "seed_watermelon",
+     "seed_melon",
+     "seed_grape",
+     "seed_apple",
+     "seed_orange",
+     "seed_peach",
+     "seed_cherry",
+     "seed_banana"
+    ]
+   ],
+   [
+    "花卉種子",
+    [
+     "seed_rose",
+     "seed_sunflower",
+     "seed_daisy",
+     "seed_tulip",
+     "seed_lavender",
+     "seed_lily",
+     "seed_hydrangea",
+     "seed_violet"
+    ]
+   ],
+   [
+    "冬季特選",
+    [
+     "seed_cabbage",
+     "seed_radish",
+     "seed_onion",
+     "seed_orange",
+     "seed_violet"
+    ]
+   ],
+   [
+    "雜貨",
+    [
+     "feed",
+     "flour",
+     "sugar"
+    ]
+   ]
+  ]
+ },
+ "shop_animal": {
+  "name": "老王牧場商店",
+  "npc": "wang",
+  "tabs": [
+   [
+    "動物",
+    [
+     "animal:chicken",
+     "animal:duck",
+     "animal:cow",
+     "animal:goat",
+     "animal:sheep",
+     "animal:rabbit"
+    ]
+   ],
+   [
+    "用品",
+    [
+     "feed"
+    ]
+   ],
+   [
+    "寵物",
+    [
+     "pet:cat",
+     "pet:dog"
+    ]
+   ]
+  ]
+ },
+ "shop_furniture": {
+  "name": "阿福木工坊",
+  "npc": "fu",
+  "tabs": [
+   [
+    "家具",
+    [
+     "f_bed_single",
+     "f_bed_double",
+     "f_sofa",
+     "f_table_coffee",
+     "f_table_dining",
+     "f_chair",
+     "f_wardrobe",
+     "f_bookshelf",
+     "f_tv",
+     "f_kitchen",
+     "f_fridge",
+     "f_rug_round",
+     "f_rug_red",
+     "f_curtain",
+     "f_lamp_wall",
+     "f_vase",
+     "f_painting",
+     "f_chest"
+    ]
+   ],
+   [
+    "戶外",
+    [
+     "f_flowerbed",
+     "f_streetlamp",
+     "f_fence_wood",
+     "f_stone_path",
+     "f_fountain",
+     "f_swing",
+     "f_bench",
+     "f_mailbox",
+     "f_birdhouse",
+     "f_flowerpot",
+     "f_deco_tree",
+     "f_outdoor_set",
+     "f_scarecrow",
+     "f_haybale"
+    ]
+   ],
+   [
+    "壁紙",
+    [
+     "wp_cream",
+     "wp_floral",
+     "wp_blue",
+     "wp_wood",
+     "wp_mint",
+     "wp_brick"
+    ]
+   ],
+   [
+    "地板",
+    [
+     "fl_oak",
+     "fl_walnut",
+     "fl_light",
+     "fl_tile",
+     "fl_pine",
+     "fl_dark"
+    ]
+   ]
+  ]
+ },
+ "shop_tool": {
+  "name": "鐵叔鐵匠鋪",
+  "npc": "tie",
+  "tabs": [
+   [
+    "工具升級",
+    [
+     "upgrade:hoe",
+     "upgrade:can",
+     "upgrade:axe",
+     "upgrade:pickaxe",
+     "upgrade:sickle",
+     "upgrade:rod"
+    ]
+   ],
+   [
+    "礦物",
+    [
+     "coal"
+    ]
+   ]
+  ]
+ },
+ "restaurant": {
+  "name": "莎莎餐廳",
+  "npc": "sasa",
+  "tabs": [
+   [
+    "料理",
+    [
+     "salad_veg",
+     "salad_fruit",
+     "cake_strawberry",
+     "soup_pumpkin",
+     "bread",
+     "soup_mushroom",
+     "cheese",
+     "stirfry",
+     "pie_fruit",
+     "pudding_milk"
+    ]
+   ]
+  ]
+ }
+}

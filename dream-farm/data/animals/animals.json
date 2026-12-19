@@ -1,0 +1,146 @@
+{
+ "animals": {
+  "chicken": {
+   "name": "雞",
+   "price": 400,
+   "product": "egg",
+   "every": 1,
+   "home": "coop",
+   "variants": [
+    "white",
+    "brown",
+    "black"
+   ],
+   "sound": "chicken",
+   "desc": "每天下一顆蛋。",
+   "zone": "coop"
+  },
+  "duck": {
+   "name": "鴨子",
+   "price": 600,
+   "product": "duck_egg",
+   "every": 1,
+   "home": "pond",
+   "variants": [
+    "yellow",
+    "white"
+   ],
+   "sound": "duck",
+   "desc": "愛游泳，每天下一顆鴨蛋。",
+   "zone": "pond"
+  },
+  "cow": {
+   "name": "乳牛",
+   "price": 1500,
+   "product": "milk",
+   "every": 1,
+   "home": "barn",
+   "variants": [
+    "bw",
+    "brown"
+   ],
+   "sound": "cow",
+   "desc": "每天可以擠牛奶。",
+   "zone": "barn"
+  },
+  "goat": {
+   "name": "山羊",
+   "price": 1200,
+   "product": "goat_milk",
+   "every": 1,
+   "home": "barn",
+   "variants": [
+    "white",
+    "brown",
+    "gray"
+   ],
+   "sound": "goat",
+   "desc": "每天可以擠山羊奶。",
+   "zone": "barn"
+  },
+  "sheep": {
+   "name": "綿羊",
+   "price": 1000,
+   "product": "wool",
+   "every": 3,
+   "home": "sheep",
+   "variants": [
+    "white",
+    "gray"
+   ],
+   "sound": "sheep",
+   "desc": "每三天可以剪一次羊毛（需要鐮刀）。",
+   "zone": "sheep"
+  },
+  "rabbit": {
+   "name": "兔子",
+   "price": 500,
+   "product": "rabbit_fur",
+   "every": 5,
+   "home": "sheep",
+   "variants": [
+    "white",
+    "brown",
+    "gray"
+   ],
+   "sound": "rabbit",
+   "desc": "親密度高時會留下柔軟的兔毛。",
+   "zone": "sheep"
+  }
+ },
+ "pets": {
+  "cat": {
+   "name": "貓",
+   "variants": [
+    "orange",
+    "gray",
+    "tuxedo"
+   ],
+   "vname": [
+    "橘貓",
+    "灰貓",
+    "賓士貓"
+   ]
+  },
+  "dog": {
+   "name": "狗",
+   "variants": [
+    "golden",
+    "brown",
+    "black"
+   ],
+   "vname": [
+    "黃金犬",
+    "花斑犬",
+    "黑犬"
+   ]
+  }
+ },
+ "cap": {
+  "coop": [
+   4,
+   8,
+   12
+  ],
+  "barn": [
+   3,
+   6,
+   9
+  ],
+  "sheep": [
+   4,
+   8,
+   12
+  ],
+  "pond": [
+   4,
+   6,
+   8
+  ]
+ },
+ "price": [
+  0,
+  2000,
+  5000
+ ]
+}

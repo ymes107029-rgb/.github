@@ -1,0 +1,345 @@
+[
+ {
+  "id": "carp",
+  "name": "鯉魚",
+  "water": "lake",
+  "seasons": null,
+  "time": null,
+  "price": 70,
+  "rarity": 1,
+  "body": "oval",
+  "color": "#c8a050",
+  "color2": "#8a6a30",
+  "pattern": "scales",
+  "desc": "湖裡最常見的魚。"
+ },
+ {
+  "id": "crucian",
+  "name": "鯽魚",
+  "water": "lake",
+  "seasons": null,
+  "time": null,
+  "price": 50,
+  "rarity": 1,
+  "body": "oval",
+  "color": "#9aa8a0",
+  "color2": "#6a7870",
+  "pattern": "plain",
+  "desc": "小而靈活的淡水魚。"
+ },
+ {
+  "id": "goldfish",
+  "name": "金魚",
+  "water": "lake",
+  "seasons": [
+   0,
+   1
+  ],
+  "time": null,
+  "price": 120,
+  "rarity": 2,
+  "body": "fancy",
+  "color": "#ff8a2a",
+  "color2": "#ffd04a",
+  "pattern": "plain",
+  "desc": "有著飄逸尾鰭的小金魚。"
+ },
+ {
+  "id": "bass",
+  "name": "鱸魚",
+  "water": "lake",
+  "seasons": [
+   1,
+   2
+  ],
+  "time": null,
+  "price": 100,
+  "rarity": 2,
+  "body": "long",
+  "color": "#7a9a6a",
+  "color2": "#4a6a44",
+  "pattern": "stripe",
+  "desc": "凶猛又美味的魚。"
+ },
+ {
+  "id": "catfish",
+  "name": "鯰魚",
+  "water": "lake",
+  "seasons": null,
+  "time": "night",
+  "price": 130,
+  "rarity": 3,
+  "body": "long",
+  "color": "#6a6a72",
+  "color2": "#44444c",
+  "pattern": "whisker",
+  "desc": "夜裡才會出沒的鬍鬚魚。"
+ },
+ {
+  "id": "trout",
+  "name": "鱒魚",
+  "water": "lake",
+  "seasons": [
+   0,
+   2
+  ],
+  "time": null,
+  "price": 110,
+  "rarity": 2,
+  "body": "long",
+  "color": "#a8c0a0",
+  "color2": "#e86a8a",
+  "pattern": "spots",
+  "desc": "身上有漂亮的粉紅色斑點。"
+ },
+ {
+  "id": "grasscarp",
+  "name": "草魚",
+  "water": "lake",
+  "seasons": [
+   1,
+   2
+  ],
+  "time": null,
+  "price": 90,
+  "rarity": 1,
+  "body": "long",
+  "color": "#88a070",
+  "color2": "#586a48",
+  "pattern": "scales",
+  "desc": "體型細長的淡水魚。"
+ },
+ {
+  "id": "loach",
+  "name": "泥鰍",
+  "water": "lake",
+  "seasons": [
+   0,
+   1
+  ],
+  "time": null,
+  "price": 60,
+  "rarity": 1,
+  "body": "eel",
+  "color": "#a08a5a",
+  "color2": "#6a5a38",
+  "pattern": "plain",
+  "desc": "滑溜溜的小泥鰍。"
+ },
+ {
+  "id": "koi",
+  "name": "錦鯉",
+  "water": "lake",
+  "seasons": [
+   0,
+   1,
+   2
+  ],
+  "time": "day",
+  "price": 180,
+  "rarity": 3,
+  "body": "oval",
+  "color": "#f6f2ea",
+  "color2": "#e8502a",
+  "pattern": "patch",
+  "desc": "紅白相間，象徵好運。"
+ },
+ {
+  "id": "eel",
+  "name": "鰻魚",
+  "water": "lake",
+  "seasons": [
+   2,
+   3
+  ],
+  "time": "night",
+  "price": 160,
+  "rarity": 3,
+  "body": "eel",
+  "color": "#4a4a3a",
+  "color2": "#8a8a6a",
+  "pattern": "plain",
+  "desc": "細長滑溜，秋冬夜晚才釣得到。"
+ },
+ {
+  "id": "seabream",
+  "name": "鯛魚",
+  "water": "sea",
+  "seasons": null,
+  "time": null,
+  "price": 110,
+  "rarity": 2,
+  "body": "tall",
+  "color": "#f08a8a",
+  "color2": "#c85a6a",
+  "pattern": "plain",
+  "desc": "粉紅色的喜慶魚類。"
+ },
+ {
+  "id": "salmon",
+  "name": "鮭魚",
+  "water": "sea",
+  "seasons": [
+   2,
+   3
+  ],
+  "time": null,
+  "price": 150,
+  "rarity": 2,
+  "body": "long",
+  "color": "#e89a8a",
+  "color2": "#8a9aa8",
+  "pattern": "plain",
+  "desc": "秋冬洄游，肉質鮮橘。"
+ },
+ {
+  "id": "tuna",
+  "name": "鮪魚",
+  "water": "sea",
+  "seasons": [
+   1
+  ],
+  "time": null,
+  "price": 200,
+  "rarity": 3,
+  "body": "torpedo",
+  "color": "#4a6a9a",
+  "color2": "#c8d0d8",
+  "pattern": "plain",
+  "desc": "夏天出沒的大型魚。"
+ },
+ {
+  "id": "mackerel",
+  "name": "鯖魚",
+  "water": "sea",
+  "seasons": null,
+  "time": null,
+  "price": 80,
+  "rarity": 1,
+  "body": "torpedo",
+  "color": "#4a8a9a",
+  "color2": "#d8e4e8",
+  "pattern": "wave",
+  "desc": "背上有波浪紋路。"
+ },
+ {
+  "id": "flounder",
+  "name": "比目魚",
+  "water": "sea",
+  "seasons": [
+   0,
+   3
+  ],
+  "time": null,
+  "price": 120,
+  "rarity": 2,
+  "body": "flat",
+  "color": "#b09870",
+  "color2": "#6a583a",
+  "pattern": "spots",
+  "desc": "兩隻眼睛長在同一邊。"
+ },
+ {
+  "id": "sardine",
+  "name": "沙丁魚",
+  "water": "sea",
+  "seasons": null,
+  "time": null,
+  "price": 40,
+  "rarity": 1,
+  "body": "small",
+  "color": "#a8b8c8",
+  "color2": "#6a7a8a",
+  "pattern": "plain",
+  "desc": "成群結隊的小魚。"
+ },
+ {
+  "id": "pufferfish",
+  "name": "河豚",
+  "water": "sea",
+  "seasons": [
+   1
+  ],
+  "time": null,
+  "price": 190,
+  "rarity": 3,
+  "body": "round",
+  "color": "#e8d890",
+  "color2": "#8a7a48",
+  "pattern": "spots",
+  "desc": "被嚇到會鼓成圓球。"
+ },
+ {
+  "id": "bonito",
+  "name": "鰹魚",
+  "water": "sea",
+  "seasons": [
+   1,
+   2
+  ],
+  "time": null,
+  "price": 100,
+  "rarity": 2,
+  "body": "torpedo",
+  "color": "#5a7aa8",
+  "color2": "#d0d8e0",
+  "pattern": "stripe",
+  "desc": "壯碩有力的魚。"
+ },
+ {
+  "id": "squid",
+  "name": "烏賊",
+  "water": "sea",
+  "seasons": null,
+  "time": "night",
+  "price": 140,
+  "rarity": 3,
+  "body": "squid",
+  "color": "#f0c8c8",
+  "color2": "#c88a9a",
+  "pattern": "plain",
+  "desc": "夜晚才會浮上來的軟體動物。"
+ },
+ {
+  "id": "goldenkoi",
+  "name": "黃金錦鯉",
+  "water": "lake",
+  "seasons": null,
+  "time": "rain",
+  "price": 600,
+  "rarity": 5,
+  "body": "oval",
+  "color": "#ffd23a",
+  "color2": "#fff0a0",
+  "pattern": "scales",
+  "desc": "傳說中的稀有魚，只在雨天現身。"
+ },
+ {
+  "id": "moonfish",
+  "name": "月光魚",
+  "water": "sea",
+  "seasons": null,
+  "time": "night",
+  "price": 700,
+  "rarity": 5,
+  "body": "tall",
+  "color": "#c8d8ff",
+  "color2": "#ffffff",
+  "pattern": "glow",
+  "desc": "夜晚散發淡淡藍光的稀有魚。"
+ },
+ {
+  "id": "rainbowfish",
+  "name": "彩虹魚",
+  "water": "secret",
+  "seasons": null,
+  "time": null,
+  "price": 800,
+  "rarity": 5,
+  "body": "long",
+  "color": "#ff7aa8",
+  "color2": "#7ad0ff",
+  "pattern": "rainbow",
+  "desc": "只棲息在神秘區域的七彩魚。"
+ }
+]

@@ -1,0 +1,611 @@
+[
+ {
+  "id": "mei",
+  "name": "小梅",
+  "title": "種子店老闆",
+  "sprite": "mei",
+  "personality": "開朗、愛花、總是笑咪咪",
+  "home": "home_hua",
+  "shop": "shop_seed",
+  "sched": [
+   [
+    0,
+    "home_hua",
+    4,
+    4
+   ],
+   [
+    8,
+    "shop_seed",
+    5,
+    3
+   ],
+   [
+    17,
+    "w",
+    73,
+    16
+   ],
+   [
+    19,
+    "home_hua",
+    4,
+    4
+   ]
+  ],
+  "loves": [
+   "rose",
+   "cake_strawberry",
+   "strawberry",
+   "tulip"
+  ],
+  "likes": [
+   "daisy",
+   "lily",
+   "salad_fruit",
+   "wf_cosmos"
+  ],
+  "hates": [
+   "coal",
+   "stone"
+  ],
+  "lines": {
+   "low": [
+    "歡迎光臨！今天想種點什麼呢？",
+    "種子的品質我可以保證喔！",
+    "土要翻得鬆鬆的，作物才會長得好。"
+   ],
+   "mid": [
+    "你又來啦！我今天特別幫你留了好種子。",
+    "看到你的農場越來越漂亮，我也好開心。",
+    "如果有煩惱的話，可以跟我聊聊喔。"
+   ],
+   "high": [
+    "你是我最好的朋友！這份心意請收下。",
+    "有你在村子裡，每天都很熱鬧呢。"
+   ]
+  },
+  "quests": [
+   "q_first_steps",
+   "q_spring_flower"
+  ]
+ },
+ {
+  "id": "wang",
+  "name": "老王",
+  "title": "動物商店老闆",
+  "sprite": "wang",
+  "personality": "外冷內熱、疼愛動物",
+  "home": "home_grandma",
+  "shop": "shop_animal",
+  "sched": [
+   [
+    0,
+    "home_grandma",
+    3,
+    4
+   ],
+   [
+    8,
+    "shop_animal",
+    5,
+    3
+   ],
+   [
+    18,
+    "w",
+    66,
+    17
+   ],
+   [
+    20,
+    "home_grandma",
+    3,
+    4
+   ]
+  ],
+  "loves": [
+   "milk",
+   "cheese",
+   "egg",
+   "duck_egg"
+  ],
+  "likes": [
+   "wool",
+   "goat_milk",
+   "bread",
+   "carrot"
+  ],
+  "hates": [
+   "fish_squid"
+  ],
+  "lines": {
+   "low": [
+    "嗯？要買動物嗎？先說好，要好好對待牠們。",
+    "動物不會說話，但牠們什麼都知道。"
+   ],
+   "mid": [
+    "你照顧得不錯嘛，牠們看起來很健康。",
+    "每天摸摸牠們，親密度才會提高。"
+   ],
+   "high": [
+    "你比我年輕時還會養動物，了不起！",
+    "來，這個給你，算是我的一點心意。"
+   ]
+  },
+  "quests": [
+   "q_chicken_dream",
+   "q_cow_care",
+   "q_animal_love"
+  ]
+ },
+ {
+  "id": "fu",
+  "name": "阿福",
+  "title": "木工坊師傅",
+  "sprite": "fu",
+  "personality": "愛說笑、手藝精湛",
+  "home": "home_hua",
+  "shop": "shop_furniture",
+  "sched": [
+   [
+    0,
+    "home_hua",
+    3,
+    5
+   ],
+   [
+    9,
+    "shop_furniture",
+    5,
+    3
+   ],
+   [
+    18,
+    "w",
+    77,
+    13
+   ],
+   [
+    20,
+    "home_hua",
+    3,
+    5
+   ]
+  ],
+  "loves": [
+   "wood",
+   "bread",
+   "soup_mushroom"
+  ],
+  "likes": [
+   "stirfry",
+   "pie_fruit",
+   "stone"
+  ],
+  "hates": [
+   "wf_dandelion"
+  ],
+  "lines": {
+   "low": [
+    "歡迎來到木工坊，家具通通是我親手做的！",
+    "想把家裡佈置得漂亮嗎？找我就對了。"
+   ],
+   "mid": [
+    "你的小屋越來越有味道囉！",
+    "放家具要留走道喔，不然自己都擠不進去。"
+   ],
+   "high": [
+    "你的品味真好，下次我設計新款先給你看！"
+   ]
+  },
+  "quests": [
+   "q_gather_wood",
+   "q_build_first",
+   "q_garden_party"
+  ]
+ },
+ {
+  "id": "tie",
+  "name": "鐵叔",
+  "title": "鐵匠",
+  "sprite": "tie",
+  "personality": "沉默寡言、很可靠",
+  "home": "home_grandma",
+  "shop": "shop_tool",
+  "sched": [
+   [
+    0,
+    "home_grandma",
+    4,
+    5
+   ],
+   [
+    8,
+    "shop_tool",
+    5,
+    3
+   ],
+   [
+    19,
+    "w",
+    88,
+    12
+   ],
+   [
+    21,
+    "home_grandma",
+    4,
+    5
+   ]
+  ],
+  "loves": [
+   "copper_ore",
+   "iron_ore",
+   "gold_ore",
+   "crystal"
+  ],
+  "likes": [
+   "coal",
+   "silver_ore",
+   "stirfry"
+  ],
+  "hates": [
+   "salad_fruit"
+  ],
+  "lines": {
+   "low": [
+    "……工具要升級就說一聲。",
+    "好工具，用一輩子。"
+   ],
+   "mid": [
+    "你最近常去山上？礦石帶來我看看。",
+    "工具要保養，別讓它生鏽。"
+   ],
+   "high": [
+    "你是個好顧客，也是個好朋友。"
+   ]
+  },
+  "quests": [
+   "q_miner",
+   "q_tool_upgrade"
+  ]
+ },
+ {
+  "id": "sasa",
+  "name": "莎莎",
+  "title": "餐廳主廚",
+  "sprite": "sasa",
+  "personality": "熱情、美食狂",
+  "home": "home_hua",
+  "shop": "restaurant",
+  "sched": [
+   [
+    0,
+    "home_hua",
+    5,
+    5
+   ],
+   [
+    10,
+    "restaurant",
+    5,
+    3
+   ],
+   [
+    21,
+    "home_hua",
+    5,
+    5
+   ]
+  ],
+  "loves": [
+   "cake_strawberry",
+   "pie_fruit",
+   "pudding_milk",
+   "mushroom_morel"
+  ],
+  "likes": [
+   "salad_veg",
+   "cheese",
+   "strawberry",
+   "herb_rosemary"
+  ],
+  "hates": [
+   "stone"
+  ],
+  "lines": {
+   "low": [
+    "歡迎來到莎莎餐廳！今天的特餐很棒喔。",
+    "好料理從好食材開始！"
+   ],
+   "mid": [
+    "你的食材品質真好，我都想跟你訂貨了。",
+    "想學新的食譜嗎？多做幾道菜就會有靈感。"
+   ],
+   "high": [
+    "你做的料理比我的還好吃！下次一起研究新菜色吧。"
+   ]
+  },
+  "quests": [
+   "q_first_cook",
+   "q_salad_order",
+   "q_winter_warm"
+  ]
+ },
+ {
+  "id": "hai",
+  "name": "阿海",
+  "title": "漁夫",
+  "sprite": "hai",
+  "personality": "豪爽、愛吹牛",
+  "home": "home_hai",
+  "shop": null,
+  "sched": [
+   [
+    0,
+    "home_hai",
+    4,
+    4
+   ],
+   [
+    7,
+    "w",
+    32,
+    15
+   ],
+   [
+    17,
+    "w",
+    70,
+    17
+   ],
+   [
+    20,
+    "home_hai",
+    4,
+    4
+   ]
+  ],
+  "loves": [
+   "fish_koi",
+   "fish_tuna",
+   "fish_salmon"
+  ],
+  "likes": [
+   "fish_carp",
+   "fish_bass",
+   "soup_mushroom"
+  ],
+  "hates": [
+   "wf_dandelion"
+  ],
+  "lines": {
+   "low": [
+    "嘿，年輕人，想釣魚嗎？湖邊的碼頭最適合了。",
+    "我釣過這麼大的魚，真的！"
+   ],
+   "mid": [
+    "釣魚要有耐心，看到浮標下沉再拉竿。",
+    "雨天出現的魚特別稀有喔。"
+   ],
+   "high": [
+    "你比我還會釣！這片海就交給你了。"
+   ]
+  },
+  "quests": [
+   "q_fishing_first",
+   "q_beach_invite",
+   "q_fish_5"
+  ]
+ },
+ {
+  "id": "grandma",
+  "name": "村長奶奶",
+  "title": "村長",
+  "sprite": "grandma",
+  "personality": "和藹、見多識廣",
+  "home": "home_grandma",
+  "shop": null,
+  "sched": [
+   [
+    0,
+    "home_grandma",
+    5,
+    3
+   ],
+   [
+    9,
+    "w",
+    68,
+    13
+   ],
+   [
+    17,
+    "w",
+    78,
+    21
+   ],
+   [
+    19,
+    "home_grandma",
+    5,
+    3
+   ]
+  ],
+  "loves": [
+   "soup_pumpkin",
+   "jade",
+   "lavender",
+   "bread"
+  ],
+  "likes": [
+   "violet",
+   "cheese",
+   "wf_bluebell"
+  ],
+  "hates": [
+   "coal"
+  ],
+  "lines": {
+   "low": [
+    "歡迎來到我們的村子。有任何問題都可以來找我。",
+    "公佈欄上有許多村民的委託。"
+   ],
+   "mid": [
+    "你已經是村子的一份子了。",
+    "山區和海邊的路都需要大家一起修復呢。"
+   ],
+   "high": [
+    "我有個秘密想告訴你……關於一座被遺忘的花園。"
+   ]
+  },
+  "quests": [
+   "q_meet",
+   "q_mountain_road",
+   "q_secret_key",
+   "q_rich_farmer"
+  ]
+ },
+ {
+  "id": "hua",
+  "name": "小花",
+  "title": "採集小幫手",
+  "sprite": "hua",
+  "personality": "活潑、好奇心旺盛",
+  "home": "home_hua",
+  "shop": null,
+  "sched": [
+   [
+    0,
+    "home_hua",
+    6,
+    6
+   ],
+   [
+    9,
+    "w",
+    58,
+    25
+   ],
+   [
+    13,
+    "w",
+    66,
+    17
+   ],
+   [
+    17,
+    "w",
+    74,
+    14
+   ],
+   [
+    19,
+    "home_hua",
+    6,
+    6
+   ]
+  ],
+  "loves": [
+   "wild_berry",
+   "wf_cosmos",
+   "cake_strawberry",
+   "shell_conch"
+  ],
+  "likes": [
+   "mushroom_wild",
+   "wf_dandelion",
+   "bread",
+   "amber"
+  ],
+  "hates": [
+   "coal"
+  ],
+  "lines": {
+   "low": [
+    "你好！你是新來的農夫嗎？我叫小花！",
+    "森林裡有好多好玩的東西喔！"
+   ],
+   "mid": [
+    "我今天在森林找到好多蘑菇！",
+    "海邊有很漂亮的貝殼，你有去過嗎？"
+   ],
+   "high": [
+    "我們是最好的朋友對不對？"
+   ]
+  },
+  "quests": [
+   "q_forest_walk",
+   "q_mushroom_hunt"
+  ]
+ },
+ {
+  "id": "eileen",
+  "name": "艾琳",
+  "title": "植物學家",
+  "sprite": "eileen",
+  "personality": "溫柔、安靜、愛研究",
+  "home": "home_eileen",
+  "shop": null,
+  "sched": [
+   [
+    0,
+    "home_eileen",
+    4,
+    4
+   ],
+   [
+    8,
+    "w",
+    52,
+    38
+   ],
+   [
+    16,
+    "w",
+    56,
+    26
+   ],
+   [
+    19,
+    "home_eileen",
+    4,
+    4
+   ]
+  ],
+  "loves": [
+   "hydrangea",
+   "lavender",
+   "herb_rosemary",
+   "wf_bluebell"
+  ],
+  "likes": [
+   "rose",
+   "sunflower",
+   "herb_mint",
+   "violet"
+  ],
+  "hates": [
+   "coal",
+   "stone"
+  ],
+  "lines": {
+   "low": [
+    "你好，我正在研究植物的生長條件。",
+    "不同季節要種不同的作物喔。"
+   ],
+   "mid": [
+    "你有注意到嗎？下雨天作物會自動澆水。",
+    "花朵也有各自喜歡的季節。"
+   ],
+   "high": [
+    "秘密花園裡有種很特別的植物……也許你能找到它。"
+   ]
+  },
+  "quests": [
+   "q_water_day",
+   "q_forest_walk"
+  ]
+ }
+]
