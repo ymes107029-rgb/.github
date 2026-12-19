@@ -141,6 +141,21 @@ func _process(delta: float) -> void:
 	if world.dirty_nav and not in_interior:
 		NPCManager.rebuild_nav()
 		world.dirty_nav = false
+	if BuildingManager.placing != "" and not GameManager.paused_ui:
+		var pc := target_cell()
+		BuildingManager.update_ghost(pc)
+		if Input.is_action_just_pressed("use_tool"):
+			BuildingManager.confirm_place(pc)
+		return
+	if BuildingManager.edit_mode and not GameManager.paused_ui:
+		if Input.is_action_just_pressed("use_tool"):
+			var ec := target_cell()
+			var it := BuildingManager.item_at(ec)
+			if not it.is_empty():
+				var fid: String = it.id
+				if BuildingManager.pickup_at(ec):
+					BuildingManager.begin_place("f_" + fid)
+		return
 	if not GameManager.paused_ui and not get_tree().paused and not _transition:
 		if Input.is_action_pressed("use_tool") and _cooldown <= 0.0 and not player.busy and not Input.is_key_pressed(KEY_ALT):
 			do_use()

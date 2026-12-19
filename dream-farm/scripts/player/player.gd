@@ -112,15 +112,32 @@ func _physics_process(delta: float) -> void:
 		else:
 			facing = "down" if dir.y > 0 else "up"
 		var np := position + Vector2(vel.x, 0)
+		var hit := false
 		if not _blocked_at(np): position = np
+		else: hit = true
 		np = position + Vector2(0, vel.y)
 		if not _blocked_at(np): position = np
+		else: hit = true
+		if hit: _warn_locked()
 		step_t += delta * (1.8 if running else 1.0)
 		if step_t > 0.32:
 			step_t = 0.0
 			_footstep()
 	_check_cell()
 	_animate(delta)
+
+var _warn_t := 0.0
+func _warn_locked() -> void:
+	if not (map is World): return
+	var t := Time.get_ticks_msec() / 1000.0
+	if t - _warn_t < 3.0: return
+	var fc := facing_cell()
+	var rid: String = map.region_locked(fc)
+	if rid != "":
+		_warn_t = t
+		var qid: String = Data.world.unlocks.get(rid, "")
+		var qt: String = Data.quests[qid].title if Data.quests.has(qid) else ""
+		GameManager.say("「%s」尚未開放。完成任務「%s」即可通行。" % [Data.world.regions[rid].name, qt], "warn")
 
 func _footstep() -> void:
 	var c := cell()
