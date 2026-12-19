@@ -187,6 +187,41 @@ static func tex_asphalt() -> ImageTexture:
 	_tex_cache["asphalt"] = tex
 	return tex
 
+
+## 大樓玻璃帷幕貼圖：4x4 窗格，部分亮燈（發光貼圖）
+static func tex_tower(emissive: bool) -> ImageTexture:
+	var key := "tower_e" if emissive else "tower_a"
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var size := 256
+	var cell := size / 4
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var lit := []
+	for i in 16:
+		lit.append(rng.randf() < 0.42)
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var cx := x % cell
+			var cy := y % cell
+			var idx := (y / cell) * 4 + (x / cell)
+			var in_win := cx > 6 and cx < cell - 6 and cy > 8 and cy < cell - 8
+			var col: Color
+			if emissive:
+				col = Color(1.0, 0.86, 0.55) if (in_win and lit[idx]) else Color.BLACK
+			else:
+				if in_win:
+					var g := 0.45 + 0.2 * float(cy) / cell
+					col = Color(g * 0.8, g * 0.95, g * 1.1)
+				else:
+					col = Color(0.72, 0.74, 0.76)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
 # ---------------- 材質 ----------------
 static func _std(col: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	var s := StandardMaterial3D.new()
@@ -380,6 +415,13 @@ static func _create(name: String) -> StandardMaterial3D:
 		"mushroom_cap":
 			s = _std(Color.WHITE, 0.55)
 			s.vertex_color_use_as_albedo = true
+		"tower":
+			s = _std(Color.WHITE, 0.25, 0.4)
+			s.vertex_color_use_as_albedo = true
+			s.albedo_texture = tex_tower(false)
+			s.emission_enabled = true
+			s.emission_texture = tex_tower(true)
+			s.emission_energy_multiplier = 0.0
 		"ui_icon":
 			s = _std(Color.WHITE, 0.6)
 			s.vertex_color_use_as_albedo = true

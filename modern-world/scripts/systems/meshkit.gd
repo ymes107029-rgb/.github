@@ -139,6 +139,36 @@ class Builder extends RefCounted:
 			cur["c"].append(col)
 		cur["i"].append_array([base, base + 2, base + 1])
 
+
+	## 平面著色長方體（大面積牆面、地板）。
+	func box(size: Vector3, col := Color.WHITE, center := Vector3.ZERO, uv_scale := Vector2.ONE) -> void:
+		var h := size * 0.5
+		var c := center
+		var x0 := c.x - h.x
+		var x1 := c.x + h.x
+		var y0 := c.y - h.y
+		var y1 := c.y + h.y
+		var z0 := c.z - h.z
+		var z1 := c.z + h.z
+		quad(Vector3(x0, y0, z1), Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1), col, uv_scale)
+		quad(Vector3(x1, y0, z0), Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x1, y1, z0), col, uv_scale)
+		quad(Vector3(x1, y0, z1), Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), col, uv_scale)
+		quad(Vector3(x0, y0, z0), Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x0, y1, z0), col, uv_scale)
+		quad(Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x0, y1, z0), col, uv_scale)
+		quad(Vector3(x0, y0, z0), Vector3(x1, y0, z0), Vector3(x1, y0, z1), Vector3(x0, y0, z1), col, uv_scale)
+
+	## 斜面板：兩個高度不同的底邊，用於屋頂（沿 X 延伸，z 為深度）。
+	func slab(p0: Vector3, p1: Vector3, depth: float, thick: float, col := Color.WHITE) -> void:
+		# p0,p1 為上緣兩端點；向 +Z 延伸 depth；厚度向下 thick
+		var d := Vector3(0, 0, depth)
+		var t := Vector3(0, -thick, 0)
+		quad(p0, p1, p1 + d, p0 + d, col)
+		quad(p0 + t + d, p1 + t + d, p1 + t, p0 + t, col)
+		quad(p0 + t, p1 + t, p1, p0, col)
+		quad(p0 + d, p1 + d, p1 + d + t, p0 + d + t, col)
+		quad(p0 + d + t, p0 + t, p0, p0 + d, col)
+		quad(p1 + t + d, p1 + d, p1, p1 + t, col)
+
 	# ---------- 基本形狀 ----------
 	## 旋轉體：profile = [Vector2(半徑, y), ...] 由下到上。wob 為輪廓有機擾動。
 	func lathe(profile: Array, segs: int, col := Color.WHITE, col2 := Color(-1, 0, 0), wob := 0.0, wob_freq := 2.0, uv_scale := Vector2.ONE) -> void:
