@@ -8,7 +8,8 @@ var label: Label3D
 
 func setup(d: Dictionary) -> void:
 	info = d
-	position = d["pos"]
+	var dp: Vector3 = d["pos"]
+	position = Vector3(dp.x, Game.world_data.height_at(dp.x, dp.z), dp.z)
 	collision_layer = 0
 	collision_mask = 4
 	monitoring = true

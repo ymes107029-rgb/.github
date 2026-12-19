@@ -25,6 +25,7 @@ func build_all(seed_v := 20250101) -> void:
 	wd.generate()
 	Game.world_data = wd
 	Game.world = self
+	Game.settings_applied.connect(apply_quality)
 	terrain = TerrainBuilder.new(wd)
 	scatter = Scatter.new(wd)
 	chunks_root = Node3D.new(); chunks_root.name = "Terrain"; add_child(chunks_root)
@@ -81,6 +82,18 @@ func build_all(seed_v := 20250101) -> void:
 	built.emit()
 
 # ---------------- 地形 ----------------
+func apply_quality() -> void:
+	var k: float = Game.settings.get("view_distance", 1.0)
+	for holder in veg_root.get_children():
+		for c in holder.get_children():
+			if c is MultiMeshInstance3D and c.has_meta("base_vis"):
+				c.visibility_range_end = float(c.get_meta("base_vis")) * k
+	for r in building_root.get_children():
+		for c in r.get_children():
+			if c is MeshInstance3D:
+				c.visibility_range_end = 700.0 * k if c.visibility_range_end > 400.0 else 380.0 * k
+				break
+
 func _build_terrain_chunk(cx: int, cz: int) -> void:
 	var d := terrain.build_chunk(cx, cz)
 	var body := StaticBody3D.new()
@@ -115,6 +128,7 @@ func _build_vegetation_chunk(cx: int, cz: int) -> void:
 			sh.height = c[2]
 			cs.shape = sh
 			cs.position = (c[0] as Vector3) + Vector3(0, c[2] * 0.5 - 0.2, 0)
+			cs.set_meta("kind", c[3])
 			body.add_child(cs)
 
 func _add_multimesh_set(inst: Dictionary, parent: Node3D, _tag: String) -> void:
@@ -132,7 +146,8 @@ func _add_multimesh_set(inst: Dictionary, parent: Node3D, _tag: String) -> void:
 		mmi.multimesh = mm
 		mmi.name = kind
 		var vis: float = Scatter.VIS.get(kind, 150.0)
-		mmi.visibility_range_end = vis
+		mmi.set_meta("base_vis", vis)
+		mmi.visibility_range_end = vis * float(Game.settings.get("view_distance", 1.0))
 		mmi.visibility_range_end_margin = vis * 0.1
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		if kind in Scatter.SHADOW_OFF:
@@ -140,7 +155,7 @@ func _add_multimesh_set(inst: Dictionary, parent: Node3D, _tag: String) -> void:
 		parent.add_child(mmi)
 
 # ---------------- 建築 ----------------
-func _spawn_building(b: Dictionary) -> void:
+func _spawn_building(b: Dictionary) -> Node3D:
 	var data := BuildingModels.build(b["kind"], b["variant"])
 	var root := Node3D.new()
 	root.name = "%s_%d" % [b["kind"], b["variant"]]
@@ -185,8 +200,7 @@ func _spawn_building(b: Dictionary) -> void:
 			continue
 		var door := Door.new()
 		door.setup(d["w"], d["h"], d.get("glass", false))
-		var gp: Vector3 = root.global_transform * Vector3.ZERO
-		door.position = root.to_local(d["pos"] + root.position) if false else _door_local(d, root)
+		door.position = _door_local(d, root)
 		door.rotation.y = d["rot"]
 		root.add_child(door)
 	# 家具
@@ -214,15 +228,17 @@ func _spawn_building(b: Dictionary) -> void:
 		var ol := OmniLight3D.new()
 		ol.position = lp
 		ol.omni_range = 11.0 if b["kind"] != "street_lamp" else 16.0
-		ol.light_energy = 0.0
+		ol.light_energy = 1.6
 		ol.light_color = Color(1.0, 0.86, 0.6)
 		ol.shadow_enabled = false
 		ol.distance_fade_enabled = true
 		ol.distance_fade_begin = 55.0
 		ol.distance_fade_length = 20.0
 		root.add_child(ol)
+		ol.visible = false
 		night_lights.append(ol)
 		lcount += 1
+	return root
 
 func _door_local(d: Dictionary, root: Node3D) -> Vector3:
 	# d["pos"] 在建築局部座標（含 y），直接使用
@@ -385,3 +401,18 @@ func _build_world_edge_walls() -> void:
 		cs.position = s[0]
 		body.add_child(cs)
 	add_child(body)
+
+# ---------------- 夜間燈光 ----------------
+var _night_amt_cur := -1.0
+
+func set_night(a: float) -> void:
+	if absf(a - _night_amt_cur) < 0.01:
+		return
+	_night_amt_cur = a
+	for l in night_lights:
+		if is_instance_valid(l):
+			l.visible = a > 0.35
+	var tm: StandardMaterial3D = Mats.m("tower")
+	tm.emission_energy_multiplier = 0.15 + a * 1.6
+	var lm: StandardMaterial3D = Mats.m("lamp")
+	lm.emission_energy_multiplier = 0.4 + a * 2.2

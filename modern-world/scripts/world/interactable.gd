@@ -22,6 +22,14 @@ const LOOT := {
 const NAMES := {"chest": "木箱", "crate": "板條箱", "barrel": "油桶", "wardrobe": "衣櫃", "bookshelf": "書架", "counter": "櫃檯", "shelf_shop": "貨架", "bedside": "床頭櫃", "tv_stand": "電視櫃",
 	"bed": "床", "sofa": "沙發", "chair": "椅子", "bench": "長椅"}
 
+func _ready() -> void:
+	if LOOT.has(kind) and Game.taken.has(_key()):
+		looted = true
+
+func _key() -> String:
+	var gp := global_position
+	return "f%d_%d_%d" % [roundi(gp.x * 2.0), roundi(gp.y * 2.0), roundi(gp.z * 2.0)]
+
 func _init() -> void:
 	collision_layer = 3
 	collision_mask = 0
@@ -54,6 +62,7 @@ func interact(player: Node) -> void:
 		_:
 			if LOOT.has(kind) and not looted:
 				looted = true
+				Game.taken[_key()] = true
 				var table: Array = LOOT[kind]
 				var rolls := 2 if kind in ["chest", "crate"] else 1
 				var got := false

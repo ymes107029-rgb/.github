@@ -44,7 +44,6 @@ static func get_mesh(id: String) -> ArrayMesh:
 			b.use(Mats.m("plant")); for k in 3: b.pushv(Vector3.ZERO, Vector3(-60, k * 120, 0)); b.leaf(0.22, 0.1, 0.3, c.darkened(0.1), c.lightened(0.1), 0.3, 4); b.pop()
 		"log":
 			b.use(Mats.m("bark")); b.pushv(Vector3(0, 0.09, 0), Vector3(0, 0, 90)); b.pushv(Vector3(0, -0.2, 0)); b.cylinder(0.09, 0.085, 0.4, 10, Color.WHITE, false, 0.06); b.pop()
-			b.use(Mats.m("wood_light")); b.cylinder(0.085, 0.085, 0.01, 12, Color(1, 0.9, 0.8)) if false else null; b.pop()
 			b.use(Mats.m("wood_light")); b.pushv(Vector3(0.2, 0.09, 0), Vector3(0, 0, 90)); b.cylinder(0.085, 0.085, 0.005, 12, Color.WHITE); b.pop()
 		"plank":
 			b.use(Mats.m("wood_light")); for k in 2: b.rbox(Vector3(0.34, 0.025, 0.09), 0.008, 1, Color.WHITE, Vector3(0, 0.0125 + k * 0.027, 0))

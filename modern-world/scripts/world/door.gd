@@ -39,8 +39,6 @@ func _ready() -> void:
 		# 門板嵌板
 		b.rbox(Vector3(w * 0.7, h * 0.36, 0.085), 0.015, 1, Color(0.85, 0.8, 0.75), Vector3(w * 0.5, h * 0.7, 0))
 		b.rbox(Vector3(w * 0.7, h * 0.3, 0.085), 0.015, 1, Color(0.85, 0.8, 0.75), Vector3(w * 0.5, h * 0.28, 0))
-		b.use(Mats.m("metal"))
-		b.cylinder(0.02, 0.02, 0.14, 8, Color("#d9b24a"))   # 門把基座（軸向 Y，旋轉見下）
 	var mi := MeshInstance3D.new()
 	mi.mesh = b.build()
 	pivot.add_child(mi)

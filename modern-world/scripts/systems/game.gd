@@ -6,11 +6,13 @@ signal discovered(id: String)
 signal region_changed(region: int)
 signal time_tick(hour: float)
 signal weather_changed(weather: int)
-signal dialogue_requested(npc: Node, lines: Array)
+signal dialogue_requested(speaker: String, text: String, options: Array)
+signal dialogue_closed
 signal money_changed
 signal stats_changed
 signal paused_changed(p: bool)
 signal request_menu(name: String)
+signal settings_applied
 
 enum Weather { CLEAR, CLOUDY, RAIN, HEAVY_RAIN, FOG, SNOW }
 const WEATHER_NAMES := ["晴天", "陰天", "下雨", "大雨", "起霧", "下雪"]
@@ -21,6 +23,10 @@ var world: Node3D
 var world_data: WorldData
 var player: Node3D
 var in_game := false
+var ui_open := 0                # >0 表示有選單開啟，遊戲輸入暫停
+
+func input_blocked() -> bool:
+	return ui_open > 0 or get_tree().paused
 
 # 時間（0..24）
 var hour := 8.0
@@ -40,6 +46,7 @@ var money := 100
 var discovered_ids: Array[String] = []
 var visited_regions: Array[int] = []
 var current_region := -1
+var taken: Dictionary = {}     # 已拾取／已搜尋的世界物件（跨存檔）
 
 # 設定
 var settings := {
@@ -127,6 +134,7 @@ func reset_state() -> void:
 	discovered_ids.clear()
 	visited_regions.clear()
 	current_region = -1
+	taken.clear()
 
 # ---------------- 設定 ----------------
 func load_settings() -> void:
@@ -146,5 +154,4 @@ func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, settings["master_volume"])))
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["fullscreen"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	get_viewport().msaa_3d = Viewport.MSAA_4X if settings["quality"] >= 2 else (Viewport.MSAA_2X if settings["quality"] == 1 else Viewport.MSAA_DISABLED)
-	if world and world.has_method("apply_quality"):
-		world.apply_quality()
+	settings_applied.emit()

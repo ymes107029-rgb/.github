@@ -7,6 +7,7 @@ var amount := 1
 var _mi: MeshInstance3D
 var _t := randf() * 6.0
 var _base_y := 0.0
+var key := ""
 
 static func spawn(parent: Node, id: String, n: int, pos: Vector3, snap := true) -> Pickup:
 	var p := Pickup.new()
@@ -32,13 +33,6 @@ func _ready() -> void:
 	add_child(cs)
 	collision_layer = 2   # 僅供互動射線偵測，不阻擋角色
 	_base_y = _mi.position.y
-	# 微光提示
-	var l := OmniLight3D.new()
-	l.omni_range = 2.5
-	l.light_energy = 0.25
-	l.light_color = ItemDB.get_item(item_id).get("color", Color.WHITE).lightened(0.4)
-	l.position = Vector3(0, 0.3, 0)
-	add_child(l)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -52,6 +46,8 @@ func get_prompt() -> String:
 func interact(_player: Node) -> void:
 	var added := Inventory.add(item_id, amount)
 	if added >= amount:
+		if key != "":
+			Game.taken[key] = true
 		queue_free()
 	elif added > 0:
 		amount -= added

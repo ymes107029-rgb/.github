@@ -143,7 +143,7 @@ func _place_kind(out: Dictionary, col: Array, kind: String, pos: Vector3, yaw: f
 	_add(out, kind, pos, yaw, s, tilt)
 	var tr := NatureModels.trunk_radius(kind)
 	if tr > 0.0:
-		col.append([pos, tr * s, 5.0 * s if kind.begins_with("tree") else 2.0 * s])
+		col.append([pos, tr * s, 5.0 * s if kind.begins_with("tree") else 2.0 * s, kind])
 
 func _try_place_grass(rng: RandomNumberGenerator, out: Dictionary, x: float, z: float) -> void:
 	if absf(x) > 780.0 or absf(z) > 780.0:
