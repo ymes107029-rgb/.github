@@ -129,6 +129,47 @@ func _tanks(r: Run, n: int, rad: float) -> Array:
 	return out
 
 
+func _test_v18() -> void:
+	ok(DB.CHAR_ORDER.size() == 14, "共 14 名角色")
+	for cid in ["bakumaru", "karasu", "tsukihime", "yasha", "tetsu", "seimei"]:
+		var d: Dictionary = DB.CHARACTERS[cid]
+		ok(ResourceLoader.exists(DB.NA + String(d["sheet"])) and ResourceLoader.exists(DB.NA + String(d["face"])), "%s 圖片存在" % cid)
+		ok(DB.UNLOCK_TEXT.has(String(d["unlock"])), "%s 有解鎖說明" % cid)
+		var r := _make_run({"stage": 1, "char": cid, "seed": 5, "auto_test": true, "god": true})
+		await get_tree().process_frame
+		ok(r.weapons.size() == 1 and String(r.weapons[0]["id"]) == String(d["weapon"]), "%s 起始武器 %s" % [cid, d["weapon"]])
+		r.dmg_stats.clear()
+		_tanks(r, 10, 80.0)
+		r.ult = 100.0
+		r.try_ult()
+		await _sim(r, 2.0)
+		ok(r.dmg_stats.has("ult") or cid == "seimei", "%s 奧義造成傷害" % cid)
+		match cid:
+			"bakumaru":
+				ok(float(r.st["area"]) >= 1.2, "爆丸範圍 +20%")
+			"karasu":
+				ok(r.dash_max_cd() < 1.0, "鴉丸衝刺冷卻縮短（%.2f）" % r.dash_max_cd())
+			"tsukihime":
+				ok(float(r.st["ult_gain"]) > 1.4 and float(r.st["regen"]) >= 0.5, "月姬奧義累積與回復")
+			"yasha":
+				ok(float(r.st["leech"]) >= 0.3 and float(r.st["max_hp"]) < 100.0 + 1.0, "夜叉吸血與生命上限")
+			"tetsu":
+				ok(float(r.st["armor"]) >= 2.0, "鐵之介護甲 +2")
+			"seimei":
+				ok(r.allies.size() >= 3 or r.allies.any(func(a): return int(a.tier) >= 2), "晴明開局夥伴＋奧義召喚（%d 隻）" % r.allies.size())
+		r.queue_free()
+		await get_tree().process_frame
+	# 解鎖條件：以成就解鎖
+	var keep: Array = G.meta["unlocked_chars"].duplicate()
+	var keep_a: Array = G.meta["achievements"].duplicate()
+	G.meta["unlocked_chars"] = ["aoi"]
+	G.meta["achievements"] = ["fusion", "kill_1000"]
+	var newly := G.check_unlocks()
+	ok("seimei" in newly and "bakumaru" in newly and not ("yasha" in newly), "成就解鎖新角色 %s" % str(newly))
+	G.meta["unlocked_chars"] = keep
+	G.meta["achievements"] = keep_a
+
+
 func _test_v17() -> void:
 	var r := _make_run({"stage": 1, "char": "aoi", "seed": 17, "auto_test": true, "god": true})
 	await get_tree().process_frame
@@ -377,7 +418,7 @@ func _test_v14() -> void:
 	r.recalc_stats()
 	ok(float(r.st["cooldown"]) >= 0.25, "冷卻有下限（%.2f）" % float(r.st["cooldown"]))
 	ok(float(r.st["speed"]) <= 74.0 * 2.0 + 0.01, "速度有上限")
-	ok(float(r.st["area"]) <= 2.2 + 0.001, "範圍有上限")
+	ok(float(r.st["area"]) <= 2.4 + 0.001, "範圍有上限")
 	ok(int(r.st["amount"]) == 4, "分身最多 +4（%d）" % int(r.st["amount"]))
 	ok(float(r.st["might"]) > 1.2 + 0.6, "分身超過 8 級轉為傷害")
 	ok(float(r.st["crit"]) <= 0.8 and float(r.st["crit_dmg"]) > 2.0, "暴擊上限與暴擊傷害")
@@ -789,6 +830,7 @@ func _test_runs() -> void:
 	await _test_v15()
 	await _test_v16()
 	await _test_v17()
+	await _test_v18()
 	# 3. 一般流程：不無敵會受傷
 	var r4 := _make_run({"stage": 2, "char": "akamaru", "seed": 5, "auto_test": true})
 	await get_tree().process_frame

@@ -28,16 +28,18 @@ func open(_args: Dictionary) -> void:
 	add_child(title)
 	title.position = Vector2(16, 10)
 	# 角色列
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
+	var row := GridContainer.new()
+	row.columns = 7
+	row.add_theme_constant_override("h_separation", 4)
+	row.add_theme_constant_override("v_separation", 2)
 	add_child(row)
-	row.position = Vector2(16, 44)
+	row.position = Vector2(16, 40)
 	for cid in DB.CHAR_ORDER:
 		var unlocked := G.is_char_unlocked(cid)
 		if cid == "kage" and not unlocked:
 			pass
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(38, 40)
+		b.custom_minimum_size = Vector2(38, 32)
 		b.add_theme_stylebox_override("normal", UiKit.TB.np(6, 5))
 		b.add_theme_stylebox_override("hover", UiKit.TB.np(2, 5))
 		b.add_theme_stylebox_override("focus", UiKit.TB.np(2, 5))
@@ -46,8 +48,8 @@ func open(_args: Dictionary) -> void:
 		f.texture = Fx.tex(DB.CHARACTERS[cid]["face"]) if unlocked else Fx.tex("Actor/Characters/NinjaGray/Faceset.png")
 		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		f.position = Vector2(5, 6)
-		f.size = Vector2(28, 28)
+		f.position = Vector2(7, 4)
+		f.size = Vector2(24, 24)
 		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not unlocked:
 			f.modulate = Color(0.1, 0.1, 0.12)
@@ -71,10 +73,10 @@ func open(_args: Dictionary) -> void:
 	# 角色詳情
 	var dp := UiKit.panel(2, Vector4(12, 10, 12, 10))
 	add_child(dp)
-	dp.position = Vector2(16, 92)
-	dp.size = Vector2(300, 212)
+	dp.position = Vector2(16, 110)
+	dp.size = Vector2(300, 196)
 	var dvb := VBoxContainer.new()
-	dvb.add_theme_constant_override("separation", 6)
+	dvb.add_theme_constant_override("separation", 3)
 	dp.add_child(dvb)
 	var dh := HBoxContainer.new()
 	dh.add_theme_constant_override("separation", 10)
@@ -199,6 +201,8 @@ func _pick_char(cid: String) -> void:
 		detail.add_child(UiKit.label(d["name"], 22, Color(1, 0.95, 0.85), 4))
 		detail.add_child(UiKit.label(d["title"], 11, Color(1, 0.75, 0.5)))
 		var ds := UiKit.label(d["desc"], 11)
+		ds.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		ds.custom_minimum_size = Vector2(190, 0)
 		detail.add_child(ds)
 		detail.add_child(UiKit.label("奧義：" + d["ult"], 11, Color(0.85, 0.7, 1.0)))
 	else:
@@ -227,7 +231,7 @@ func _pick_char(cid: String) -> void:
 		wv.add_child(wd)
 		var need: String = DB.PASSIVES[w["evo_need"]]["name"]
 		wv.add_child(UiKit.label("進化 → %s（需：%s）" % [e["name"], need], 11, Color(0.6, 0.9, 1.0)))
-		var rec := UiKit.label("最高等級 Lv %d　　累計擊倒 %d　　出擊 %d 次" % [int(G.meta["best_level"]), int(G.meta["kills_total"]), int(G.meta["runs"])], 11, Color(0.75, 0.75, 0.8))
+		var rec := UiKit.label("最高 Lv %d　累計擊倒 %d　出擊 %d 次" % [int(G.meta["best_level"]), int(G.meta["kills_total"]), int(G.meta["runs"])], 11, Color(0.75, 0.75, 0.8))
 		wv.add_child(rec)
 	if go_btn:
 		go_btn.disabled = not unlocked

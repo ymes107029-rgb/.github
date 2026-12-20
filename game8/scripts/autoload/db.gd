@@ -69,11 +69,67 @@ const CHARACTERS := {
 		"bonus": {"magnet": 0.3, "cooldown": 0.05}, "unlock": "clear_3",
 		"ult": "雪華・六花封陣",
 	},
+	# ---- v1.8 新角色 ----
+	"bakumaru": {
+		"name": "爆丸", "title": "火藥忍者",
+		"sheet": "Actor/Characters/NinjaBomb/SpriteSheet.png",
+		"face": "Actor/Characters/NinjaBomb/Faceset.png",
+		"weapon": "fireball", "desc": "起始武器：火遁\n特性：攻擊範圍 +20%",
+		"bonus": {"area": 0.20}, "unlock": "ach:kill_1000",
+		"ult": "爆炎・大花火",
+	},
+	"karasu": {
+		"name": "鴉丸", "title": "黑羽鴉天狗",
+		"sheet": "Actor/Characters/Tengu2/SpriteSheet.png",
+		"face": "Actor/Characters/Tengu2/Faceset.png",
+		"weapon": "wind", "desc": "起始武器：風遁・旋風\n特性：移速 +15%、衝刺冷卻 -30%",
+		"bonus": {"speed": 0.15, "dash": 0.30}, "unlock": "ach:infinite_5",
+		"ult": "天狗・颶風落",
+	},
+	"tsukihime": {
+		"name": "月姬", "title": "月下的巫女",
+		"sheet": "Actor/Characters/Princess/SpriteSheet.png",
+		"face": "Actor/Characters/Princess/Faceset.png",
+		"weapon": "beam", "desc": "起始武器：光遁・破邪光\n特性：奧義 +50%、回血 0.5/秒",
+		"bonus": {"ult_gain": 0.5, "regen": 0.5}, "unlock": "ach:rage_first",
+		"ult": "月華・十二光輪",
+	},
+	"yasha": {
+		"name": "夜叉", "title": "嗜血的夜行者",
+		"sheet": "Actor/Characters/Vampire/SpriteSheet.png",
+		"face": "Actor/Characters/Vampire/Faceset.png",
+		"weapon": "smoke", "desc": "起始武器：煙玉\n特性：擊殺回血 +0.3、生命 -20",
+		"bonus": {"leech": 0.3, "max_hp": -20.0}, "unlock": "ach:last_stand",
+		"ult": "血月・夜宴",
+	},
+	"tetsu": {
+		"name": "鐵之介", "title": "鐵鎖武者",
+		"sheet": "Actor/Characters/SamuraiBlue/SpriteSheet.png",
+		"face": "Actor/Characters/SamuraiBlue/Faceset.png",
+		"weapon": "kusari", "desc": "起始武器：鎖鐮\n特性：護甲 +2、生命上限 +20",
+		"bonus": {"armor": 2.0, "max_hp": 20.0}, "unlock": "ach:combo_500",
+		"ult": "修羅・鎖獄",
+	},
+	"seimei": {
+		"name": "晴明", "title": "陰陽師",
+		"sheet": "Actor/Characters/SorcererBlack/SpriteSheet.png",
+		"face": "Actor/Characters/SorcererBlack/Faceset.png",
+		"weapon": "aura", "desc": "起始武器：結界\n特性：夥伴傷害 +40%、開局帶夥伴",
+		"bonus": {"ally": 0.40}, "unlock": "ach:fusion",
+		"ult": "陰陽・式神召來",
+	},
 }
-const CHAR_ORDER := ["aoi", "akamaru", "kitsune", "master", "iwabo", "hayate", "yukimaru", "kage"]
+const CHAR_ORDER := ["aoi", "akamaru", "kitsune", "master", "iwabo", "hayate", "yukimaru", "kage",
+	"bakumaru", "karasu", "tsukihime", "yasha", "tetsu", "seimei"]
 
 const UNLOCK_TEXT := {
 	"clear_1": "通關「竹林之丘」後解鎖",
+	"ach:kill_1000": "取得成就「千斬」（單局擊敗 1000 隻）後解鎖",
+	"ach:infinite_5": "取得成就「登城」（無限城到達第 5 層）後解鎖",
+	"ach:rage_first": "取得成就「鬼神降臨」（第一次鬼神化）後解鎖",
+	"ach:last_stand": "取得成就「九死一生」（在九死一生的爆發中活下來）後解鎖",
+	"ach:combo_500": "取得成就「修羅之舞」（單局 500 連斬）後解鎖",
+	"ach:fusion": "取得成就「大妖合體」（三隻同種夥伴合體）後解鎖",
 	"level_20": "在任一局中達到 20 級後解鎖",
 	"kills_3000": "累計擊敗 3000 隻妖怪後解鎖",
 	"scrolls_9": "？？？（傳說散落各地的秘卷能喚醒他）",
@@ -326,7 +382,7 @@ const ACHIEVEMENTS := {
 	"combo_500": {"name": "修羅之舞", "desc": "單局達成 500 連斬。"},
 	"endless_15": {"name": "長夜不盡", "desc": "在無盡模式中存活 15 分鐘。"},
 	"hard_clear": {"name": "修羅之道", "desc": "以修羅難度通關任一關卡。"},
-	"all_chars": {"name": "八方忍眾", "desc": "解鎖全部 8 名角色。"},
+	"all_chars": {"name": "八方忍眾", "desc": "解鎖最初的 8 名角色。"},
 	"parade_full": {"name": "百鬼夜行", "desc": "一局中讓百鬼夜行隊伍排滿。"},
 	"fusion": {"name": "大妖合體", "desc": "讓三隻同種夥伴合體成大妖。"},
 	"infinite_5": {"name": "登城", "desc": "到達無限城第 5 層。"},
@@ -335,6 +391,7 @@ const ACHIEVEMENTS := {
 	"weapon_10": {"name": "超越極限", "desc": "任一武器達到 Lv 10。"},
 	"last_stand": {"name": "九死一生", "desc": "在九死一生的爆發中活下來。"},
 	"rage_first": {"name": "鬼神降臨", "desc": "集滿殺氣，第一次進入鬼神化。"},
+	"all_chars_14": {"name": "十四忍眾", "desc": "解鎖全部 14 名角色。"},
 	"multi_100": {"name": "一瞬百斬", "desc": "1 秒內擊敗 100 隻妖怪。"},
 }
 

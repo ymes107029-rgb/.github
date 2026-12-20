@@ -301,7 +301,12 @@ func _draw_rage() -> void:
 
 
 ## 多重斬殺：畫面中央大字。
+var _mk_label: Label
+
+
 func multikill(text: String, tier: int) -> void:
+	if _mk_label and is_instance_valid(_mk_label):
+		_mk_label.queue_free()
 	var l := lbl(text, 22 if tier < 2 else 33, [Color(1, 0.9, 0.5), Color(1, 0.75, 0.3), Color(1, 0.5, 0.25), Color(1, 0.3, 0.3)][tier])
 	l.add_theme_constant_override("outline_size", 6)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -312,6 +317,7 @@ func multikill(text: String, tier: int) -> void:
 	l.pivot_offset = Vector2(200, 20)
 	l.scale = Vector2(2.4, 2.4)
 	l.rotation = randf_range(-0.08, 0.08)
+	_mk_label = l
 	var tw := l.create_tween()
 	tw.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.6 + tier * 0.15)

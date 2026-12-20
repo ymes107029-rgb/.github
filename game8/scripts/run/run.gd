@@ -164,6 +164,8 @@ func _ready() -> void:
 		recalc_stats()
 		player.hp = st["max_hp"]
 		racoon_time = randf_range(150.0, 400.0) if randf() < 0.35 else -1.0
+		if char_id == "seimei":
+			_add_ally(String(DB.STAGES[stage]["enemies"][0][0]), 1, false)
 		if char_id == "kage":
 			var first: Array = DB.STAGES[stage]["enemies"][0]
 			_add_ally(String(first[0]), 1, false)
@@ -568,14 +570,14 @@ func recalc_stats() -> void:
 	var s := {}
 	s["max_hp"] = (100.0 + float(cb.get("max_hp", 0.0)) + pl.call("vital") * 20.0 + bl.call("hp") * 20.0) \
 		* (1.0 + sh.call("hp") * 0.1) * (1.0 + lo.call("armor") * 0.1 + hi.call("armor") * 0.05)
-	s["regen"] = pl.call("vital") * 0.3 + bl.call("hp") * 0.2
+	s["regen"] = pl.call("vital") * 0.3 + bl.call("hp") * 0.2 + float(cb.get("regen", 0.0))
 	s["armor"] = float(cb.get("armor", 0.0)) + sh.call("armor") + pl.call("armor")
 	var spd_mul: float = 1.0 + float(cb.get("speed", 0.0)) + lo.call("speed") * 0.08 + hi.call("speed") * 0.03 + sh.call("speed") * 0.05 + bl.call("speed") * 0.1
 	s["speed"] = 74.0 * minf(spd_mul, 2.0)
 	# BASE_MIGHT：v1.4 全角色基礎傷害提高 20%
 	s["might"] = BASE_MIGHT + float(cb.get("might", 0.0)) + pl.call("might") * 0.1 + sh.call("might") * 0.05 + bl.call("might") * 0.15 \
 		+ maxi(0, pl.call("amount") - 8) * 0.06
-	s["area"] = minf(2.2, 1.0 + lo.call("area") * 0.1 + hi.call("area") * 0.05)
+	s["area"] = minf(2.4, 1.0 + float(cb.get("area", 0.0)) + lo.call("area") * 0.1 + hi.call("area") * 0.05)
 	s["cooldown"] = maxf(0.25, 1.0 - float(cb.get("cooldown", 0.0)) - lo.call("haste") * 0.08 - hi.call("haste") * 0.03 - sh.call("cooldown") * 0.03)
 	s["amount"] = int(floor(mini(pl.call("amount"), 8) / 2.0))
 	s["magnet"] = 48.0 * minf(8.0, 1.0 + float(cb.get("magnet", 0.0)) + lo.call("magnet") * 0.3 + hi.call("magnet") * 0.15 + sh.call("magnet") * 0.15)
@@ -590,7 +592,9 @@ func recalc_stats() -> void:
 	s["shield_cd"] = 0.0 if shl == 0 else maxf(4.0, 16.0 - lo.call("shield") * 2.0 - hi.call("shield") * 0.5)
 	s["shield_max"] = 0 if shl == 0 else 1 + (1 if shl >= 3 else 0) + (1 if shl >= 6 else 0)
 	s["dmg_taken"] = 1.0 - minf(0.7, lo.call("guard") * 0.08 + hi.call("guard") * 0.04)
-	s["leech"] = lo.call("leech") * 0.15 + hi.call("leech") * 0.1
+	s["leech"] = lo.call("leech") * 0.15 + hi.call("leech") * 0.1 + float(cb.get("leech", 0.0))
+	s["ult_gain"] = 1.0 + float(cb.get("ult_gain", 0.0))
+	s["dash_cd"] = 1.0 - float(cb.get("dash", 0.0))
 	var lsl: int = pl.call("laststand")
 	s["ls_cd"] = 0.0 if lsl == 0 else maxf(20.0, 66.0 - lo.call("laststand") * 6.0 - hi.call("laststand") * 2.0)
 	s["ls_heal"] = 0.0 if lsl == 0 else 0.12 + lsl * 0.03
@@ -769,7 +773,7 @@ func try_dash() -> void:
 
 
 func dash_max_cd() -> float:
-	return 0.5 if rage_t > 0.0 else 1.2
+	return (0.5 if rage_t > 0.0 else 1.2) * float(st.get("dash_cd", 1.0))
 
 
 ## 衝刺斬：衝刺路徑上的妖怪受到傷害並被撞飛。
@@ -1640,7 +1644,7 @@ func kill_enemy(en: Enemy, reward: bool) -> void:
 		kills += 1
 		G.meta["kills_total"] = int(G.meta["kills_total"]) + 1
 		G.meta["seen_enemies"][en.id] = int(G.meta["seen_enemies"].get(en.id, 0)) + 1
-		ult = minf(100.0, ult + (1.5 if not en.elite else 10.0))
+		ult = minf(100.0, ult + (1.5 if not en.elite else 10.0) * float(st.get("ult_gain", 1.0)))
 		frame_kills += 1
 		_drop(en)
 		_add_combo()
@@ -2483,7 +2487,9 @@ func _ult_strike() -> void:
 	Snd.play("slash", 4.0, 0.0, 0.7)
 	var dmg := 60.0 + level * 18.0
 	var col := {"aoi": Color(0.5, 0.85, 1.0), "akamaru": Color(1.0, 0.4, 0.3), "kitsune": Color(1.0, 0.95, 1.0), "master": Color(0.7, 0.8, 1.0), "kage": Color(0.75, 0.4, 1.0),
-		"iwabo": Color(1.0, 0.75, 0.4), "hayate": Color(1.0, 0.9, 0.5), "yukimaru": Color(0.6, 0.95, 1.0)}
+		"iwabo": Color(1.0, 0.75, 0.4), "hayate": Color(1.0, 0.9, 0.5), "yukimaru": Color(0.6, 0.95, 1.0),
+		"bakumaru": Color(1.0, 0.55, 0.2), "karasu": Color(0.6, 1.0, 0.8), "tsukihime": Color(1.0, 0.95, 0.7), "yasha": Color(1.0, 0.25, 0.35),
+		"tetsu": Color(0.6, 0.75, 1.0), "seimei": Color(0.85, 0.7, 1.0)}
 	var c: Color = col.get(char_id, Color.WHITE)
 	for i in 10:
 		var a := randf() * TAU
@@ -2532,6 +2538,59 @@ func _ult_strike() -> void:
 			for e in random_enemies(16, 320.0):
 				var en3: Enemy = e
 				wpn.sky_arrow(en3.position, dmg * 0.5)
+		"bakumaru":
+			# 大花火：身邊連續炸開 16 朵火焰花
+			for i in 16:
+				var q := player.position + Vector2.from_angle(TAU * i / 16.0 + randf() * 0.3) * randf_range(50.0, 230.0)
+				get_tree().create_timer(0.05 * i, false).timeout.connect(func() -> void:
+					if over:
+						return
+					Fx.anim(fx_layer, "FX/Elemental/Flam/SpriteSheet.png", q, 5, 14.0, 3.0, 0.0, true)
+					Fx.ring(fx_layer, q, Color(1.0, 0.6, 0.3), 4, 48, 0.3)
+					damage_area(q, 46.0, dmg * 0.7, 110.0, "ult")
+					Snd.play("explode", -6.0, 0.2)
+					shake(3.0))
+		"karasu":
+			# 颶風落：把周圍妖怪捲到身邊並吹到半空（暈眩）
+			for e in query(player.position, 360.0):
+				var en4: Enemy = e
+				if not en4.is_boss:
+					en4.knock = (player.position - en4.position) * 2.2
+					en4.freeze_t = maxf(en4.freeze_t, 1.4)
+			Fx.anim(fx_layer, "FX/SlashFx/CircularSlash/SpriteSheet.png", player.position + Vector2(0, -6), 4, 10.0, 9.0, 0.0, true, Color(0.6, 1.0, 0.8))
+			get_tree().create_timer(0.5, false).timeout.connect(func() -> void:
+				if not over:
+					damage_area(player.position, 120.0, dmg * 1.2, 200.0, "ult")
+					Fx.ring(fx_layer, player.position, Color(0.6, 1.0, 0.8), 10, 140, 0.4))
+		"tsukihime":
+			# 十二光輪：十二道光束朝四面八方射出
+			for i in 12:
+				wpn.beam_line(player.position + Vector2(0, -6), Vector2.from_angle(TAU * i / 12.0), 300.0, 18.0, dmg * 0.8, "ult")
+			player.hp = minf(float(st["max_hp"]), player.hp + float(st["max_hp"]) * 0.15)
+		"yasha":
+			# 血月夜宴：吸取周圍妖怪的生命
+			var n_hit := query(player.position, 360.0).size()
+			player.hp = minf(float(st["max_hp"]), player.hp + float(st["max_hp"]) * 0.3 + n_hit * 0.5)
+			Fx.ring(fx_layer, player.position, Color(1.0, 0.2, 0.3), 10, 360, 0.7)
+			Fx.float_text(fx_layer, player.position, "吸血！", Color(1.0, 0.4, 0.45), 22)
+		"tetsu":
+			# 鎖獄：把所有小怪拉到身邊，再一記重擊
+			for e in query(player.position, 420.0):
+				var en5: Enemy = e
+				if not en5.is_boss:
+					en5.knock = (player.position - en5.position) * 2.6
+			get_tree().create_timer(0.45, false).timeout.connect(func() -> void:
+				if not over:
+					damage_area(player.position, 110.0, dmg * 1.5, 160.0, "ult")
+					Fx.anim(fx_layer, "FX/Elemental/Rock/SpriteSheet.png", player.position, 14, 26.0, 4.0)
+					shake(10.0)
+					Snd.play("big_explode", 0.0, 0.05, 0.8))
+		"seimei":
+			# 式神召來：召喚 3 隻妖怪夥伴
+			var pool: Array = DB.STAGES[stage]["enemies"]
+			for i in 3:
+				var pick: Array = pool[randi() % mini(pool.size(), 3 + int(time / 120.0))]
+				recruit(String(pick[0]), 1)
 
 
 # ============================================================ 升級與寶箱

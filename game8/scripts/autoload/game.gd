@@ -149,11 +149,20 @@ func check_unlocks() -> Array:
 			"clear_2": ok = "clear_2" in meta["cleared"]
 			"clear_3": ok = "clear_3" in meta["cleared"]
 			"combo_200": ok = int(meta.get("best_combo", 0)) >= 200
+			_:
+				if cond.begins_with("ach:"):
+					ok = cond.substr(4) in meta["achievements"]
 		if ok:
 			meta["unlocked_chars"].append(id)
 			newly.append(id)
-	if meta["unlocked_chars"].size() >= DB.CHAR_ORDER.size():
+	var base8 := 0
+	for id in DB.CHAR_ORDER.slice(0, 8):
+		if is_char_unlocked(id):
+			base8 += 1
+	if base8 >= 8:
 		add_achievement("all_chars")
+	if meta["unlocked_chars"].size() >= DB.CHAR_ORDER.size():
+		add_achievement("all_chars_14")
 	return newly
 
 

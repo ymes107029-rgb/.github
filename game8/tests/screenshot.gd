@@ -292,3 +292,26 @@ func _run_shots() -> void:
 	main.current.call("_pick_stage", 5)
 	await _wait(0.4)
 	await _shot("22_select_infinite")
+	# v1.8：新角色
+	G.meta["unlocked_chars"] = DB.CHAR_ORDER.duplicate()
+	main.show_screen("select", {})
+	await _wait(0.5)
+	main.current.call("_pick_char", "tsukihime")
+	await _wait(0.3)
+	await _shot("27_new_chars")
+	G.pending_run = {"stage": 2, "char": "bakumaru", "seed": 81, "auto_test": true, "god": true}
+	main.show_screen("run", {})
+	r = main.current
+	await get_tree().process_frame
+	for id in ["fireball", "thunder", "shuriken"]:
+		r.add_weapon(id)
+	for w in r.weapons:
+		w["lvl"] = 4
+	r.level = 16
+	r.recalc_stats()
+	r.time = 200.0
+	await _wait(4.0)
+	r.ult = 100.0
+	r.try_ult()
+	await _wait(0.9)
+	await _shot("28_bakumaru_ult")
