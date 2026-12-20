@@ -1,0 +1,45 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="百鬼斬"
+config/description="可愛像素風 Roguelite 割草生存動作遊戲"
+config/version="1.8.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.07, 0.06, 0.09, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+DB="*res://scripts/autoload/db.gd"
+G="*res://scripts/autoload/game.gd"
+Snd="*res://scripts/autoload/audio.gd"
+
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/default_font_antialiasing=0
+theme/default_font_hinting=0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+environment/defaults/default_clear_color=Color(0.07, 0.06, 0.09, 1)
+2d/snap/snap_2d_vertices_to_pixel=false
