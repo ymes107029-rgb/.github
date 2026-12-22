@@ -17,10 +17,21 @@ public struct StockDataset: Sendable {
 }
 
 public extension MarketDataService {
+    /// 交易所開放資料有時比歷史日線晚一天更新；收盤資料以日期較新者為準。
+    static func newerQuote(_ quote: Quote?, candles: [Candle], info: StockInfo) -> Quote? {
+        guard let quote, quote.freshness == .endOfDay, info.stock.market.isTaiwan, candles.count >= 2,
+              let last = candles.last,
+              last.date.dayString(in: info.stock.market) > quote.asOf.dayString(in: info.stock.market) else { return quote }
+        return Quote(stock: info.stock, name: info.name, price: last.close, change: last.close - candles[candles.count - 2].close,
+                     open: last.open, high: last.high, low: last.low, volume: last.volume, asOf: last.date,
+                     source: "FinMind", freshness: .endOfDay)
+    }
+
     func dataset(_ info: StockInfo, days: Int = 400) async -> StockDataset {
         var set = StockDataset(info: info)
         do { set.quote = try await quote(info.stock, name: info.name) } catch { set.issues.append("報價：\(error.localizedDescription)") }
         do { set.candles = try await history(info.stock, days: days) } catch { set.issues.append("歷史行情：\(error.localizedDescription)") }
+        set.quote = Self.newerQuote(set.quote, candles: set.candles, info: info)
         if !DemoData.isDemo(info.stock) {
             do { set.valuation = try await valuation(info.stock) } catch { set.issues.append("估值：\(error.localizedDescription)") }
             do { set.financials = try await financials(info.stock) } catch { set.issues.append("財報：\(error.localizedDescription)") }

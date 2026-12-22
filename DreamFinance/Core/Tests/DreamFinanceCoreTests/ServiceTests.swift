@@ -77,6 +77,20 @@ final class ServiceTests: XCTestCase {
         XCTAssertTrue(DemoData.candles(DemoData.stocks[0].stock).allSatisfy(\.isValid))
     }
 
+    func testNewerCandleReplacesLaggingExchangeQuote() {
+        let info = StockInfo(stock: StockID(market: .twse, code: "2330"), name: "台積電")
+        let day = { (n: Double) in Date(timeIntervalSince1970: 1_767_600_000 + n * 86400) }
+        let candles = [1.0, 2].map { Candle(date: day($0), open: 10, high: 12, low: 9, close: 10 + $0, volume: 1) }
+        let old = Quote(stock: info.stock, name: info.name, price: 11, asOf: day(1), source: "證交所", freshness: .endOfDay)
+        let newer = MarketDataService.newerQuote(old, candles: candles, info: info)
+        XCTAssertEqual(newer?.price, 12)
+        XCTAssertEqual(newer?.change, 1)
+        XCTAssertEqual(newer?.source, "FinMind")
+        var same = old
+        same.asOf = day(2)
+        XCTAssertEqual(MarketDataService.newerQuote(same, candles: candles, info: info)?.source, "證交所")
+    }
+
     func testAlerts() {
         let id = StockID(market: .twse, code: "2330")
         let quote = Quote(stock: id, name: "台積電", price: 110, change: 10, volume: 300, asOf: Date(), source: "t", freshness: .endOfDay)

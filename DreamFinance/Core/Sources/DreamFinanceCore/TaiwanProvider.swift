@@ -8,7 +8,11 @@ public struct TaiwanProvider: Sendable {
     public init(api: APIClient) { self.api = api }
 
     private func rows(_ url: String, ttl: TimeInterval = 900) async throws -> (rows: [[String: Any]], stale: Bool) {
-        let fetched = try await api.get(url, headers: ["Accept": "application/json"], ttl: ttl) {
+        var headers = ["Accept": "application/json"]
+        #if os(Linux)
+        headers["Accept-Encoding"] = "identity" // 測試環境的代理下，櫃買中心的 gzip 傳輸會中斷
+        #endif
+        let fetched = try await api.get(url, headers: headers, ttl: ttl) {
             (try? JSONSerialization.jsonObject(with: $0)) is [Any]
         }
         let rows = try Parse.rows(try Parse.json(fetched.data, source: api.name), source: api.name)
