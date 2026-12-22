@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # arm64 主機容量不足時較容易分配到
     timeout-minutes: 40
     defaults:
       run:
