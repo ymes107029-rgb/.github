@@ -1,0 +1,49 @@
+name: Dream Finance iOS
+
+on:
+  push:
+    paths: ["DreamFinance/**", ".github/workflows/dream-finance.yml"]
+  pull_request:
+    paths: ["DreamFinance/**", ".github/workflows/dream-finance.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+        working-directory: DreamFinance
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          swift test --package-path Core 2>&1 | tee /tmp/test.log || {
+            grep -E "error:|failed" /tmp/test.log | head -10 | while read -r line; do echo "::error::$line"; done; exit 1; }
+          echo "::notice::$(grep -E 'Executed [0-9]+ tests' /tmp/test.log | tail -1)"
+      - name: Build app and widget
+        run: |
+          set -o pipefail
+          xcodebuild -project DreamFinance.xcodeproj -scheme DreamFinance -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/build.log | tail -30 || {
+            grep -E "error:" /tmp/build.log | sort -u | head -10 | while read -r line; do echo "::error::$line"; done; exit 1; }
+      - name: Launch in simulator (demo mode) and take a screenshot
+        run: |
+          udid=$(xcrun simctl list devices available | grep -m1 -E "iPhone" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/DreamFinance.app
+          xcrun simctl launch "$udid" com.dreamfinance.app -demoMode YES
+          sleep 20
+          xcrun simctl spawn "$udid" launchctl list | grep -q com.dreamfinance.app || { echo "::error::App 啟動後結束（疑似閃退）"; exit 1; }
+          xcrun simctl io "$udid" screenshot /tmp/home.png
+          echo "::notice::模擬器啟動成功，App 執行中"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: /tmp/home.png
