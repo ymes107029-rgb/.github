@@ -38,12 +38,22 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/DreamFinance.app
-          xcrun simctl launch "$udid" com.dreamfinance.app -demoMode YES
-          sleep 20
-          xcrun simctl spawn "$udid" launchctl list | grep -q com.dreamfinance.app || { echo "::error::App 啟動後結束（疑似閃退）"; exit 1; }
+          pid=$(xcrun simctl launch "$udid" com.dreamfinance.app -demoMode YES | awk '{print $2}')
+          sleep 30
           xcrun simctl io "$udid" screenshot /tmp/home.png
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "::error::App 啟動後結束（pid $pid）"
+            report=$(ls -t ~/Library/Logs/DiagnosticReports/DreamFinance* 2>/dev/null | head -1)
+            if [ -n "$report" ]; then
+              python3 -c 'import json,sys; b=json.loads(open(sys.argv[1]).read().split("\n",1)[1]); t=b["threads"][b.get("faultingThread",0)]; print("::error::"+json.dumps([b.get("exception"),b.get("asi")])[:900]); print("::error::"+" | ".join(f.get("symbol","?") for f in t["frames"][:25])[:900])' "$report"
+            else
+              xcrun simctl spawn "$udid" log show --last 2m --predicate 'process == "DreamFinance"' --style compact | grep -iE "fatal|error|exception|crash" | tail -8 | while read -r line; do echo "::error::${line:0:600}"; done
+            fi
+            exit 1
+          fi
           echo "::notice::模擬器啟動成功，App 執行中"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: screenshot
           path: /tmp/home.png
