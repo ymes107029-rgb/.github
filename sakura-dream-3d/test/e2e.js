@@ -197,7 +197,7 @@ for (const id of ['crimson', 'moon', 'violet', 'gold', 'aurora', 'snow', 'natura
   check(await page.evaluate((id) => window.sakura.world.state.style === id, id), `光色切換：${id}`);
 }
 
-for (const id of ['moon', 'fuji', 'forest', 'torii', 'aurora', 'stars']) {
+for (const id of ['moon', 'fuji', 'china', 'taiwan', 'castle', 'island', 'desert', 'city', 'forest', 'torii', 'aurora', 'stars']) {
   await page.click(`#backdrops [data-id="${id}"]`);
   check(await page.evaluate((id) => window.sakura.world.state.backdrop === id, id), `背景切換：${id}`);
 }

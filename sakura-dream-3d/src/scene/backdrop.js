@@ -1,11 +1,18 @@
 // 背景場景：全部用幾何圖形與著色器產生，不使用圖片。
 import * as THREE from 'three';
 import { mulberry32 } from '../audio/random.js';
+import { LANDMARKS } from './landmarks.js';
 
 export const BACKDROPS = [
   { id: 'stars', name: '星夜' },
   { id: 'moon', name: '明月', top: 0x010208, low: 0x0b1430, ground: 0x070912 },
-  { id: 'fuji', name: '富士黃昏', top: 0x060514, low: 0x5c2432, ground: 0x0c070d },
+  { id: 'fuji', name: '日本和風', top: 0x0a0820, low: 0x7a3448, ground: 0x0c070d },
+  { id: 'china', name: '中國古風', top: 0x04090c, low: 0x3a5054, ground: 0x070b0c },
+  { id: 'taiwan', name: '台灣風情', top: 0x030814, low: 0x2a4468, ground: 0x06090f },
+  { id: 'castle', name: '歐洲童話', top: 0x07041a, low: 0x3c2868, ground: 0x0a0716 },
+  { id: 'island', name: '熱帶海島', top: 0x0b0a28, low: 0x9a4a30, ground: 0x3a2808 },
+  { id: 'desert', name: '沙漠星夜', top: 0x04051a, low: 0x5a3420, ground: 0x4a2804 },
+  { id: 'city', name: '未來城市', top: 0x030210, low: 0x2a1450, ground: 0x07060f },
   { id: 'forest', name: '螢火森林', top: 0x000302, low: 0x082018, ground: 0x040a07 },
   { id: 'torii', name: '鳥居庭園', top: 0x05020a, low: 0x240c1e, ground: 0x0b060a },
   { id: 'aurora', name: '極光', top: 0x000207, low: 0x061022, ground: 0x090e18, aurora: 1 },
@@ -96,11 +103,17 @@ export function createBackdrop() {
 
   const scenery = {
     moon: new THREE.Group().add(moon(-9, 15, -45, 2.4), mountain(-22, -60, 20, 9, 0x070b18), mountain(18, -62, 24, 11, 0x0a1022)),
-    fuji: new THREE.Group().add(mountain(8, -72, 30, 24, 0x191028, 0x9c88ac), mountain(-34, -66, 18, 7, 0x140e22), mountain(36, -64, 20, 8, 0x140e22)),
     forest: forest(rnd),
     torii: new THREE.Group().add(torii(0, -13), lantern(-4.6, -6), lantern(4.6, -6), lantern(-6.5, -13), lantern(6.5, -13), moon(14, 17, -50, 2.2)),
     aurora: new THREE.Group().add(mountain(-24, -62, 22, 10, 0x0b1424, 0x52708c), mountain(20, -66, 28, 13, 0x0d1728, 0x5c7c98)),
   };
+
+  const animated = {};
+  for (const [id, build] of Object.entries(LANDMARKS)) {
+    const { group, update } = build();
+    scenery[id] = group;
+    animated[id] = update;
+  }
 
   // 螢火蟲
   const flies = 140;
@@ -135,6 +148,7 @@ export function createBackdrop() {
       sky.position.copy(camera.position);
       sky.rotation.y = yaw;
       uniforms.uTime.value = time;
+      animated[current.id]?.(time);
       if (current.id !== 'forest') return;
       const p = flyGeo.attributes.position;
       for (let i = 0; i < flies; i++) {
