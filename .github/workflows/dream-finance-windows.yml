@@ -31,11 +31,11 @@ jobs:
 
             # 用 Windows PowerShell 5.1 實際下載公告，跑兩次確認合併不重複
             $counts = foreach ($i in 1, 2) {
-              powershell -NoProfile -ExecutionPolicy RemoteSigned -File "$app\launch.ps1" -NoOpen | Out-Host
+              powershell -NoProfile -ExecutionPolicy RemoteSigned -File "$app\launch.ps1" -NoOpen | Tee-Object -Variable log | Out-Host
               if ($LASTEXITCODE -ne 0) { throw "公告下載失敗" }
               $text = [IO.File]::ReadAllText("$app\announcements.js")
               $d = $text -replace '^window\.DF_ANNOUNCEMENTS=', '' -replace ';$', '' | ConvertFrom-Json
-              if ($d.errors.Count) { throw "部分來源失敗：$($d.errors -join ',')" }
+              if ($d.errors.Count) { throw "部分來源失敗：$($log -join ' / ')" }
               $d.items.Count
             }
             if ($counts[0] -lt 1 -or $counts[1] -gt $counts[0] + 20) { throw "公告筆數異常：$counts" }
