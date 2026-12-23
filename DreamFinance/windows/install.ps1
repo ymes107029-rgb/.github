@@ -15,7 +15,8 @@ if ($Uninstall) {
     exit 0
 }
 
-foreach ($name in 'DreamFinance.html', 'DreamFinance.ico') {
+$files = 'DreamFinance.html', 'DreamFinance.ico', 'launch.ps1'
+foreach ($name in $files) {
     if (-not (Test-Path (Join-Path $PSScriptRoot $name))) {
         Write-Host "找不到 $name。請先把 ZIP「全部解壓縮」，再執行 Install.cmd。"
         exit 1
@@ -32,15 +33,21 @@ if (-not $edge) {
 }
 
 New-Item -ItemType Directory -Force $target | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'DreamFinance.html') $target -Force
-Copy-Item (Join-Path $PSScriptRoot 'DreamFinance.ico') $target -Force
+foreach ($name in $files) {
+    Copy-Item (Join-Path $PSScriptRoot $name) $target -Force
+    Unblock-File (Join-Path $target $name)
+}
+Set-Content (Join-Path $target 'edge.txt') $edge -Encoding UTF8
 
-$url = ([Uri](Join-Path $target 'DreamFinance.html')).AbsoluteUri
+$launcher = Join-Path $target 'launch.ps1'
 $shell = New-Object -ComObject WScript.Shell
 foreach ($link in $links) {
     $shortcut = $shell.CreateShortcut($link)
-    $shortcut.TargetPath = $edge
-    $shortcut.Arguments = "--app=`"$url`""
+    # 透過啟動程式開啟，順便更新重大訊息公告
+    $shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $shortcut.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File `"$launcher`""
+    $shortcut.WorkingDirectory = $target
+    $shortcut.WindowStyle = 7
     $shortcut.IconLocation = (Join-Path $target 'DreamFinance.ico')
     $shortcut.Description = 'Dream Finance 股票分析'
     $shortcut.Save()

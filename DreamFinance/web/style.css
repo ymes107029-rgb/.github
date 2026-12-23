@@ -20,6 +20,8 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1830;borde
 nav a{flex:1;text-align:center;padding:14px 0;color:var(--sub);text-decoration:none}nav a.on{color:var(--accent);font-weight:700}
 #back{font-size:24px;line-height:1;padding:2px 12px}
 
+details.ann{display:block}details.ann summary{cursor:pointer}
+.detail{white-space:pre-wrap;font-size:13px;margin:8px 0;color:#c5cde3}
 /* 電腦版（寬螢幕）：導覽移到左側，內容加寬 */
 @media (min-width:900px){
   body{padding:0 0 32px 190px}

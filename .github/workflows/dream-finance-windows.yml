@@ -26,11 +26,28 @@ jobs:
             $link = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Dream Finance.lnk'
             $s = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
             Write-Host "$($s.TargetPath) $($s.Arguments)"
-            if ($s.Arguments -notmatch '^--app="(file:///.+DreamFinance\.html)"$') { throw "捷徑參數錯誤：$($s.Arguments)" }
-            $url = $Matches[1]
+            $app = Join-Path $env:LOCALAPPDATA 'DreamFinance'
+            if ($s.Arguments -notmatch 'launch\.ps1') { throw "捷徑參數錯誤：$($s.Arguments)" }
+
+            # 用 Windows PowerShell 5.1 實際下載公告，跑兩次確認合併不重複
+            $counts = foreach ($i in 1, 2) {
+              powershell -NoProfile -ExecutionPolicy RemoteSigned -File "$app\launch.ps1" -NoOpen
+              if ($LASTEXITCODE -ne 0) { throw "公告下載失敗" }
+              $text = [IO.File]::ReadAllText("$app\announcements.js")
+              $d = $text -replace '^window\.DF_ANNOUNCEMENTS=', '' -replace ';$', '' | ConvertFrom-Json
+              if ($d.errors.Count) { throw "部分來源失敗：$($d.errors -join ',')" }
+              $d.items.Count
+            }
+            if ($counts[0] -lt 1 -or $counts[1] -gt $counts[0] + 20) { throw "公告筆數異常：$counts" }
+            $first = $d.items[0]
+            if ($first.title -notmatch '[\u4e00-\u9fff]') { throw "公告主旨沒有中文，可能亂碼：$($first.title)" }
+
+            $edge = Get-Content "$app\edge.txt" -Encoding UTF8 -TotalCount 1
+            $url = ([Uri]"$app\DreamFinance.html").AbsoluteUri + '#/news'
             $out = "$env:RUNNER_TEMP\dom.html"
-            Start-Process $s.TargetPath -ArgumentList '--headless=new','--disable-gpu','--virtual-time-budget=8000','--dump-dom',"`"$url`"" -RedirectStandardOutput $out -Wait
-            if (-not (Select-String -Path $out -Pattern '市場指數' -Encoding UTF8 -Quiet)) { throw "Edge 開啟後沒有顯示首頁" }
+            Start-Process $edge -ArgumentList '--headless=new','--disable-gpu','--virtual-time-budget=10000','--dump-dom',"`"$url`"" -RedirectStandardOutput $out -Wait
+            if (-not (Select-String -Path $out -Pattern '下載時間' -Encoding UTF8 -Quiet)) { throw "新聞頁沒有顯示公告" }
+            Write-Host "::notice::下載公告 $($counts[0]) 則，新聞頁顯示成功"
             powershell -NoProfile -ExecutionPolicy Bypass -File "$setup\install.ps1" -Uninstall
             if (Test-Path $link) { throw "解除安裝後捷徑仍存在" }
             Write-Host "::notice::安裝、開啟首頁、解除安裝皆通過"

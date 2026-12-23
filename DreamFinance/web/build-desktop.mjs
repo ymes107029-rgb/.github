@@ -6,7 +6,7 @@ const script = readFileSync(process.argv[2], 'utf8').replace(/<\/script/gi, '<\\
 const hash = createHash('sha256').update('\n' + script).digest('base64');
 const icon = 'data:image/png;base64,' + readFileSync('icon.png').toString('base64');
 const html = readFileSync('index.html', 'utf8')
-  .replace("script-src 'self'", () => `script-src 'sha256-${hash}'`)
+  .replace("script-src 'self'", () => `script-src 'sha256-${hash}' file:`)
   .replace(/<link rel="manifest"[^>]*>\n/, '')
   .replace(/<link rel="apple-touch-icon"[^>]*>\n/, '')
   .replace('href="icon.png"', () => `href="${icon}"`)

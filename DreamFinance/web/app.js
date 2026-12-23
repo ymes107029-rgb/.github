@@ -1,6 +1,7 @@
 import * as data from './data.js';
 import { report, fmt, yi, isMajor, DISCLAIMER } from './core.js';
 import { drawCharts } from './chart.js';
+import * as ann from './announce.js';
 
 const { store } = data;
 const view = document.getElementById('view');
@@ -58,6 +59,7 @@ async function home(g) {
   const watch = allStocks().slice(0, 6);
   view.innerHTML = `<div class="grid"><div class="card"><h2>市場指數</h2><div id="idx"><span class="sub">載入中…</span></div></div>
     <div class="card"><h2>自選股摘要</h2>${watch.map((s) => row(s)).join('') || '<span class="sub">到「自選股」搜尋並加入股票。</span>'}</div></div>
+    ${ann.supported() ? '<div class="card"><h2>自選股重大訊息</h2><div id="ann"><span class="sub">讀取中…</span></div></div>' : ''}
     <p class="sub">${DISCLAIMER}</p>`;
   const list = [['加權指數', 'twse', 'TAIEX'], ['櫃買指數', 'tpex', 'TPEx'], ['S&P 500', 'us', '^GSPC'], ['道瓊工業', 'us', '^DJI'], ['那斯達克', 'us', '^IXIC']];
   const rows = await Promise.all(list.map(async ([name, market, code]) => {
@@ -68,6 +70,12 @@ async function home(g) {
   }));
   if (!alive(g)) return;
   view.querySelector('#idx').innerHTML = rows.join('');
+  ann.load().then((d) => {
+    const box = alive(g) && view.querySelector('#ann');
+    if (!box) return;
+    const items = ann.filter(d?.items, { codes: twCodes() }).slice(0, 8);
+    box.innerHTML = d ? (annList(items) || '<span class="sub">近期沒有自選股的重大訊息。</span>') + annStamp(d) : annMissing();
+  });
   await fillQuotes(watch, g);
 }
 
@@ -115,8 +123,11 @@ const newsList = (items) => items.map((n) => `<div class="row"><span><a href="${
 async function stock(g, market, code, name) {
   const s = { market, code, name };
   view.innerHTML = '<p class="sub">載入中…</p>';
-  const [set, q] = await Promise.all([data.dataset(s), data.quote(s).catch(() => null)]);
+  const [set, q, announced] = await Promise.all([data.dataset(s), data.quote(s).catch(() => null), ann.load()]);
   if (!alive(g)) return;
+  const mine = market === 'us' ? [] : ann.filter(announced?.items, { codes: new Set([code]) });
+  // 公告併入分析報告的新聞事件
+  set.news = [...mine.map((a) => ({ title: a.title, source: '重大訊息', url: ann.MOPS, date: a.date })), ...set.news];
   let tab = 'chart', visible = 66;
   const p = set.financials.at(-1), v = set.valuation;
   const line = (k, value) => `<div class="row"><span>${k}</span><span class="num">${value}</span></div>`;
@@ -142,7 +153,8 @@ async function stock(g, market, code, name) {
           <div class="card"><h2>營收與 EPS</h2>${set.financials.slice(-8).map((x) => line(x.period, `${yi(x.revenue)}／EPS ${fmt(x.eps)}`)).join('')}</div>` : '')
         || `<div class="card sub">${market === 'us' ? '網頁版不提供美股基本面。' : '沒有取得基本面資料（ETF 沒有財報）。'}</div>`) + '</div>';
     } else if (tab === 'news') {
-      body.innerHTML = `<div class="card">${newsList(set.news)}</div>`;
+      body.innerHTML = (market === 'us' ? '' : `<div class="card"><h2>重大訊息公告</h2>${mine.length ? annList(mine) + annStamp(announced) : announced ? '<span class="sub">近期沒有這檔股票的公告。</span>' : annMissing()}</div>`)
+        + `<div class="card"><h2>新聞</h2>${newsList(set.news.filter((n) => n.source !== '重大訊息'))}</div>`;
     } else if (tab === 'analysis') {
       body.innerHTML = `<div class="card">${markdown(report('綜合觀察', 20, [set]))}</div>`;
     } else {
@@ -169,6 +181,15 @@ async function stock(g, market, code, name) {
   show();
   if (q) checkAlerts(s, q);
 }
+
+const twCodes = () => new Set(allStocks().filter((s) => s.market !== 'us').map((s) => s.code));
+const annList = (items) => items.map((a) => `<details class="row ann"><summary><b>${esc(a.name)} ${esc(a.code)}</b>　${esc(a.title)}<br>
+  <span class="sub">${esc(a.date)} ${esc(a.time)}・${MARKET[a.market]}${isMajor(a.title) ? '・<span class="warn">需留意</span>' : ''}</span></summary>
+  <div class="detail">${esc(a.detail)}</div><a href="${ann.MOPS}" target="_blank" rel="noopener noreferrer">公開資訊觀測站</a></details>`).join('');
+const annMissing = () => (ann.supported()
+  ? '<span class="sub">尚未下載到公告。請關閉後從桌面圖示重新開啟 Dream Finance。</span>'
+  : '<span class="sub">重大訊息公告僅 Windows 安裝版提供。</span>');
+const annStamp = (d) => `<p class="sub">下載時間 ${esc(d.updatedAt)}${d.errors?.length ? `・<span class="warn">部分來源失敗：${esc(d.errors.join('、'))}</span>` : ''}・臺灣證券交易所、櫃買中心開放資料</p>`;
 
 const KINDS = { daily: ['每日報告', 1], weekly: ['每週報告', 5], monthly: ['每月報告', 20], full: ['綜合觀察', 20] };
 
@@ -201,7 +222,23 @@ async function reports(g) {
 
 async function newsPage(g) {
   const stocks = allStocks().slice(0, 8);
-  view.innerHTML = stocks.length ? '<div id="feed"></div>' : '<div class="card sub">加入自選股後，這裡會顯示相關新聞。</div>';
+  view.innerHTML = `<div class="card"><h2>重大訊息公告</h2>
+      <div class="chips"><button data-scope="mine">自選股</button><button data-scope="all">全部</button><button id="reload">重新讀取</button></div>
+      <input id="find" type="search" placeholder="搜尋代號、公司或主旨"><div id="ann"><span class="sub">讀取中…</span></div></div>`
+    + (stocks.length ? '<div id="feed"></div>' : '<div class="card sub">加入自選股後，這裡會顯示相關新聞。</div>');
+  let announcements = null, scope = twCodes().size ? 'mine' : 'all';
+  const showAnnouncements = () => {
+    const box = view.querySelector('#ann');
+    view.querySelectorAll('[data-scope]').forEach((b) => b.classList.toggle('on', b.dataset.scope === scope));
+    if (!announcements) return void (box.innerHTML = annMissing());
+    const items = ann.filter(announcements.items, { codes: scope === 'mine' ? twCodes() : null, keyword: view.querySelector('#find').value });
+    box.innerHTML = `<p class="sub">共 ${items.length} 則${items.length > 100 ? '，顯示最新 100 則' : ''}</p>` + annList(items.slice(0, 100)) + annStamp(announcements);
+  };
+  const reload = () => ann.load().then((d) => { if (alive(g)) { announcements = d; showAnnouncements(); } });
+  view.querySelectorAll('[data-scope]').forEach((b) => (b.onclick = () => { scope = b.dataset.scope; showAnnouncements(); }));
+  view.querySelector('#find').oninput = showAnnouncements;
+  view.querySelector('#reload').onclick = reload;
+  reload();
   for (const s of stocks) {
     let html;
     try { html = newsList((await data.news(s)).slice(0, 6)); } catch (e) { html = `<span class="warn">${esc(e.message)}</span>`; }

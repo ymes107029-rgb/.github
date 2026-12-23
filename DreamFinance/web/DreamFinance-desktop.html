@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.finmindtrade.com https://finnhub.io https://api.anthropic.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'sha256-eLyBea9B6l/irBXt7H+JBe70AMKXGVlQlT/tjQRVvLo='; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.finmindtrade.com https://finnhub.io https://api.anthropic.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'sha256-N9jKxnkvjsGfJdEBN/ziCqThuVQ29oUs15cZSlbhb80=' file:; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0a1224">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,6 +33,8 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0f1830;borde
 nav a{flex:1;text-align:center;padding:14px 0;color:var(--sub);text-decoration:none}nav a.on{color:var(--accent);font-weight:700}
 #back{font-size:24px;line-height:1;padding:2px 12px}
 
+details.ann{display:block}details.ann summary{cursor:pointer}
+.detail{white-space:pre-wrap;font-size:13px;margin:8px 0;color:#c5cde3}
 /* 電腦版（寬螢幕）：導覽移到左側，內容加寬 */
 @media (min-width:900px){
   body{padding:0 0 32px 190px}
@@ -469,6 +471,27 @@ ${data}
     panel($("kd"), 80, n, [["#ffd84d", cut(k.k)], ["#4dd8ff", cut(k.d)]], { fixed: [0, 100] });
   }
 
+  // announce.js
+  var MOPS = "https://mops.twse.com.tw/mops/#/web/t05sr01_1";
+  var supported = () => globalThis.location?.protocol === "file:";
+  function load() {
+    if (!supported()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      const done = () => {
+        script.remove();
+        resolve(globalThis.DF_ANNOUNCEMENTS ?? null);
+      };
+      script.onload = script.onerror = done;
+      script.src = "announcements.js?t=" + Date.now();
+      document.head.append(script);
+    });
+  }
+  function filter(items, { codes, keyword = "" } = {}) {
+    const word = keyword.trim().toLowerCase();
+    return (items ?? []).filter((a) => (!codes || codes.has(a.code)) && (!word || `${a.code} ${a.name} ${a.title}`.toLowerCase().includes(word))).sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+  }
+
   // app.js
   var { store: store2 } = data_exports;
   var view = document.getElementById("view");
@@ -521,6 +544,7 @@ ${data}
     const watch2 = allStocks().slice(0, 6);
     view.innerHTML = `<div class="grid"><div class="card"><h2>市場指數</h2><div id="idx"><span class="sub">載入中…</span></div></div>
     <div class="card"><h2>自選股摘要</h2>${watch2.map((s) => row(s)).join("") || '<span class="sub">到「自選股」搜尋並加入股票。</span>'}</div></div>
+    ${supported() ? '<div class="card"><h2>自選股重大訊息</h2><div id="ann"><span class="sub">讀取中…</span></div></div>' : ""}
     <p class="sub">${DISCLAIMER}</p>`;
     const list = [["加權指數", "twse", "TAIEX"], ["櫃買指數", "tpex", "TPEx"], ["S&P 500", "us", "^GSPC"], ["道瓊工業", "us", "^DJI"], ["那斯達克", "us", "^IXIC"]];
     const rows = await Promise.all(list.map(async ([name, market, code]) => {
@@ -533,6 +557,12 @@ ${data}
     }));
     if (!alive(g)) return;
     view.querySelector("#idx").innerHTML = rows.join("");
+    load().then((d) => {
+      const box = alive(g) && view.querySelector("#ann");
+      if (!box) return;
+      const items = filter(d?.items, { codes: twCodes() }).slice(0, 8);
+      box.innerHTML = d ? (annList(items) || '<span class="sub">近期沒有自選股的重大訊息。</span>') + annStamp(d) : annMissing();
+    });
     await fillQuotes(watch2, g);
   }
   async function watch(g) {
@@ -599,8 +629,10 @@ ${data}
   async function stock(g, market, code, name) {
     const s = { market, code, name };
     view.innerHTML = '<p class="sub">載入中…</p>';
-    const [set, q] = await Promise.all([dataset(s), quote(s).catch(() => null)]);
+    const [set, q, announced] = await Promise.all([dataset(s), quote(s).catch(() => null), load()]);
     if (!alive(g)) return;
+    const mine = market === "us" ? [] : filter(announced?.items, { codes: /* @__PURE__ */ new Set([code]) });
+    set.news = [...mine.map((a) => ({ title: a.title, source: "重大訊息", url: MOPS, date: a.date })), ...set.news];
     let tab = "chart", visible = 66;
     const p = set.financials.at(-1), v = set.valuation;
     const line = (k, value) => `<div class="row"><span>${k}</span><span class="num">${value}</span></div>`;
@@ -627,14 +659,14 @@ ${data}
           <div class="card"><h2>現金流量（年初至今累計）</h2>${line("營業活動", yi(p.opCash))}${line("投資活動", yi(p.invCash))}${line("籌資活動", yi(p.finCash))}</div>
           <div class="card"><h2>營收與 EPS</h2>${set.financials.slice(-8).map((x) => line(x.period, `${yi(x.revenue)}／EPS ${fmt(x.eps)}`)).join("")}</div>` : "") || `<div class="card sub">${market === "us" ? "網頁版不提供美股基本面。" : "沒有取得基本面資料（ETF 沒有財報）。"}</div>`) + "</div>";
       } else if (tab === "news") {
-        body.innerHTML = `<div class="card">${newsList(set.news)}</div>`;
+        body.innerHTML = (market === "us" ? "" : `<div class="card"><h2>重大訊息公告</h2>${mine.length ? annList(mine) + annStamp(announced) : announced ? '<span class="sub">近期沒有這檔股票的公告。</span>' : annMissing()}</div>`) + `<div class="card"><h2>新聞</h2>${newsList(set.news.filter((n) => n.source !== "重大訊息"))}</div>`;
       } else if (tab === "analysis") {
         body.innerHTML = `<div class="card">${markdown(report("綜合觀察", 20, [set]))}</div>`;
       } else {
-        const mine = store2.get("alerts", []).filter((a) => a.stock === id(s));
+        const mine2 = store2.get("alerts", []).filter((a) => a.stock === id(s));
         body.innerHTML = `<div class="card"><select id="kind">${Object.entries(ALERTS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
         <input id="value" type="number" inputmode="decimal" placeholder="數值"><button id="add">新增提醒</button>
-        ${mine.map((a, i) => `<div class="row"><span>${ALERTS[a.kind]} ${a.value}</span><button data-rm="${i}">✕</button></div>`).join("")}
+        ${mine2.map((a, i) => `<div class="row"><span>${ALERTS[a.kind]} ${a.value}</span><button data-rm="${i}">✕</button></div>`).join("")}
         <p class="warn">網頁版只有在您打開網頁時才會檢查提醒，不會推播通知。</p></div>`;
         body.querySelector("#add").onclick = () => {
           const value = Number(body.querySelector("#value").value);
@@ -643,7 +675,7 @@ ${data}
           show();
         };
         body.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => {
-          const target = mine[Number(b.dataset.rm)], rest = store2.get("alerts", []);
+          const target = mine2[Number(b.dataset.rm)], rest = store2.get("alerts", []);
           rest.splice(rest.findIndex((a) => a.stock === target.stock && a.kind === target.kind && a.value === target.value), 1);
           store2.set("alerts", rest);
           show();
@@ -657,6 +689,12 @@ ${data}
     show();
     if (q) checkAlerts(s, q);
   }
+  var twCodes = () => new Set(allStocks().filter((s) => s.market !== "us").map((s) => s.code));
+  var annList = (items) => items.map((a) => `<details class="row ann"><summary><b>${esc(a.name)} ${esc(a.code)}</b>　${esc(a.title)}<br>
+  <span class="sub">${esc(a.date)} ${esc(a.time)}・${MARKET[a.market]}${isMajor(a.title) ? '・<span class="warn">需留意</span>' : ""}</span></summary>
+  <div class="detail">${esc(a.detail)}</div><a href="${MOPS}" target="_blank" rel="noopener noreferrer">公開資訊觀測站</a></details>`).join("");
+  var annMissing = () => supported() ? '<span class="sub">尚未下載到公告。請關閉後從桌面圖示重新開啟 Dream Finance。</span>' : '<span class="sub">重大訊息公告僅 Windows 安裝版提供。</span>';
+  var annStamp = (d) => `<p class="sub">下載時間 ${esc(d.updatedAt)}${d.errors?.length ? `・<span class="warn">部分來源失敗：${esc(d.errors.join("、"))}</span>` : ""}・臺灣證券交易所、櫃買中心開放資料</p>`;
   var KINDS = { daily: ["每日報告", 1], weekly: ["每週報告", 5], monthly: ["每月報告", 20], full: ["綜合觀察", 20] };
   async function reports(g) {
     const stocks = allStocks(), saved = store2.get("reports", []), hasKey = !!store2.get("keys", {}).claude;
@@ -700,7 +738,30 @@ ${body}`;
   }
   async function newsPage(g) {
     const stocks = allStocks().slice(0, 8);
-    view.innerHTML = stocks.length ? '<div id="feed"></div>' : '<div class="card sub">加入自選股後，這裡會顯示相關新聞。</div>';
+    view.innerHTML = `<div class="card"><h2>重大訊息公告</h2>
+      <div class="chips"><button data-scope="mine">自選股</button><button data-scope="all">全部</button><button id="reload">重新讀取</button></div>
+      <input id="find" type="search" placeholder="搜尋代號、公司或主旨"><div id="ann"><span class="sub">讀取中…</span></div></div>` + (stocks.length ? '<div id="feed"></div>' : '<div class="card sub">加入自選股後，這裡會顯示相關新聞。</div>');
+    let announcements = null, scope = twCodes().size ? "mine" : "all";
+    const showAnnouncements = () => {
+      const box = view.querySelector("#ann");
+      view.querySelectorAll("[data-scope]").forEach((b) => b.classList.toggle("on", b.dataset.scope === scope));
+      if (!announcements) return void (box.innerHTML = annMissing());
+      const items = filter(announcements.items, { codes: scope === "mine" ? twCodes() : null, keyword: view.querySelector("#find").value });
+      box.innerHTML = `<p class="sub">共 ${items.length} 則${items.length > 100 ? "，顯示最新 100 則" : ""}</p>` + annList(items.slice(0, 100)) + annStamp(announcements);
+    };
+    const reload = () => load().then((d) => {
+      if (alive(g)) {
+        announcements = d;
+        showAnnouncements();
+      }
+    });
+    view.querySelectorAll("[data-scope]").forEach((b) => b.onclick = () => {
+      scope = b.dataset.scope;
+      showAnnouncements();
+    });
+    view.querySelector("#find").oninput = showAnnouncements;
+    view.querySelector("#reload").onclick = reload;
+    reload();
     for (const s of stocks) {
       let html;
       try {

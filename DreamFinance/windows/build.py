@@ -28,6 +28,7 @@ with zipfile.ZipFile(here / "DreamFinance-Windows.zip", "w", zipfile.ZIP_DEFLATE
     z.writestr("DreamFinance-Setup/Install.cmd", crlf("Install.cmd"))
     z.writestr("DreamFinance-Setup/Uninstall.cmd", crlf("Uninstall.cmd"))
     # Windows PowerShell 5.1 需要 BOM 才能正確讀取中文
-    z.writestr("DreamFinance-Setup/install.ps1", b"\xef\xbb\xbf" + crlf("install.ps1").encode())
+    for name in ("install.ps1", "launch.ps1"):
+        z.writestr("DreamFinance-Setup/" + name, b"\xef\xbb\xbf" + crlf(name).encode())
     z.writestr("DreamFinance-Setup/DreamFinance.ico", ico)
     z.write(here.parent / "web" / "DreamFinance-desktop.html", "DreamFinance-Setup/DreamFinance.html")

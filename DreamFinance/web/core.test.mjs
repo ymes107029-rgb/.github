@@ -22,3 +22,12 @@ test('資料整理與缺資料處理', () => {
   const text = report('綜合觀察', 20, [{ name: 'A', code: 'A', candles: [], financials: [], news: [], issues: ['x'], valuation: null }]);
   for (const s of ['無歷史行情', '未取得財務資料', '資料缺口：x']) assert.ok(text.includes(s));
 });
+
+test('重大訊息篩選與排序', async () => {
+  const { filter } = await import('./announce.js');
+  const items = [{ code: '2330', name: '台積電', title: '甲', date: '2026-12-01', time: '09:00' }, { code: '2882', name: '國泰金', title: '乙', date: '2026-12-02', time: '08:00' }];
+  assert.deepEqual(filter(items).map((a) => a.code), ['2882', '2330']);
+  assert.equal(filter(items, { codes: new Set(['2330']) }).length, 1);
+  assert.equal(filter(items, { keyword: '國泰' })[0].code, '2882');
+  assert.deepEqual(filter(undefined), []);
+});
