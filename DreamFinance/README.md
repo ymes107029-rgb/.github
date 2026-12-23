@@ -17,6 +17,7 @@ iPhone 台股／美股分析 APP（SwiftUI、Swift Charts、SwiftData、WidgetKi
 | `Shared/` | App 與 Widget 共用程式 |
 | `Core/` | 資料來源、快取限流、技術指標、分析引擎（Swift Package，含測試） |
 | `Config/` | Info.plist 與權限設定 |
+| `web/` | 網頁版（手機瀏覽器用，資料走 FinMind／Finnhub）；測試：`node --test core.test.mjs` |
 
 ## 測試
     swift test --package-path Core

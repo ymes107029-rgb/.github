@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.finmindtrade.com https://finnhub.io https://api.anthropic.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a1224">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Dream Finance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><button id="back" hidden aria-label="返回">‹</button><h1 id="title">Dream Finance</h1></header>
+<main id="view" aria-live="polite"></main>
+<nav id="tabs">
+  <a href="#/home">首頁</a><a href="#/watch">自選股</a><a href="#/reports">分析</a><a href="#/news">新聞</a><a href="#/settings">設定</a>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>
