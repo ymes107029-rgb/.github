@@ -1,0 +1,25 @@
+# Sakura Dream 3D
+
+3D 植物成長網頁（櫻花、梅花、楓樹、竹子），含完整音樂與環境音效系統。手機與電腦皆可使用。
+
+## 執行
+```bash
+npm start        # 開啟 http://localhost:8080（不需安裝套件）
+npm test         # 邏輯單元測試
+npm run e2e      # 瀏覽器端對端測試（需要 Playwright 與 Chromium）
+```
+ES 模組無法直接雙擊 `index.html` 開啟，需透過上面的伺服器或任何靜態網站主機。
+
+## 音訊
+所有音樂與音效都由 Web Audio API 在瀏覽器中即時合成：沒有任何音檔，不使用任何既有作品。
+
+| 檔案 | 內容 |
+|---|---|
+| `src/audio/AudioSystem.js` | 播放、淡入淡出、混音、靜音、場景同步 |
+| `src/audio/compose.js` | 依固定種子生成 12 首曲目 |
+| `src/audio/synth.js` | 樂器音色 |
+| `src/audio/ambience.js` | 8 種環境音 |
+| `src/audio/sfx.js` | 8 種植物互動音效（每種植物音色不同） |
+| `src/audio/settings.js` | 音量與偏好設定保存 |
+
+`vendor/` 是 Three.js（MIT 授權，見 `vendor/THREE-LICENSE.txt`）。
