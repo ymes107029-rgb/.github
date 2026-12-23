@@ -58,7 +58,7 @@ export function wireMaterial(uniforms) {
   });
 }
 
-/** shape: 0 = 五瓣花、1 = 尖葉（楓）、2 = 長葉（竹） */
+/** shape: 0 = 五瓣花、1 = 尖葉（楓）、2 = 長葉（竹、柳）、3 = 松針、4 = 扇葉（銀杏） */
 export function blossomMaterial(uniforms) {
   return new THREE.ShaderMaterial({
     uniforms,
@@ -91,10 +91,12 @@ export function blossomMaterial(uniforms) {
         float edge = 0.62 + 0.38 * abs(cos(a * 2.5));
         if (uShape == 1) edge = 0.35 + 0.65 * pow(abs(cos(a * 2.5)), 2.0);
         if (uShape == 2) { vec2 q = mat2(cos(vSpin), -sin(vSpin), sin(vSpin), cos(vSpin)) * p; r = length(q * vec2(1.0, 3.6)); edge = 1.0; }
+        if (uShape == 3) edge = 0.12 + 0.88 * step(0.82, abs(cos(a * 5.0)));
+        if (uShape == 4) { float f = atan(p.x, -p.y + 0.0001); edge = (abs(atan(p.x, 0.75 - p.y)) < 1.0 && length(p - vec2(0.0, 0.75)) < 1.55) ? 2.0 : -1.0; }
         if (r > edge) discard;
         // 亮色花瓣額外加亮，讓花簇中心發光
         float core = smoothstep(0.7, 1.0, dot(vColor, vec3(0.333)));
-        gl_FragColor = vec4(vColor * (uGlow + 0.25 * (1.0 - r) + core * 0.35), 1.0);
+        gl_FragColor = vec4(vColor * (uGlow + 0.25 * (1.0 - r) + core * 0.18), 1.0);
       }`,
   });
 }
@@ -108,7 +110,7 @@ export function petalMaterial(uniforms) {
     vertexShader: `
       attribute float aSeed;
       uniform float uFall; uniform float uTime; uniform float uDrift; uniform float uScale;
-      varying float vSpin; varying float vAlpha;
+      varying float vSpin; varying float vAlpha; varying float vBright;
       void main() {
         vec3 p = position;
         float k = fract(aSeed + uTime * (0.055 + fract(aSeed * 7.0) * 0.05));
@@ -118,17 +120,20 @@ export function petalMaterial(uniforms) {
         p.z += cos(uTime * 1.1 + aSeed * 80.0) * 0.3;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = (0.07 + fract(aSeed * 13.0) * 0.04) * uScale / -mv.z;
+        vBright = step(0.82, fract(aSeed * 17.0));
+        gl_PointSize = (0.055 + fract(aSeed * 13.0) * 0.045) * (1.0 - 0.45 * vBright) * uScale / -mv.z;
         vSpin = uTime * 2.0 + aSeed * 60.0;
         vAlpha = step(fract(aSeed * 3.0), uFall) * smoothstep(0.0, 0.08, k);
       }`,
     fragmentShader: `
-      uniform vec3 uColorC; varying float vSpin; varying float vAlpha;
+      uniform vec3 uColorB; uniform vec3 uColorC; varying float vSpin; varying float vAlpha; varying float vBright;
       void main() {
         vec2 p = gl_PointCoord * 2.0 - 1.0;
         p = mat2(cos(vSpin), -sin(vSpin), sin(vSpin), cos(vSpin)) * p;
         if (length(p * vec2(1.0, 1.9)) > 1.0 || vAlpha <= 0.0) discard;
-        gl_FragColor = vec4(uColorC * 0.68, vAlpha * 0.9);
+        // 一般花瓣偏暗，少數是會發光的亮點
+        vec3 c = mix(mix(uColorB, uColorC, 0.6) * 0.66, mix(uColorC, vec3(1.0), 0.4) * 1.05, vBright);
+        gl_FragColor = vec4(c, vAlpha * (0.8 + 0.2 * vBright));
       }`,
   });
 }

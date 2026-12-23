@@ -1,0 +1,146 @@
+// 背景場景：全部用幾何圖形與著色器產生，不使用圖片。
+import * as THREE from 'three';
+import { mulberry32 } from '../audio/random.js';
+
+export const BACKDROPS = [
+  { id: 'stars', name: '星夜' },
+  { id: 'moon', name: '明月', top: 0x010208, low: 0x0b1430, ground: 0x070912 },
+  { id: 'fuji', name: '富士黃昏', top: 0x060514, low: 0x5c2432, ground: 0x0c070d },
+  { id: 'forest', name: '螢火森林', top: 0x000302, low: 0x082018, ground: 0x040a07 },
+  { id: 'torii', name: '鳥居庭園', top: 0x05020a, low: 0x240c1e, ground: 0x0b060a },
+  { id: 'aurora', name: '極光', top: 0x000207, low: 0x061022, ground: 0x090e18, aurora: 1 },
+];
+
+const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra });
+const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+
+/** 遠景圓盤：月亮與柔和光暈 */
+function moon(x, y, z, r) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CircleGeometry(r, 48), basic(0xa8ac96), x, y, z));
+  g.add(mesh(new THREE.CircleGeometry(r * 1.5, 48), basic(0x8894c0, { transparent: true, opacity: 0.13, depthWrite: false }), x, y, z - 0.2));
+  return g;
+}
+
+function mountain(x, z, radius, height, color, snow) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.ConeGeometry(radius, height, 64, 1, true), basic(color), x, height / 2, z));
+  if (snow) {
+    const cap = 0.3;
+    g.add(mesh(new THREE.ConeGeometry(radius * cap * 1.02, height * cap, 64, 1, true), basic(snow), x, height * (1 - cap / 2) + 0.05, z));
+  }
+  return g;
+}
+
+function forest(rnd) {
+  const g = new THREE.Group();
+  const cone = new THREE.ConeGeometry(1, 1, 7);
+  for (let i = 0; i < 90; i++) {
+    const x = (rnd() - 0.5) * 80;
+    const z = -14 - rnd() * 30;
+    const h = 3 + rnd() * 6;
+    if (Math.abs(x) < 5 && z > -22) continue;
+    const m = mesh(cone, basic(new THREE.Color(0x04140e).lerp(new THREE.Color(0x0e3527), rnd() * 0.6)), x, h / 2, z);
+    m.scale.set(0.8 + rnd() * 0.9, h, 0.8 + rnd() * 0.9);
+    g.add(m);
+  }
+  return g;
+}
+
+function torii(x, z) {
+  const g = new THREE.Group();
+  const red = new THREE.MeshBasicMaterial({ color: 0x8e1f18, fog: false });
+  const post = new THREE.CylinderGeometry(0.28, 0.34, 6.4, 12);
+  g.add(mesh(post, red, -2.6, 3.2, 0), mesh(post, red, 2.6, 3.2, 0));
+  g.add(mesh(new THREE.BoxGeometry(7.8, 0.45, 0.7), red, 0, 6.55, 0));
+  g.add(mesh(new THREE.BoxGeometry(8.2, 0.22, 0.85), basic(0x200808), 0, 6.9, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.2, 0.3, 0.4), red, 0, 5.35, 0));
+  g.scale.setScalar(1.35);
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function lantern(x, z) {
+  const g = new THREE.Group();
+  const stone = basic(0x2a2530);
+  g.add(mesh(new THREE.CylinderGeometry(0.16, 0.24, 1.1, 8), stone, 0, 0.55, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), basic(0xffb45c), 0, 1.33, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.62, 0.4, 4), stone, 0, 1.76, 0));
+  g.position.set(x, 0, z);
+  return g;
+}
+
+export function createBackdrop() {
+  const rnd = mulberry32(23);
+  const uniforms = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uAurora: { value: 0 }, uTime: { value: 0 } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 48, 32), new THREE.ShaderMaterial({
+    uniforms, side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform vec3 uTop; uniform vec3 uLow; uniform float uAurora; uniform float uTime; varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.35, d.y));
+        float a = atan(d.x, -d.z);
+        for (int i = 0; i < 3; i++) {
+          float f = float(i);
+          float y = 0.1 + f * 0.07 + 0.035 * sin(a * (3.0 + f) + uTime * 0.25 + f * 2.0);
+          float band = smoothstep(0.0, 0.015, d.y - y) * exp(-(d.y - y) * 16.0);
+          float rays = 0.6 + 0.4 * sin(a * 45.0 + sin(a * 9.0 + uTime * 0.4) * 3.0);
+          c += uAurora * 0.38 * band * rays * mix(vec3(0.05, 0.55, 0.3), vec3(0.3, 0.15, 0.55), f / 2.0);
+        }
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }));
+  sky.renderOrder = -1;
+
+  const scenery = {
+    moon: new THREE.Group().add(moon(-9, 15, -45, 2.4), mountain(-22, -60, 20, 9, 0x070b18), mountain(18, -62, 24, 11, 0x0a1022)),
+    fuji: new THREE.Group().add(mountain(8, -72, 30, 24, 0x191028, 0x9c88ac), mountain(-34, -66, 18, 7, 0x140e22), mountain(36, -64, 20, 8, 0x140e22)),
+    forest: forest(rnd),
+    torii: new THREE.Group().add(torii(0, -13), lantern(-4.6, -6), lantern(4.6, -6), lantern(-6.5, -13), lantern(6.5, -13), moon(14, 17, -50, 2.2)),
+    aurora: new THREE.Group().add(mountain(-24, -62, 22, 10, 0x0b1424, 0x52708c), mountain(20, -66, 28, 13, 0x0d1728, 0x5c7c98)),
+  };
+
+  // 螢火蟲
+  const flies = 140;
+  const home = new Float32Array(flies * 3);
+  for (let i = 0; i < flies; i++) home.set([(rnd() - 0.5) * 24, 0.3 + rnd() * 5, -12 + rnd() * 16], i * 3);
+  const flyGeo = new THREE.BufferGeometry();
+  flyGeo.setAttribute('position', new THREE.BufferAttribute(home.slice(), 3));
+  const fireflies = new THREE.Points(flyGeo, new THREE.PointsMaterial({ color: 0xd8ff6a, size: 0.07, fog: false }));
+  fireflies.frustumCulled = false;
+  scenery.forest.add(fireflies);
+
+  const far = new THREE.Group(); // 跟著鏡頭方位轉動，遠景永遠在樹的後方
+  far.add(...Object.values(scenery));
+  const group = new THREE.Group().add(sky, far);
+  let current = BACKDROPS[0];
+
+  return {
+    group,
+    set(id) {
+      current = BACKDROPS.find((b) => b.id === id) ?? BACKDROPS[0];
+      for (const [name, part] of Object.entries(scenery)) part.visible = name === current.id;
+      sky.visible = current.id !== 'stars';
+      if (sky.visible) {
+        uniforms.uTop.value.setHex(current.top);
+        uniforms.uLow.value.setHex(current.low);
+        uniforms.uAurora.value = current.aurora ?? 0;
+      }
+      return current;
+    },
+    update(time, yaw, camera) {
+      far.rotation.y = yaw;
+      sky.position.copy(camera.position);
+      sky.rotation.y = yaw;
+      uniforms.uTime.value = time;
+      if (current.id !== 'forest') return;
+      const p = flyGeo.attributes.position;
+      for (let i = 0; i < flies; i++) {
+        p.setXYZ(i, home[i * 3] + Math.sin(time * 0.5 + i) * 0.5, home[i * 3 + 1] + Math.sin(time * 0.9 + i * 2.3) * 0.3, home[i * 3 + 2] + Math.cos(time * 0.4 + i * 1.7) * 0.5);
+      }
+      p.needsUpdate = true;
+    },
+  };
+}

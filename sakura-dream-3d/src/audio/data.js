@@ -40,6 +40,10 @@ export const PLANTS = [
   { id: 'plum', name: '梅花' },
   { id: 'maple', name: '楓樹' },
   { id: 'bamboo', name: '竹子' },
+  { id: 'wisteria', name: '紫藤' },
+  { id: 'ginkgo', name: '銀杏' },
+  { id: 'pine', name: '松樹' },
+  { id: 'willow', name: '柳樹' },
 ];
 
 /** 場景推薦：曲目與環境音（數值為該環境音的音量 0~1） */

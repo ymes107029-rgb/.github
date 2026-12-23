@@ -5,7 +5,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mulberry32 } from '../audio/random.js';
 import { GROW_SECONDS, crossed, span } from './growth.js';
-import { buildSkeleton, buildGeometry, buildBlossoms } from './tree.js';
+import { createBackdrop } from './backdrop.js';
+import { buildSkeleton, buildGeometry, buildBlossoms, FORM_PLANTS } from './tree.js';
 import { woodMaterial, wireMaterial, blossomMaterial, petalMaterial } from './materials.js';
 import { FOLIAGE, LEAF_SHAPE, SKY, STYLES } from './palette.js';
 
@@ -79,7 +80,20 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
   stars.position.set(0, -2, -22);
   const snow = points(900, 16, TREE_TOP, 0xffffff, 0.05, 2);
   const rain = points(1100, 16, TREE_TOP, 0x86b4e8, 0.035, 3);
-  scene.add(ground, rocks.group, stars, snow, rain);
+  const backdrop = createBackdrop();
+  let setting = backdrop.set('stars');
+  // 落在地上的花瓣光點
+  const fallen = points(260, 1, 0, 0xffffff, 0.045, 4);
+  {
+    const rnd = mulberry32(31);
+    const p = fallen.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = 0.5 + Math.sqrt(rnd()) * 3.6;
+      p.setXYZ(i, Math.cos(a) * d, 0.04, Math.sin(a) * d);
+    }
+  }
+  scene.add(ground, rocks.group, stars, snow, rain, fallen, backdrop.group);
 
   const u = {
     uGrow: { value: 0 }, uWood: { value: -1 }, uBloom: { value: 0 }, uFall: { value: 0 }, uTime: { value: 0 },
@@ -89,7 +103,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
   };
   const materials = { wood: woodMaterial(u), wire: wireMaterial(u), blossom: blossomMaterial(u), petal: petalMaterial(u) };
 
-  const state = { kind: 'sakura', form: 'round', style: 'natural', season: 'spring', night: false, growth: 0, wind: 0.3, paused: false, rain: false, snow: false, time: 0 };
+  const state = { kind: 'sakura', form: 'round', style: 'natural', backdrop: 'stars', season: 'spring', night: false, growth: 0, wind: 0.3, paused: false, rain: false, snow: false, time: 0 };
   let plant = null;
   let top = 6;
   let radius = 4; // 樹冠半徑，用來讓窄螢幕也能完整入鏡
@@ -99,9 +113,14 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     if (plant) scene.remove(plant.group);
     const skeleton = buildSkeleton(kind, state.form);
     const { solid, wire } = buildGeometry(skeleton);
-    const count = Math.round((kind === 'bamboo' ? 7000 : kind === 'plum' ? 14000 : 42000) * (small ? 0.55 : 1));
-    const flowers = buildBlossoms(skeleton, count, 3, kind === 'bamboo' ? 0.35 : 0.36,
-      kind !== 'bamboo' && (state.form === 'round' || state.form === 'weeping'));
+    const full = { bamboo: 7000, plum: 17000, pine: 30000, willow: 24000, ginkgo: 34000 }[kind] ?? 52000;
+    const count = Math.round(full * (small ? 0.55 : 1));
+    const cloudy = FORM_PLANTS.includes(kind) && state.form === 'round';
+    const flowers = buildBlossoms(skeleton, count, {
+      scatter: { bamboo: 0.35, pine: 0.3, willow: 0.16 }[kind] ?? 0.34,
+      style: kind === 'wisteria' ? 'hang' : ['pine', 'bamboo', 'willow'].includes(kind) ? 'even' : cloudy ? 'cloud' : 'tips',
+    });
+    u.uPoint.value = { bamboo: 0.1, pine: 0.11, willow: 0.11, ginkgo: 0.09 }[kind] ?? 0.072;
     top = Math.max(...skeleton.tips.map((t) => t.p.y));
     radius = Math.max(...skeleton.tips.map((t) => Math.hypot(t.p.x, t.p.z)));
 
@@ -137,7 +156,8 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     const foliage = FOLIAGE[state.kind][state.season];
     const style = STYLES.find((s) => s.id === state.style) ?? STYLES[0];
     scene.background.setHex(mood.sky);
-    ground.material.color.setHex(mood.ground);
+    ground.material.color.setHex(setting.ground ?? mood.ground);
+    fallen.material.color.copy(new THREE.Color((style.colors ?? foliage.colors)[2]));
     u.uRim.value.setHex(style.rim ?? mood.rim);
     u.uWire.value.setHex(style.wire);
     rocks.lineMat.color.setHex(style.wire);
@@ -174,8 +194,13 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     ground.visible = solid > 0;
     rocks.solidMat.opacity = solid;
     rocks.lineMat.opacity = (1 - solid) * span(g, 0, 0.04);
-    stars.visible = state.night || g > 0.5;
-    bloom.strength = 0.8 - 0.08 * span(g, 0.52, 0.68) + 0.06 * span(g, 0.85, 1);
+    stars.visible = state.night || g > 0.5 || state.backdrop !== 'stars';
+    backdrop.group.visible = state.backdrop !== 'stars' && g > 0.01;
+    fallen.material.opacity = span(g, 0.84, 1) * 0.8;
+    fallen.visible = g > 0.84 && state.season !== 'winter';
+    // 有遠景時收斂光暈，避免整片背景泛白
+    bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75);
+    bloom.radius = state.backdrop === 'stars' ? 0.4 : 0.2;
   }
 
   let petalClock = 0;
@@ -217,7 +242,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
       Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * dist,
     );
     camera.lookAt(0, target, 0);
-    ground.scale.setScalar(Math.max(1, dist / 13)); // 鏡頭拉遠時地面跟著放大，避免露出下緣
+    backdrop.update(state.time, orbit.yaw, camera);
+    // 有遠景時地面要延伸到地平線
+    ground.scale.setScalar(state.backdrop !== 'stars' ? 10 : Math.max(1, dist / 13)); // 鏡頭拉遠時地面跟著放大，避免露出下緣
   }
 
   function resize() {
@@ -280,6 +307,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     setPlant(kind) { state.kind = kind; buildPlant(kind); state.growth = 0; applyLook(); },
     setForm(form) { state.form = form; buildPlant(state.kind); state.growth = 0; applyLook(); },
     setStyle(style) { state.style = style; applyLook(); },
+    setBackdrop(id) { state.backdrop = id; setting = backdrop.set(id); applyLook(); },
     setSeason(season, night) { state.season = season; state.night = night; applyLook(); },
     setWind(v) { state.wind = v; u.uWind.value = v; u.uDrift.value = v * 0.6; },
     setInset(px) { inset = px; resize(); },

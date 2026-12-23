@@ -6,6 +6,10 @@ export const VOICES = {
   plum: { inst: 'koto', notes: [69, 70, 74, 76] },
   maple: { inst: 'marimba', notes: [60, 64, 67, 71] },
   bamboo: { inst: 'flute', notes: [62, 67, 69, 74] },
+  wisteria: { inst: 'harp', notes: [68, 72, 75, 80] },
+  ginkgo: { inst: 'piano', notes: [65, 69, 72, 77] },
+  pine: { inst: 'koto', notes: [50, 57, 62, 65] },
+  willow: { inst: 'harp', notes: [57, 60, 64, 69] },
 };
 
 /** 同一音效的最短間隔（秒），避免連點時變吵。 */

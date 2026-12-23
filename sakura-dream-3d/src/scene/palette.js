@@ -28,12 +28,39 @@ export const FOLIAGE = {
   },
 };
 
-export const LEAF_SHAPE = { sakura: 0, plum: 0, maple: 1, bamboo: 2 };
+Object.assign(FOLIAGE, {
+  wisteria: {
+    spring: P(0x4a25a0, 0x9a6cf0, 0xecdcff),
+    summer: P(0x39307a, 0x7a72d8, 0xc8e8c0, 0.8),
+    autumn: P(0x6a5a20, 0xb8a040, 0xf0e090, 0.55),
+    winter: P(0x6c7ca8, 0xb8c8ea, 0xffffff, 0.3),
+  },
+  ginkgo: {
+    spring: P(0x4c8a24, 0x93c83c, 0xe8ff9c),
+    summer: P(0x2a6a22, 0x5aa832, 0xb8e868),
+    autumn: P(0xb87800, 0xf4bc14, 0xfff27a),
+    winter: P(0x7a6024, 0xb89848, 0xf0dc9c, 0.15),
+  },
+  pine: {
+    spring: P(0x12482c, 0x2c7a44, 0x9ad890),
+    summer: P(0x0e3c24, 0x236a38, 0x74b870),
+    autumn: P(0x2a4420, 0x567030, 0xb8b860),
+    winter: P(0x1c4438, 0x4a7c6c, 0xe8f6ff),
+  },
+  willow: {
+    spring: P(0x4a8c34, 0x8ccc4c, 0xe4ffb0),
+    summer: P(0x246830, 0x4ca446, 0xb0e47c),
+    autumn: P(0x8a7a18, 0xd0b830, 0xfff090, 0.75),
+    winter: P(0x585c3c, 0x8c9064, 0xd8dcb8, 0.15),
+  },
+});
+
+export const LEAF_SHAPE = { sakura: 0, plum: 0, maple: 1, bamboo: 2, wisteria: 0, ginkgo: 4, pine: 3, willow: 2 };
 
 export const SKY = {
-  spring: { sky: 0x070406, ground: 0x1c1216, rim: 0xff8fb0 },
-  summer: { sky: 0x030806, ground: 0x0f1a13, rim: 0x8fe0a0 },
-  autumn: { sky: 0x090503, ground: 0x1f140c, rim: 0xffb070 },
+  spring: { sky: 0x070406, ground: 0x100a0d, rim: 0xff8fb0 },
+  summer: { sky: 0x030806, ground: 0x09110c, rim: 0x8fe0a0 },
+  autumn: { sky: 0x090503, ground: 0x130c07, rim: 0xffb070 },
   winter: { sky: 0x04070d, ground: 0x2a3242, rim: 0xa8c8ff },
   night: { sky: 0x02030b, ground: 0x0d101f, rim: 0x8090ff },
 };

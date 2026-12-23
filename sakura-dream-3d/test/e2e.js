@@ -197,6 +197,17 @@ for (const id of ['crimson', 'moon', 'violet', 'gold', 'aurora', 'snow', 'natura
   check(await page.evaluate((id) => window.sakura.world.state.style === id, id), `光色切換：${id}`);
 }
 
+for (const id of ['moon', 'fuji', 'forest', 'torii', 'aurora', 'stars']) {
+  await page.click(`#backdrops [data-id="${id}"]`);
+  check(await page.evaluate((id) => window.sakura.world.state.backdrop === id, id), `背景切換：${id}`);
+}
+for (const id of ['wisteria', 'ginkgo', 'pine', 'willow', 'plum', 'bamboo', 'sakura', 'maple']) {
+  await page.click(`#plants [data-id="${id}"]`);
+  await page.evaluate(() => window.sakura.world.setGrowth(0.95));
+  await wait(500);
+  check(await page.evaluate((id) => window.sakura.world.state.kind === id, id), `植物切換：${id}`);
+}
+
 const expected = { summer: ['forest-1', 'birds,insects,leaves'], autumn: ['piano-2', 'leaves,wind'], winter: ['pure-2', 'snow,wind'], spring: ['piano-1', 'birds,wind'] };
 for (const [season, [track, layers]] of Object.entries(expected)) {
   await page.click(`#seasons [data-id="${season}"]`);
