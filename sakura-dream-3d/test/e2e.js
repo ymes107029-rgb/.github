@@ -188,6 +188,15 @@ await wait(600);
 const log = await page.evaluate(() => window.log);
 for (const n of ['switchPlant', 'click', 'windUp', 'sprout']) check(log.includes(`${n}:maple`), `介面觸發音效 ${n}`);
 
+for (const id of ['umbrella', 'weeping', 'tall', 'round']) {
+  await page.click(`#forms [data-id="${id}"]`);
+  check(await page.evaluate((id) => window.sakura.world.state.form === id, id), `樹形切換：${id}`);
+}
+for (const id of ['crimson', 'moon', 'violet', 'gold', 'aurora', 'snow', 'natural']) {
+  await page.click(`#styles [data-id="${id}"]`);
+  check(await page.evaluate((id) => window.sakura.world.state.style === id, id), `光色切換：${id}`);
+}
+
 const expected = { summer: ['forest-1', 'birds,insects,leaves'], autumn: ['piano-2', 'leaves,wind'], winter: ['pure-2', 'snow,wind'], spring: ['piano-1', 'birds,wind'] };
 for (const [season, [track, layers]] of Object.entries(expected)) {
   await page.click(`#seasons [data-id="${season}"]`);

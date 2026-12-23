@@ -37,3 +37,14 @@ export const SKY = {
   winter: { sky: 0x04070d, ground: 0x2a3242, rim: 0xa8c8ff },
   night: { sky: 0x02030b, ground: 0x0d101f, rim: 0x8090ff },
 };
+
+/** 光色樣式：null 表示依植物與季節的自然配色 */
+export const STYLES = [
+  { id: 'natural', name: '自然', colors: null, wire: 0x4dd97a },
+  { id: 'crimson', name: '緋紅', colors: [0x8f0a2e, 0xf0245c, 0xffb0c0], wire: 0xff5c7a, rim: 0xff4060 },
+  { id: 'moon', name: '月光藍', colors: [0x1c4fb8, 0x4fb4ff, 0xe0f6ff], wire: 0x58c8ff, rim: 0x70b8ff },
+  { id: 'violet', name: '紫藤', colors: [0x4b1f9c, 0x9a62f2, 0xeed8ff], wire: 0xb288ff, rim: 0xa880ff },
+  { id: 'gold', name: '黃金', colors: [0xb05a00, 0xffb11f, 0xfff2b8], wire: 0xffc44d, rim: 0xffb040 },
+  { id: 'aurora', name: '極光', colors: [0x2448d8, 0x1fe0b0, 0xff8fe0], wire: 0x4dffd0, rim: 0x60ffd0 },
+  { id: 'snow', name: '純白', colors: [0x8c94b0, 0xd8dcf0, 0xffffff], wire: 0xd8e8ff, rim: 0xc8d8ff },
+];

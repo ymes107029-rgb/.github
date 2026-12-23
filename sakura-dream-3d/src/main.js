@@ -2,6 +2,8 @@ import { AudioSystem } from './audio/AudioSystem.js';
 import { PLANTS, SCENES } from './audio/data.js';
 import { createWorld } from './scene/world.js';
 import { stageName, stageIndex, STAGES, GROW_SECONDS } from './scene/growth.js';
+import { FORMS } from './scene/tree.js';
+import { STYLES } from './scene/palette.js';
 import { mountPlayer } from './ui/player.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,11 +11,13 @@ const VIEW_KEY = 'sakura-dream-3d.view.v1';
 let storage = null;
 try { storage = window.localStorage; } catch { /* 沙盒環境可能禁止 */ }
 
-const view = { plant: 'sakura', season: 'spring', night: false, wind: 30 };
+const view = { plant: 'sakura', form: 'round', style: 'natural', season: 'spring', night: false, wind: 30 };
 try {
   const saved = JSON.parse(storage?.getItem(VIEW_KEY));
   if (PLANTS.some((p) => p.id === saved?.plant)) view.plant = saved.plant;
   if (['spring', 'summer', 'autumn', 'winter'].includes(saved?.season)) view.season = saved.season;
+  if (FORMS.some((f) => f.id === saved?.form)) view.form = saved.form;
+  if (STYLES.some((s) => s.id === saved?.style)) view.style = saved.style;
   if (typeof saved?.night === 'boolean') view.night = saved.night;
   if (Number.isFinite(saved?.wind)) view.wind = Math.max(0, Math.min(100, saved.wind));
 } catch { /* 使用預設值 */ }
@@ -37,6 +41,8 @@ try {
     onPetal: () => audio.playSfx('petal', view.plant),
     onClick: () => { audio.playSfx('click', view.plant); toast(`${PLANTS.find((p) => p.id === view.plant).name}｜${stageName(world.state.growth)}`); },
   });
+  world.setForm(view.form);
+  world.setStyle(view.style);
   world.setPlant(view.plant);
   world.setSeason(view.season, view.night);
   world.setWind(view.wind / 100);
@@ -75,8 +81,26 @@ choices($('plants'), PLANTS, () => view.plant, (id) => {
   audio.unlock();
   audio.playSfx('switchPlant', id);
   world?.setPlant(id);
+  syncForms();
   saveView();
 });
+// 竹子沒有樹形可選
+const syncForms = () => { for (const b of $('forms').children) b.disabled = view.plant === 'bamboo'; };
+choices($('forms'), FORMS, () => view.form, (id) => {
+  view.form = id;
+  audio.unlock();
+  audio.playSfx('switchPlant', view.plant);
+  world?.setForm(id);
+  saveView();
+});
+choices($('styles'), STYLES, () => view.style, (id) => {
+  view.style = id;
+  audio.unlock();
+  audio.playSfx('click', view.plant);
+  world?.setStyle(id);
+  saveView();
+});
+syncForms();
 
 function changeScene() {
   audio.unlock();

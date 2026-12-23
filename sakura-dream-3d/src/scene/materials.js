@@ -48,12 +48,12 @@ export function wireMaterial(uniforms) {
     vertexShader: `${GROW_VERTEX}
       void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(grown(), 1.0); }`,
     fragmentShader: `
-      uniform float uWood;
+      uniform float uWood; uniform vec3 uWire;
       varying float vAge; varying float vY;
       void main() {
         if (vAge < 0.0 || vY < uWood) discard;
         float tip = smoothstep(0.07, 0.0, vAge);
-        gl_FragColor = vec4(vec3(0.3, 0.85, 0.48) + tip * vec3(0.5, 0.3, 0.4), 0.3 + tip * 0.45);
+        gl_FragColor = vec4(uWire + tip * vec3(0.5, 0.3, 0.4), 0.3 + tip * 0.45);
       }`,
   });
 }
@@ -92,7 +92,9 @@ export function blossomMaterial(uniforms) {
         if (uShape == 1) edge = 0.35 + 0.65 * pow(abs(cos(a * 2.5)), 2.0);
         if (uShape == 2) { vec2 q = mat2(cos(vSpin), -sin(vSpin), sin(vSpin), cos(vSpin)) * p; r = length(q * vec2(1.0, 3.6)); edge = 1.0; }
         if (r > edge) discard;
-        gl_FragColor = vec4(vColor * (uGlow + 0.25 * (1.0 - r)), 1.0);
+        // 亮色花瓣額外加亮，讓花簇中心發光
+        float core = smoothstep(0.7, 1.0, dot(vColor, vec3(0.333)));
+        gl_FragColor = vec4(vColor * (uGlow + 0.25 * (1.0 - r) + core * 0.35), 1.0);
       }`,
   });
 }
@@ -126,7 +128,7 @@ export function petalMaterial(uniforms) {
         vec2 p = gl_PointCoord * 2.0 - 1.0;
         p = mat2(cos(vSpin), -sin(vSpin), sin(vSpin), cos(vSpin)) * p;
         if (length(p * vec2(1.0, 1.9)) > 1.0 || vAlpha <= 0.0) discard;
-        gl_FragColor = vec4(uColorC * 0.82, vAlpha * 0.9);
+        gl_FragColor = vec4(uColorC * 0.68, vAlpha * 0.9);
       }`,
   });
 }

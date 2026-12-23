@@ -3,17 +3,27 @@ import * as THREE from 'three';
 import { mulberry32 } from '../audio/random.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
+const CROWN = new THREE.Vector3(0, 2.7, 0);
 
 const SHAPE = {
-  sakura: { seed: 7, len: 1.55, radius: 0.46, depth: 8, spread: 0.82, flat: 0.3 },
-  plum: { seed: 19, len: 1.35, radius: 0.38, depth: 7, spread: 1.05, flat: 0.35 },
-  maple: { seed: 29, len: 1.45, radius: 0.4, depth: 8, spread: 0.72, flat: 0.35 },
+  sakura: { seed: 7, len: 1.55, radius: 0.46, depth: 8, spread: 0.85, lift: 0 },
+  plum: { seed: 19, len: 1.35, radius: 0.38, depth: 7, spread: 1.05, lift: -0.05 },
+  maple: { seed: 29, len: 1.45, radius: 0.4, depth: 8, spread: 0.75, lift: 0 },
   bamboo: { seed: 41 },
 };
 
+/** 樹形（竹子不適用） */
+export const FORMS = [
+  { id: 'round', name: '蓬鬆圓冠', flat: 0, spread: 0.95, lift: 0.04, len: 0.98, radial: 0.75 },
+  { id: 'umbrella', name: '平展傘形', flat: 0.36, spread: 1.1, lift: 0, len: 1 },
+  { id: 'weeping', name: '垂枝', flat: 0.2, spread: 1.05, lift: 0.14, len: 0.95, droop: true },
+  { id: 'tall', name: '高聳', flat: 0, spread: 0.68, lift: 0.34, len: 1.06 },
+];
+
 /** 回傳 { segments, tips }；每個枝段有生長起訖時間 t0、t1（0~1）。 */
-export function buildSkeleton(kind) {
+export function buildSkeleton(kind, formId = 'round') {
   const shape = SHAPE[kind];
+  const form = FORMS.find((f) => f.id === formId) ?? FORMS[0];
   const rnd = mulberry32(shape.seed);
   const jitter = (s) => new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(s);
   const segments = [];
@@ -46,21 +56,41 @@ export function buildSkeleton(kind) {
       const d = len * (depth < 2 ? 1.25 : 1);
       segments.push({ a: from, b: mid, r0: radius, r1: radius * 0.85, t0: t, t1: t + d / 2, depth });
       segments.push({ a: mid, b: end, r0: radius * 0.85, r1: radius * 0.68, t0: t + d / 2, t1: t + d, depth });
-      if (depth >= shape.depth - 3) tips.push({ p: mid, t: t + d / 2 });
+      if (depth >= shape.depth - (form.radial ? 4 : 3)) tips.push({ p: mid, t: t + d / 2 });
       if (depth >= shape.depth) { tips.push({ p: end, t: t + d }); return; }
       const count = depth === 0 ? 3 : 2 + (rnd() < 0.4 ? 1 : 0);
       const turn = rnd() * Math.PI * 2;
       for (let i = 0; i < count; i++) {
         const a = turn + (i / count) * Math.PI * 2;
         const next = dir.clone()
-          .addScaledVector(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), shape.spread)
+          .addScaledVector(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), shape.spread * form.spread)
           .add(jitter(0.55));
-        next.y += depth < 3 ? 0.45 : 0.12;
-        next.y *= depth > 2 ? 1 - shape.flat * 0.6 : 1;
+        next.y += (depth < 3 ? 0.45 : 0.12) + shape.lift + (depth > 0 && depth < 5 ? form.lift : 0);
+        next.y *= depth > 2 ? 1 - form.flat : 1;
+        // 由樹冠中心向外輻射生長，形成圓弧狀外形（含下緣垂下的枝）
+        if (form.radial && depth >= 2) next.normalize().addScaledVector(end.clone().sub(CROWN).normalize(), form.radial);
         grow(end, next.normalize(), len * (0.74 + rnd() * 0.1), radius * 0.62, depth + 1, t + d);
       }
     };
-    grow(new THREE.Vector3(), new THREE.Vector3(0.08, 1, 0).normalize(), shape.len, shape.radius, 0, 0);
+    grow(new THREE.Vector3(), new THREE.Vector3(0.08, 1, 0).normalize(), shape.len * form.len, shape.radius, 0, 0);
+    if (form.droop) {
+      // 垂枝：部分枝梢再往下垂出細長的枝條
+      for (const tip of tips.filter((_, i) => i % 7 === 0)) {
+        let p = tip.p;
+        let time = tip.t;
+        const out = new THREE.Vector3(p.x, 0, p.z).normalize().multiplyScalar(0.16);
+        const drop = Math.max(0.12, (p.y - 1.1) / (6 + rnd() * 5));
+        for (let j = 0; j < 5; j++) {
+          const q = p.clone().addScaledVector(out, 1 - j / 5).add(jitter(0.08));
+          q.y -= drop * (0.5 + j * 0.25);
+          if (q.y < 0.6) break;
+          segments.push({ a: p, b: q, r0: 0.012, r1: 0.008, t0: time, t1: time + 0.25, depth: 9 });
+          time += 0.25;
+          p = q;
+          tips.push({ p, t: time, hanging: true });
+        }
+      }
+    }
   }
 
   const max = Math.max(...segments.map((s) => s.t1));
@@ -133,23 +163,56 @@ export function buildGeometry({ segments }) {
   return { solid: toGeometry(solid, index), wire: toGeometry(wire) };
 }
 
-/** 花（或葉）：聚集在枝梢周圍，aBirth 為 0~1 的綻放順序。 */
-export function buildBlossoms({ tips }, count, seed = 3, scatter = 0.3) {
+/** 沿圓弧樹冠排列的大花團，補出蓬鬆的雲朵狀外形。 */
+function domeLobes(tips, rnd) {
+  const reach = tips.map((t) => Math.hypot(t.p.x, t.p.z)).sort((a, b) => a - b);
+  const R = reach[Math.floor(reach.length * 0.85)];
+  const top = Math.max(...tips.map((t) => t.p.y));
+  const rings = [
+    { n: 9, d: 0.76, y: top - R * 0.72, r: 0.27 },
+    { n: 5, d: 0.42, y: top - R * 0.62, r: 0.24 },
+    { n: 7, d: 0.58, y: top - R * 0.3, r: 0.29 },
+    { n: 3, d: 0.22, y: top - R * 0.02, r: 0.29 },
+  ];
+  return rings.flatMap((ring) => Array.from({ length: ring.n }, (_, i) => {
+    const a = (i / ring.n) * Math.PI * 2 + rnd() * 0.6;
+    const d = R * ring.d * (0.85 + rnd() * 0.3);
+    return {
+      p: new THREE.Vector3(Math.cos(a) * d, ring.y + (rnd() - 0.5) * R * 0.2, Math.sin(a) * d),
+      r: R * ring.r * (0.8 + rnd() * 0.45),
+      t: 0.85 + rnd() * 0.15,
+      light: rnd(),
+    };
+  }));
+}
+
+/** 花（或葉）：大部分聚成一團團花簇，其餘散在枝梢；aBirth 為 0~1 的綻放順序。 */
+export function buildBlossoms({ tips }, count, seed = 3, scatter = 0.3, dome = false) {
   const rnd = mulberry32(seed);
+  const lobes = dome ? domeLobes(tips, rnd) : [];
   const position = new Float32Array(count * 3);
   const birth = new Float32Array(count);
   const tone = new Float32Array(count);
   const size = new Float32Array(count);
+  const clumps = tips.filter((t) => !t.hanging).filter(() => rnd() < 0.07)
+    .map((t) => ({ ...t, r: scatter * (1.1 + rnd() * 1.2), light: rnd() }));
   for (let i = 0; i < count; i++) {
-    const tip = tips[Math.floor(rnd() * tips.length)];
-    const r = scatter * Math.cbrt(rnd());
+    const lobed = lobes.length > 0 && rnd() < 0.5;
+    const clumped = lobed || (clumps.length > 0 && rnd() < 0.62);
+    const pool = lobed ? lobes : clumped ? clumps : tips;
+    const source = pool[Math.floor(rnd() * pool.length)];
+    const radius = clumped ? source.r : scatter * (source.hanging ? 0.45 : 0.9);
+    // 花團偏向表面分布，輪廓才會一球一球分明
+    const r = radius * (lobed ? 0.45 + 0.55 * Math.sqrt(rnd()) : Math.cbrt(rnd()));
     const a = rnd() * Math.PI * 2;
     const y = rnd() * 2 - 1;
     const h = Math.sqrt(1 - y * y);
-    position.set([tip.p.x + Math.cos(a) * h * r, tip.p.y + y * r * 0.8, tip.p.z + Math.sin(a) * h * r], i * 3);
-    birth[i] = tip.t * 0.6 + rnd() * 0.4;
-    tone[i] = rnd();
-    size[i] = 0.6 + rnd() * 0.8;
+    position.set([source.p.x + Math.cos(a) * h * r, source.p.y + y * r * 0.75, source.p.z + Math.sin(a) * h * r], i * 3);
+    birth[i] = source.t * 0.6 + rnd() * 0.4;
+    // 花簇上緣偏亮、下緣偏深，做出層次
+    const shade = clumped ? 0.42 + y * (r / radius) * 0.42 + (source.light - 0.5) * 0.3 : 0.3;
+    tone[i] = Math.min(1, Math.max(0, shade + (rnd() - 0.5) * 0.45));
+    size[i] = 0.55 + rnd() * 0.85;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
