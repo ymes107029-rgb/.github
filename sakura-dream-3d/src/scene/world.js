@@ -1,75 +1,147 @@
 import * as THREE from 'three';
-import { createPlant } from './plants.js';
-import { GROW_SECONDS, crossed } from './growth.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mulberry32 } from '../audio/random.js';
+import { GROW_SECONDS, crossed, span } from './growth.js';
+import { buildSkeleton, buildGeometry, buildBlossoms } from './tree.js';
+import { woodMaterial, wireMaterial, blossomMaterial, petalMaterial } from './materials.js';
+import { FOLIAGE, LEAF_SHAPE, SKY } from './palette.js';
 
-const SKIES = {
-  spring: { sky: 0xbfe3f5, ground: 0x9fcf83, sun: 1.9, amb: 1.3 },
-  summer: { sky: 0x8fd0f2, ground: 0x6fb35a, sun: 2.3, amb: 1.2 },
-  autumn: { sky: 0xf3d2ae, ground: 0xc9a262, sun: 1.8, amb: 1.1 },
-  winter: { sky: 0xc9d6e3, ground: 0xeef3f8, sun: 1.3, amb: 1.4 },
-  night: { sky: 0x101535, ground: 0x2a3550, sun: 0.45, amb: 0.55 },
-};
+const TREE_TOP = 9;
 
-function points(count, spread, height, color, size) {
+function points(count, spread, height, color, size, seed) {
+  const rnd = mulberry32(seed);
   const pos = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) pos.set([(Math.random() - 0.5) * spread, Math.random() * height, (Math.random() - 0.5) * spread], i * 3);
+  for (let i = 0; i < count; i++) pos.set([(rnd() - 0.5) * spread, rnd() * height, (rnd() - 0.5) * spread], i * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  return new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.85 }));
+  return new THREE.Points(geo, new THREE.PointsMaterial({ color, size, transparent: true, opacity: 0.85, fog: false }));
+}
+
+/** 低多邊形石頭與光環 */
+function createRocks() {
+  const rnd = mulberry32(5);
+  const group = new THREE.Group();
+  const solidMat = new THREE.MeshStandardMaterial({ color: 0x4a3c48, flatShading: true, roughness: 0.95, transparent: true });
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x55ff8a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  for (let i = 0; i < 16; i++) {
+    const geo = new THREE.IcosahedronGeometry(0.16 + rnd() * 0.22, 0);
+    const a = (i / 16) * Math.PI * 2 + rnd() * 0.5;
+    const d = 0.55 + rnd() * 1.1;
+    const solid = new THREE.Mesh(geo, solidMat);
+    solid.position.set(Math.cos(a) * d, 0.08, Math.sin(a) * d);
+    solid.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+    solid.scale.y = 0.7;
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), lineMat);
+    wire.position.copy(solid.position);
+    wire.rotation.copy(solid.rotation);
+    wire.scale.copy(solid.scale);
+    group.add(solid, wire);
+  }
+  const ring = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(Array.from({ length: 128 }, (_, i) => {
+      const a = (i / 128) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(a) * 2.2, 0.02, Math.sin(a) * 2.2);
+    })),
+    lineMat,
+  );
+  group.add(ring);
+  return { group, solidMat, lineMat };
 }
 
 export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
+  renderer.setPixelRatio(ratio);
+  renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x667755, 1.3);
-  const sun = new THREE.DirectionalLight(0xfff2e0, 1.9);
-  sun.position.set(5, 9, 6);
-  sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 8, bottom: -4 });
+  scene.background = new THREE.Color(0x000000);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  const hemi = new THREE.HemisphereLight(0xd8c8ff, 0x100808, 1.1);
+  const sun = new THREE.DirectionalLight(0xffdde8, 1.6);
+  sun.position.set(5, 8, 6);
   scene.add(hemi, sun);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(24, 64), new THREE.MeshStandardMaterial({ roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  const stars = points(400, 60, 25, 0xffffff, 0.12);
-  stars.position.set(0, 4, -20);
-  const snow = points(700, 14, 9, 0xffffff, 0.07);
-  const rain = points(900, 14, 9, 0x9cc4ee, 0.045);
-  scene.add(ground, stars, snow, rain);
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(ratio);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.35, 0.55);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
-  const petals = [];
-  const petalMat = new THREE.MeshBasicMaterial({ color: 0xffc4d6, side: THREE.DoubleSide });
-  const petalGeo = new THREE.CircleGeometry(0.055, 6);
-  for (let i = 0; i < 70; i++) {
-    const m = new THREE.Mesh(petalGeo, petalMat);
-    m.userData.phase = Math.random() * 10;
-    m.position.y = -1;
-    petals.push(m);
-    scene.add(m);
-  }
-  const resetPetal = (m, high) => m.position.set((Math.random() - 0.5) * 4, high ? 2 + Math.random() * 2.5 : Math.random() * 4.5, (Math.random() - 0.5) * 4);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.MeshStandardMaterial({ roughness: 1, transparent: true }));
+  ground.rotation.x = -Math.PI / 2;
+  const rocks = createRocks();
+  const stars = points(350, 70, 30, 0xffffff, 0.09, 1);
+  stars.position.set(0, -2, -22);
+  const snow = points(900, 16, TREE_TOP, 0xffffff, 0.05, 2);
+  const rain = points(1100, 16, TREE_TOP, 0x86b4e8, 0.035, 3);
+  scene.add(ground, rocks.group, stars, snow, rain);
+
+  const u = {
+    uGrow: { value: 0 }, uWood: { value: -1 }, uBloom: { value: 0 }, uFall: { value: 0 }, uTime: { value: 0 },
+    uWind: { value: 0.3 }, uDrift: { value: 0.1 }, uScale: { value: 600 }, uPoint: { value: 0.085 }, uShape: { value: 0 },
+    uGlow: { value: 0.74 }, uBark: { value: new THREE.Color(0x38241f) }, uRim: { value: new THREE.Color() },
+    uColorA: { value: new THREE.Color() }, uColorB: { value: new THREE.Color() }, uColorC: { value: new THREE.Color() },
+  };
+  const materials = { wood: woodMaterial(u), wire: wireMaterial(u), blossom: blossomMaterial(u), petal: petalMaterial(u) };
 
   const state = { kind: 'sakura', season: 'spring', night: false, growth: 0, wind: 0.3, paused: false, rain: false, snow: false, time: 0 };
-  let plant = createPlant(state.kind);
-  scene.add(plant.group);
-  let dirty = true;
-  let petalClock = 0;
-  const orbit = { yaw: 0.5, pitch: 0.18, dist: 11 };
+  let plant = null;
+  let top = 6;
+  let radius = 4; // 樹冠半徑，用來讓窄螢幕也能完整入鏡
 
-  function applySky() {
-    const s = SKIES[state.night ? 'night' : state.season];
-    scene.background = new THREE.Color(s.sky);
-    scene.fog = new THREE.Fog(s.sky, 16, 42);
-    ground.material.color.setHex(state.night && state.season === 'winter' ? 0x8592ad : s.ground);
-    sun.intensity = s.sun;
-    hemi.intensity = s.amb;
-    stars.visible = state.night;
-    stars.material.fog = false;
-    petalMat.color.setHex(state.season === 'autumn' ? plant.autumnColor : plant.flowerColor);
-    dirty = true;
+  function buildPlant(kind) {
+    plant?.group.traverse((o) => o.geometry?.dispose());
+    if (plant) scene.remove(plant.group);
+    const skeleton = buildSkeleton(kind);
+    const { solid, wire } = buildGeometry(skeleton);
+    const count = Math.round((kind === 'bamboo' ? 7000 : kind === 'plum' ? 12000 : 34000) * (small ? 0.55 : 1));
+    const flowers = buildBlossoms(skeleton, count, 3, kind === 'bamboo' ? 0.35 : 0.36);
+    top = Math.max(...skeleton.tips.map((t) => t.p.y));
+    radius = Math.max(...skeleton.tips.map((t) => Math.hypot(t.p.x, t.p.z)));
+
+    const rnd = mulberry32(11);
+    const petalCount = small ? 700 : 1400;
+    const pos = new Float32Array(petalCount * 3);
+    const seeds = new Float32Array(petalCount);
+    for (let i = 0; i < petalCount; i++) {
+      const tip = skeleton.tips[Math.floor(rnd() * skeleton.tips.length)].p;
+      pos.set([tip.x + (rnd() - 0.5), Math.max(1, tip.y), tip.z + (rnd() - 0.5)], i * 3);
+      seeds[i] = rnd();
+    }
+    const petals = new THREE.BufferGeometry();
+    petals.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    petals.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+
+    const group = new THREE.Group();
+    const parts = [
+      new THREE.Mesh(solid, materials.wood),
+      new THREE.LineSegments(wire, materials.wire),
+      new THREE.Points(flowers, materials.blossom),
+      new THREE.Points(petals, materials.petal),
+    ];
+    for (const part of parts) { part.frustumCulled = false; group.add(part); }
+    scene.add(group);
+    plant = { group, flowers, count };
+    u.uShape.value = LEAF_SHAPE[kind];
+    u.uBark.value.setHex(kind === 'bamboo' ? 0x4f7a34 : 0x38241f);
+  }
+
+  function applyLook() {
+    const mood = SKY[state.night ? 'night' : state.season];
+    const foliage = FOLIAGE[state.kind][state.season];
+    scene.background.setHex(mood.sky);
+    ground.material.color.setHex(mood.ground);
+    u.uRim.value.setHex(mood.rim);
+    [u.uColorA, u.uColorB, u.uColorC].forEach((c, i) => c.value.setHex(foliage.colors[i]));
+    plant.flowers.setDrawRange(0, Math.floor(plant.count * foliage.density));
+    stars.material.opacity = state.night ? 1 : 0.55;
+    stars.material.size = state.night ? 0.085 : 0.065;
+    u.uGlow.value = state.night ? 0.66 : 0.74;
   }
 
   function fall(cloud, speed, dt) {
@@ -77,53 +149,82 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     for (let i = 0; i < p.count; i++) {
       let y = p.getY(i) - speed * dt;
       let x = p.getX(i) + state.wind * 1.5 * dt;
-      if (y < 0) y += 9;
-      if (x > 7) x -= 14;
+      if (y < 0) y += TREE_TOP;
+      if (x > 8) x -= 16;
       p.setY(i, y);
       p.setX(i, x);
     }
     p.needsUpdate = true;
   }
 
+  /** 由成長值推導所有畫面參數 */
+  function applyGrowth() {
+    const g = state.growth;
+    u.uGrow.value = span(g, 0.02, 0.4) * 1.08 - 0.001;
+    const wood = span(g, 0.42, 0.57);
+    u.uWood.value = wood >= 1 ? 20 : wood <= 0 ? -1 : wood * (top + 0.6);
+    u.uBloom.value = span(g, 0.56, 0.86);
+    u.uFall.value = span(g, 0.8, 0.95);
+    const solid = span(g, 0.42, 0.52);
+    ground.material.opacity = solid;
+    ground.visible = solid > 0;
+    rocks.solidMat.opacity = solid;
+    rocks.lineMat.opacity = (1 - solid) * span(g, 0, 0.04);
+    stars.visible = state.night || g > 0.5;
+    bloom.strength = 0.6 - 0.32 * span(g, 0.52, 0.68) + 0.08 * span(g, 0.85, 1);
+  }
+
+  let petalClock = 0;
   function step(dt) {
     state.time += dt;
+    u.uTime.value = state.time;
     if (state.growth < 1) {
       const before = state.growth;
       state.growth = Math.min(1, state.growth + dt / GROW_SECONDS);
       for (const m of crossed(before, state.growth)) onMilestone(m);
-      dirty = true;
     }
-    const sway = Math.sin(state.time * 1.3) * 0.5 + Math.sin(state.time * 2.9) * 0.2;
-    plant.group.rotation.z = sway * 0.02 * (0.2 + state.wind * 2);
-
-    const petalsOn = state.growth > 0.8 && state.season !== 'winter' && state.kind !== 'bamboo';
-    for (const m of petals) {
-      if (!petalsOn) { m.visible = false; continue; }
-      if (!m.visible) { m.visible = true; resetPetal(m, false); }
-      m.position.y -= (0.35 + (m.userData.phase % 1) * 0.3) * dt;
-      m.position.x += (state.wind * 1.8 + Math.sin(state.time * 2 + m.userData.phase) * 0.3) * dt;
-      m.rotation.set(state.time * 1.5 + m.userData.phase, state.time + m.userData.phase, 0);
-      if (m.position.y < 0 || m.position.x > 7) resetPetal(m, true);
-    }
-    if (petalsOn) {
+    if (u.uFall.value > 0.5) {
       petalClock += dt * (0.5 + state.wind);
       if (petalClock > 4) { petalClock = 0; onPetal(); }
     }
     snow.visible = state.snow;
     rain.visible = state.rain;
     if (state.snow) fall(snow, 0.7, dt);
-    if (state.rain) fall(rain, 7, dt);
+    if (state.rain) fall(rain, 8, dt);
   }
 
+  // 鏡頭：隨成長拉遠，滿開後緩緩推近；使用者拖曳與縮放疊加在上面
+  const orbit = { yaw: 0.35, pitch: 0.07, zoom: 1 };
   let inset = 0; // 畫面底部被面板蓋住的高度
+  function placeCamera(dt) {
+    const g = state.growth;
+    if (!state.paused && !drag) orbit.yaw += dt * 0.035;
+    const open = span(g, 0.03, 0.42);
+    const push = span(g, 0.82, 1);
+    const ease = (x) => x * x * (3 - 2 * x);
+    // 讓整個樹冠寬度放得進畫面所需的距離
+    const fit = (radius * 1.04) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+    const full = Math.max(12.5, top * 2.3, Math.min(fit, 24));
+    const dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom;
+    const target = 0.9 + ease(open) * (top * 0.39);
+    camera.position.set(
+      Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * dist,
+      target * 0.7 + Math.sin(orbit.pitch) * dist,
+      Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * dist,
+    );
+    camera.lookAt(0, target, 0);
+  }
+
   function resize() {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
     camera.aspect = w / h;
     if (inset) camera.setViewOffset(w, h, 0, inset / 2, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    u.uScale.value = (h * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
   }
 
   let last = performance.now();
@@ -131,15 +232,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!state.paused) step(dt);
-    if (dirty) { plant.update(state.growth, state.season); dirty = false; }
-    const far = camera.aspect < 1 ? 1.35 : 1;
-    camera.position.set(
-      Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist * far,
-      2.3 + Math.sin(orbit.pitch) * orbit.dist * far,
-      Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist * far,
-    );
-    camera.lookAt(0, camera.aspect < 1 ? 1.6 : 2.2, 0);
-    renderer.render(scene, camera);
+    applyGrowth();
+    placeCamera(dt);
+    composer.render();
     requestAnimationFrame(frame);
   }
 
@@ -152,7 +247,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     const dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy);
     orbit.yaw -= dx * 0.006;
-    orbit.pitch = Math.max(0.02, Math.min(0.7, orbit.pitch + dy * 0.004));
+    orbit.pitch = Math.max(0, Math.min(0.6, orbit.pitch + dy * 0.004));
     drag.x = e.clientX;
     drag.y = e.clientY;
   });
@@ -161,37 +256,29 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     if (drag && drag.moved < 8) {
       const r = canvas.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      // 樹枝很細，以植物整體的包圍範圍判定點擊
-      const box = new THREE.Box3(new THREE.Vector3(-2.2, 0, -2.2), new THREE.Vector3(2.2, 0.4 + 4.8 * state.growth, 2.2));
+      const box = new THREE.Box3(new THREE.Vector3(-2.5, 0, -2.5), new THREE.Vector3(2.5, 0.8 + top * span(state.growth, 0, 0.4), 2.5));
       if (ray.ray.intersectsBox(box)) onClick();
     }
     drag = null;
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.dist = Math.max(6, Math.min(18, orbit.dist + e.deltaY * 0.01)); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.zoom = Math.max(0.6, Math.min(1.6, orbit.zoom + e.deltaY * 0.001)); }, { passive: false });
 
+  buildPlant(state.kind);
+  applyLook();
   new ResizeObserver(resize).observe(canvas);
   resize();
-  applySky();
   requestAnimationFrame(frame);
 
   return {
     state,
-    setPlant(kind) {
-      scene.remove(plant.group);
-      plant.dispose();
-      state.kind = kind;
-      plant = createPlant(kind);
-      scene.add(plant.group);
-      state.growth = 0;
-      applySky();
-    },
-    setSeason(season, night) { state.season = season; state.night = night; applySky(); },
-    setWind(v) { state.wind = v; },
+    setPlant(kind) { state.kind = kind; buildPlant(kind); state.growth = 0; applyLook(); },
+    setSeason(season, night) { state.season = season; state.night = night; applyLook(); },
+    setWind(v) { state.wind = v; u.uWind.value = v; u.uDrift.value = v * 0.6; },
     setInset(px) { inset = px; resize(); },
     setWeather(rainOn, snowOn) { state.rain = rainOn; state.snow = snowOn; },
     setPaused(p) { state.paused = p; },
-    replant() { state.growth = 0; dirty = true; },
-    setGrowth(g) { state.growth = g; dirty = true; },
+    replant() { state.growth = 0; },
+    setGrowth(g) { state.growth = g; },
   };
 }

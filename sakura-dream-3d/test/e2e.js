@@ -55,6 +55,9 @@ await page.click('#start-sound');
 await wait(2000);
 s = await state(page);
 check(s.ctx === 'running' && s.playing, '按下開始後播放', s.ctx);
+await page.screenshot({ path: `${out}desktop-clean.png` });
+await page.click('[data-panel="garden"]');
+await page.click('[data-panel="player"]');
 let v = await level(page);
 check(v > 0.005, '主輸出有聲音訊號', v.toFixed(4));
 check(s.position > 1, '播放進度前進', s.position.toFixed(1));
@@ -199,18 +202,26 @@ await page.click('#auto');
 await page.click('#seasons [data-id="winter"]');
 check((await state(page)).trackId === 'piano-1', '關閉自動切換後不換曲');
 
-for (const [id, growth] of [['sakura', 1], ['plum', 1], ['maple', 1], ['bamboo', 1]]) {
-  await page.evaluate(() => { const a = window.sakura.audio; a.setAuto(false); });
-  if (await page.$eval(`#plants [data-id="${id}"]`, (b) => b.getAttribute('aria-pressed') !== 'true')) await page.click(`#plants [data-id="${id}"]`);
-  await page.click(`#seasons [data-id="${{ sakura: 'spring', plum: 'winter', maple: 'autumn', bamboo: 'summer' }[id]}"]`);
-  await page.evaluate((g) => window.sakura.world.setGrowth(g), growth);
-  await wait(900);
-  await page.screenshot({ path: `${out}${id}.png` });
+await page.evaluate(() => window.sakura.audio.setAuto(false));
+const shot = async (name, growth, wait_ = 900) => {
+  await page.evaluate((g) => { window.sakura.world.setPaused(false); window.sakura.world.setGrowth(g); }, growth);
+  await wait(wait_);
+  await page.screenshot({ path: `${out}${name}.png` });
+};
+const closePanels = async () => { for (const n of ['garden', 'player']) await page.click(`[data-panel="${n}"]`); };
+const pick = async (sel) => { await closePanels(); await page.click(sel); await closePanels(); };
+if (await page.$eval('#plants [data-id="sakura"]', (b) => b.getAttribute('aria-pressed') !== 'true')) await page.click('#plants [data-id="sakura"]');
+await page.click('#seasons [data-id="spring"]');
+await closePanels();
+for (const [name, g] of [['s1-sprout', 0.08], ['s2-skeleton', 0.34], ['s3-wood', 0.48], ['s4-blossom', 0.72], ['s5-petals', 0.97]]) await shot(name, g);
+for (const [id, season] of [['plum', 'winter'], ['maple', 'autumn'], ['bamboo', 'summer']]) {
+  await closePanels();
+  await page.click(`#plants [data-id="${id}"]`);
+  await page.click(`#seasons [data-id="${season}"]`);
+  await closePanels();
+  await shot(id, 0.97);
 }
-await page.click('#night');
-await wait(600);
-await page.screenshot({ path: `${out}night.png` });
-
+await closePanels();
 await setSlider('[data-volume="master"]', 33);
 await page.reload();
 await page.waitForFunction(() => window.sakura);

@@ -2,6 +2,10 @@
 
 3D 植物成長網頁（櫻花、梅花、楓樹、竹子），含完整音樂與環境音效系統。手機與電腦皆可使用。
 
+## 畫面
+黑色背景中分四階段成長（約 24 秒）：發光骨架 → 樹幹 → 開花 → 花瓣飄落。
+`src/scene/tree.js` 生成枝條，`materials.js` 是成長與花瓣著色器，`palette.js` 是四季配色。
+
 ## 執行
 ```bash
 npm start        # 開啟 http://localhost:8080（不需安裝套件）
@@ -22,4 +26,4 @@ ES 模組無法直接雙擊 `index.html` 開啟，需透過上面的伺服器或
 | `src/audio/sfx.js` | 8 種植物互動音效（每種植物音色不同） |
 | `src/audio/settings.js` | 音量與偏好設定保存 |
 
-`vendor/` 是 Three.js（MIT 授權，見 `vendor/THREE-LICENSE.txt`）。
+`vendor/` 是 Three.js 與其後製模組（MIT 授權，見 `vendor/THREE-LICENSE.txt`）。

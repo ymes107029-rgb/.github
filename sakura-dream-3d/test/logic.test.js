@@ -61,7 +61,8 @@ test('設定：儲存後可讀回；儲存空間壞掉不丟錯', () => {
 });
 test('成長里程碑只觸發一次', () => {
   assert.deepEqual(crossed(0, 0.02).map((m) => m.sfx), ['sprout']);
-  assert.deepEqual(crossed(0.02, 0.1), []);
+  assert.deepEqual(crossed(0.02, 0.09), []);
   assert.equal(crossed(0, 1).length, 8);
-  assert.equal(stageName(1), '滿開');
+  assert.equal(stageName(0), '骨架');
+  assert.equal(stageName(1), '飄落');
 });

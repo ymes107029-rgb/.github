@@ -6,7 +6,7 @@
 <title>Sakura Dream 3D</title>
 <meta name="claude:search" content="Sakura Dream 3D 是一個 3D 植物成長網頁，可觀看櫻花、梅花、楓樹、竹子從種子長到開花。附音樂播放器、自然環境音與植物互動音效，可切換四季與夜晚。">
 <link rel="stylesheet" href="./src/style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <canvas id="scene" aria-label="3D 植物場景，可拖曳旋轉、點擊植物"></canvas>
@@ -59,6 +59,8 @@
   <div class="row"><label class="check"><input type="checkbox" id="on-sfx"> 互動音效</label><input type="range" min="0" max="100" data-volume="sfx" aria-label="互動音效音量"></div>
   <button id="mute" class="wide" aria-pressed="false"></button>
 </section>
+
+<div id="stages" aria-label="成長階段"><ol></ol><span></span></div>
 
 <div id="welcome">
   <div class="card">

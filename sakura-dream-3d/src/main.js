@@ -1,7 +1,7 @@
 import { AudioSystem } from './audio/AudioSystem.js';
 import { PLANTS, SCENES } from './audio/data.js';
 import { createWorld } from './scene/world.js';
-import { stageName } from './scene/growth.js';
+import { stageName, stageIndex, STAGES, GROW_SECONDS } from './scene/growth.js';
 import { mountPlayer } from './ui/player.js';
 
 const $ = (id) => document.getElementById(id);
@@ -118,7 +118,8 @@ for (const toggle of document.querySelectorAll('[data-panel]')) {
     const open = target.classList.toggle('open');
     toggle.setAttribute('aria-expanded', open);
     for (const other of document.querySelectorAll('[data-panel]')) {
-      if (other === toggle || !open) continue;
+      // 寬螢幕可同時開兩個面板；手機一次只開一個
+      if (other === toggle || !open || window.innerWidth > 760) continue;
       $(other.dataset.panel).classList.remove('open');
       other.setAttribute('aria-expanded', false);
     }
@@ -149,6 +150,16 @@ window.addEventListener('resize', () => {
 // 手機鎖屏或切換 App 後，音訊可能被系統中斷，下次操作時恢復
 for (const type of ['pointerup', 'keydown']) window.addEventListener(type, () => audio.resumeContext());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) audio.resumeContext(); });
+
+const stageItems = STAGES.map((s) => Object.assign(document.createElement('li'), { textContent: s.name }));
+$('stages').firstElementChild.replaceChildren(...stageItems);
+setInterval(() => {
+  const g = world?.state.growth ?? 0;
+  const now = stageIndex(g);
+  stageItems.forEach((li, i) => { li.className = i < now ? 'done' : i === now ? 'now' : ''; });
+  $('stages').style.setProperty('--progress', `${g * 100}%`);
+  $('stages').lastElementChild.textContent = `00:${String(Math.floor(g * GROW_SECONDS)).padStart(2, '0')}`;
+}, 150);
 
 syncWeather();
 window.sakura = { audio, world }; // 供測試與除錯
