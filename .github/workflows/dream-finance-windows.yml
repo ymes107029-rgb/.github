@@ -31,7 +31,7 @@ jobs:
 
             # 用 Windows PowerShell 5.1 實際下載公告，跑兩次確認合併不重複
             $counts = foreach ($i in 1, 2) {
-              powershell -NoProfile -ExecutionPolicy RemoteSigned -File "$app\launch.ps1" -NoOpen
+              powershell -NoProfile -ExecutionPolicy RemoteSigned -File "$app\launch.ps1" -NoOpen | Out-Host
               if ($LASTEXITCODE -ne 0) { throw "公告下載失敗" }
               $text = [IO.File]::ReadAllText("$app\announcements.js")
               $d = $text -replace '^window\.DF_ANNOUNCEMENTS=', '' -replace ';$', '' | ConvertFrom-Json
