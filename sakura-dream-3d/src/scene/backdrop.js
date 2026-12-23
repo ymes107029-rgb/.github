@@ -148,7 +148,8 @@ export function createBackdrop() {
       sky.position.copy(camera.position);
       sky.rotation.y = yaw;
       uniforms.uTime.value = time;
-      animated[current.id]?.(time);
+      camera.updateMatrixWorld();
+      animated[current.id]?.(time, { camera, yaw, portrait: camera.aspect < 0.8 });
       if (current.id !== 'forest') return;
       const p = flyGeo.attributes.position;
       for (let i = 0; i < flies; i++) {

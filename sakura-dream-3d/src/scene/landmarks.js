@@ -56,9 +56,39 @@ function pagoda(x, floors, body, roof, light, z) {
   return g;
 }
 
+/** 和風霞雲：直式版面中墊在建築下方 */
+function kasumi(w) {
+  const g = new THREE.Group();
+  for (const [x, y, len, h] of [[0, -0.5, w * 1.5, 0.9], [-w * 0.35, -1.5, w, 0.7], [w * 0.4, -2.3, w * 0.8, 0.55]]) {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + (i / 12) * Math.PI; pts.push([x + len / 2 + Math.cos(a) * h / 2, y + Math.sin(a) * h / 2]); }
+    for (let i = 0; i <= 12; i++) { const a = Math.PI / 2 + (i / 12) * Math.PI; pts.push([x - len / 2 + Math.cos(a) * h / 2, y + Math.sin(a) * h / 2]); }
+    g.add(cut(pts, 0x8a4a62, 0.3, { transparent: true, opacity: 0.85 }));
+  }
+  return g;
+}
+
+const ray = new THREE.Vector3();
+const eye = new THREE.Vector3();
+const up = new THREE.Vector3(0, 1, 0);
+/** 螢幕座標投影到深度 z 的平面（遠景群組的座標系） */
+function unproject({ camera, yaw }, nx, ny, z) {
+  ray.set(nx, ny, 0.5).unproject(camera).sub(camera.position).applyAxisAngle(up, -yaw);
+  eye.copy(camera.position).applyAxisAngle(up, -yaw);
+  const k = (z - eye.z) / ray.z;
+  return [eye.x + ray.x * k, eye.y + ray.y * k];
+}
+/** 把物件底部中央釘在螢幕位置 (nx, ny)，高度佔 h 個螢幕單位 */
+function pin(view, object, nx, ny, h, designHeight, z, scale) {
+  const [x, y] = unproject(view, nx, ny, z);
+  object.position.set(x, y, z);
+  object.scale.setScalar(scale ?? (unproject(view, nx, ny + h, z)[1] - y) / designHeight);
+}
+
 function japan() {
   const g = new THREE.Group();
-  g.add(disc(-19, 25, 4.6, 0xa82c26, -72, 0.22)); // 紅日
+  const sun = disc(0, 0, 4.6, 0xa82c26, 0, 0.22); // 紅日
+  g.add(sun);
   // 富士山：凹弧山坡、平頂、鋸齒積雪線
   const profile = (x) => { const k = Math.max(0, 1 - Math.abs(x) / 34); return Math.min(27, 33 * k ** 1.55); };
   const fx = 7;
@@ -69,17 +99,36 @@ function japan() {
   for (let i = top.length - 1; i >= 0; i -= 3) bottom.push([top[i][0], 17.8 + [1.9, 0, 1.1, -0.5][(i / 3 | 0) % 4]]);
   g.add(cut([...top, ...bottom], 0xb6aecb, -65.8));
   g.add(ridge(hills(4.2, 2.4, 1), 0x1b1730, -52), ridge(hills(2.2, 1.1, 4), 0x130f22, -40));
-  g.add(pagoda(-15, 5, 0x5a1a1c, 0x14080e, 0xd99040, -36));
-  // 鳥居
+  // 五重塔與鳥居各自成組（原點在底部中央），直式畫面可以單獨搬動
+  const tower = new THREE.Group().add(pagoda(0, 5, 0x5a1a1c, 0x14080e, 0xd99040, 0));
   const red = 0x9a241b;
-  g.add(rect(13.2, 0, 0.6, 6.4, red, -30), rect(18.8, 0, 0.6, 6.4, red, -30), rect(16, 4.9, 7, 0.45, red, -30), rect(16, 4.9, 0.4, 1.6, red, -30));
-  g.add(cut([[11.6, 6.3], [20.4, 6.3], [21.2, 7.2], [10.8, 7.2]], red, -29.9), cut([[11, 7.2], [21, 7.2], [21.5, 7.6], [10.5, 7.6]], 0x1c0806, -29.8));
+  const gate = new THREE.Group().add(
+    rect(-2.8, 0, 0.6, 6.4, red, 0), rect(2.8, 0, 0.6, 6.4, red, 0), rect(0, 4.9, 7, 0.45, red, 0), rect(0, 4.9, 0.4, 1.6, red, 0),
+    cut([[-4.4, 6.3], [4.4, 6.3], [5.2, 7.2], [-5.2, 7.2]], red, 0.1), cut([[-5, 7.2], [5, 7.2], [5.5, 7.6], [-5.5, 7.6]], 0x1c0806, 0.2));
+  const clouds = [kasumi(7.5), kasumi(7.5)];
+  tower.add(clouds[0]);
+  gate.add(clouds[1]);
+  g.add(tower, gate);
   // 山腳的櫻花林
   const rnd = mulberry32(7);
   const blossoms = [];
   for (let i = 0; i < 1400; i++) { const cx = (Math.floor(rnd() * 18) - 9) * 4.4; blossoms.push([cx + (rnd() - 0.5) * 4, 2.3 + rnd() * rnd() * 2.2 + Math.sin(cx) * 0.6]); }
   g.add(dots(blossoms, 0x8c3f62, 0.42, -39));
-  return { group: g };
+  const layout = (t, view) => {
+    for (const cloud of clouds) cloud.visible = view.portrait;
+    if (view.portrait) {
+      // 螢幕座標（-1~1）：樹冠上方的左右兩角
+      pin(view, tower, -0.66, 0.46, 0.4, 12.75, -36);
+      pin(view, gate, 0.56, 0.5, 0.2, 7.6, -30);
+      pin(view, sun, 0.62, 0.84, 0.001, 0, -72, 0.55);
+    } else {
+      tower.position.set(-15, 0, -36);
+      gate.position.set(16, 0, -30);
+      sun.position.set(-19, 25, -72);
+      for (const part of [tower, gate, sun]) part.scale.setScalar(1);
+    }
+  };
+  return { group: g, update: layout };
 }
 
 function china() {
