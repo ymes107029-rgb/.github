@@ -18,3 +18,15 @@ export const COMBOS = [
   { id: 'c-maple', name: '楓樹', view: { plant: 'maple', season: 'autumn' }, effects: ['goldLeaves', 'sunrays', 'halo'], colors: { halo: '#ffaa50' } },
   { id: 'c-ice', name: '冰雪樹', view: { plant: 'sakura', season: 'winter', style: 'snow' }, effects: ['snow', 'crystals', 'halo', 'fog'], colors: { halo: '#70b8ff', fog: '#8098c0' } },
 ];
+
+// 極致華麗：只開特效，不更換目前的植物、背景和音樂。強度逐一調過，層次分明不搶主角。
+export const ULTIMATE = {
+  id: 'ultimate', name: '極致華麗',
+  effects: ['bloom', 'halo', 'sunrays', 'stardust', 'pixies', 'orbits', 'butterflies', 'petalRain', 'petalRibbon', 'petalCarpet',
+    'magicCircle', 'energyRings', 'dew', 'buds', 'sap', 'meteors', 'fireworks', 'lanterns', 'ripples', 'constellation', 'vignette', 'grade'],
+  levels: { bloom: 0.25, halo: 0.35, sunrays: 0.4, stardust: 0.9, pixies: 0.6, orbits: 0.6, butterflies: 0.7, petalRain: 0.55, petalRibbon: 0.35, petalCarpet: 0.8,
+    magicCircle: 0.55, energyRings: 0.25, dew: 0.6, buds: 0.35, sap: 0.5, lanterns: 0.7, ripples: 0.45, vignette: 0.8, grade: 0.45 },
+  colors: { sunrays: '#ffd2dc', pixies: '#ffe6b0', orbits: '#d0b8ff', butterflies: '#b8e4ff', petalRibbon: '#ffe4ee', magicCircle: '#e090ff', energyRings: '#ff9ad0', ripples: '#ffb8e0', grade: '#ffe0ee' },
+  // 手機省下最吃效能的幾項
+  skipOnSmall: ['sunrays', 'fireworks', 'constellation', 'grade'],
+};

@@ -1,6 +1,6 @@
 // 特效管理中心介面
 import { CATEGORIES, EFFECTS, byId } from './catalog.js';
-import { THEMES, COMBOS } from './presets.js';
+import { THEMES, COMBOS, ULTIMATE } from './presets.js';
 
 const MINE_KEY = 'sakura-dream-3d.vfx.mine.v1';
 const el = (tag, props = {}, ...children) => {
@@ -105,8 +105,9 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
 
   const usePreset = (preset) => {
     stopAuto();
-    applyPreset(preset);
-    vfx.setActive(preset.effects, preset.colors);
+    if (preset.view) applyPreset(preset);
+    const skip = vfx.world.small ? preset.skipOnSmall ?? [] : [];
+    vfx.setActive(preset.effects.filter((id) => !skip.includes(id)), preset.colors, preset.levels ?? {});
     showCategory(category);
     toast(preset.name);
   };
@@ -125,7 +126,7 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
   function step() {
     if (mode.value === 'themes') {
       const theme = THEMES[auto.index % THEMES.length];
-      vfx.setActive(theme.effects, theme.colors);
+      vfx.setActive(theme.effects, theme.colors, {});
     } else {
       const effects = EFFECTS.filter((e) => e.category === category);
       vfx.setActive([effects[auto.index % effects.length].id]);
@@ -133,7 +134,8 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
     auto.index++;
   }
   function startAuto() {
-    auto = { index: 0, before: [...vfx.active], colors: Object.fromEntries([...vfx.active].map((id) => [id, vfx.get(id).color])) };
+    const pick = (key) => Object.fromEntries([...vfx.active].map((id) => [id, vfx.get(id)[key]]));
+    auto = { index: 0, before: [...vfx.active], colors: pick('color'), levels: pick('intensity') };
     step();
     auto.timer = setInterval(step, Number(seconds.value) * 1000);
     autoButton.textContent = '⏹ 停止自動播放';
@@ -142,9 +144,9 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
   function stopAuto() {
     if (!auto) return;
     clearInterval(auto.timer);
-    const { before, colors } = auto;
+    const { before, colors, levels } = auto;
     auto = null;
-    vfx.setActive(before, colors);
+    vfx.setActive(before, colors, levels);
     autoButton.textContent = '▶ 自動播放';
     autoButton.ariaPressed = 'false';
   }
@@ -160,6 +162,7 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
   root.replaceChildren(
     el('h1', { textContent: '特效管理中心' }), count, banner,
     button('⛔ 關閉全部特效', () => { stopAuto(); vfx.disableAll(); }, { className: 'wide', id: 'vfx-off' }),
+    button('✨ 極致華麗（特效全開）', () => usePreset(ULTIMATE), { className: 'wide ultimate', id: 'ultimate' }),
     el('h2', { textContent: '五大主題（一鍵切換，含背景與音樂）' }),
     el('div', { className: 'chips', id: 'themes' }, ...THEMES.map((t) => button(t.name, () => usePreset(t)))),
     el('h2', { textContent: '組合範例' }),
@@ -170,7 +173,7 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
       const effects = [...vfx.active];
       let n = 1;
       while (mine.some((c) => c.name === `我的組合 ${n}`)) n++;
-      mine.push({ name: `我的組合 ${n}`, effects, colors: Object.fromEntries(effects.map((id) => [id, vfx.get(id).color])), view: currentView() });
+      mine.push({ name: `我的組合 ${n}`, effects, colors: Object.fromEntries(effects.map((id) => [id, vfx.get(id).color])), levels: Object.fromEntries(effects.map((id) => [id, vfx.get(id).intensity])), view: currentView() });
       saveMine();
       renderMine();
     }, { className: 'wide', id: 'save-combo' }), mineBox,

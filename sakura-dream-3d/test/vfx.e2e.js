@@ -108,6 +108,11 @@ for (const name of ['粉色夢幻', '魔法森林', '星空宇宙', '冰雪水�
   check(s.fx >= 6 && await page.evaluate(() => window.sakura.world.state.growth) === 1, `主題 ${name}（保留生長進度）`, `${s.fx} 種特效、曲目 ${s.track}`);
   await page.screenshot({ path: `${out}theme-${name}.png` });
 }
+await page.click('#ultimate');
+await wait(3000);
+const ult = await page.evaluate(() => ({ n: window.sakura.vfx.live.size, plant: window.sakura.world.state.plant ?? window.sakura.world.state.kind, bloom: window.sakura.vfx.get('bloom').intensity, small: window.sakura.world.small, p: window.sakura.vfx.particleCount }));
+check(ult.n === (ult.small ? 18 : 22) && ult.bloom === 0.25 && ult.p <= 24000, '極致華麗：一鍵全開且強度分級', JSON.stringify(ult));
+await page.screenshot({ path: `${out}ultimate.png` });
 for (const [name, size] of [['櫻花樹', 4], ['魔法樹', 4], ['楓樹', 3], ['冰雪樹', 4]]) {
   await page.click(`#combos button:has-text("${name}")`);
   check(await page.evaluate(() => window.sakura.vfx.live.size) === size, `組合 ${name}`);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { EFFECTS, byId } from './catalog.js';
-import { PARTICLES, SHAPES } from './particles.js';
+import { PARTICLES, SHAPES, SHAPE_HELPERS } from './particles.js';
 import { SCREEN } from './screen.js';
 import { OBJECTS } from './objects.js';
 import { mulberry32 } from '../audio/random.js';
@@ -66,10 +66,14 @@ export class VfxManager {
   enable(id) { if (byId[id] && !this.active.has(id)) { this.active.add(id); this.#sync(); this.#changed(); } }
   disable(id) { if (this.active.delete(id)) { this.#sync(); this.#changed(); } }
   disableAll() { this.active.clear(); this.previewing = null; this.#sync(); this.#changed(); }
-  setActive(ids, colors = {}) {
+  /** levels：有給就套用各特效強度（未列出的回到 1），沒給就保留使用者設定 */
+  setActive(ids, colors = {}, levels = null) {
     this.previewing = null;
     this.active = new Set(ids.filter((id) => byId[id]));
-    for (const id of this.active) this.get(id).color = colors[id] ?? byId[id].color;
+    for (const id of this.active) {
+      this.get(id).color = colors[id] ?? byId[id].color;
+      if (levels) this.params[id] = this.#clean(id, { ...this.get(id), intensity: levels[id] ?? 1 });
+    }
     this.#sync();
     this.#changed();
   }
@@ -87,6 +91,27 @@ export class VfxManager {
     for (const id of wanted) if (!this.live.has(id)) this.#create(id);
     this.#budget();
     this.#tilt();
+    this.#finish();
+    this.world.fx.calm = Math.min(1, Math.max(0, (this.live.size - 4) / 8));
+  }
+
+  /** 有特效時加一道高光柔化，疊很多層也不會整片爆白（保留色相） */
+  #finish() {
+    if (this.live.size && !this.finish) {
+      this.finish = new ShaderPass(new THREE.ShaderMaterial({
+        uniforms: { tDiffuse: { value: null } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+          void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; float peak = max(c.r, max(c.g, c.b)); float knee = 0.72;
+            if (peak > knee) { float soft = knee + (0.98-knee)*(1.0 - exp(-(peak-knee)/0.55)); c *= soft/peak; }
+            gl_FragColor = vec4(c, 1.0); }`,
+      }));
+      this.world.addPass(this.finish, -1);
+    } else if (!this.live.size && this.finish) {
+      this.world.removePass(this.finish);
+      this.finish.dispose();
+      this.finish = null;
+    }
   }
 
   /** 有地面類特效時讓鏡頭俯視，否則平視角度幾乎看不到地面 */
@@ -212,9 +237,10 @@ export class VfxManager {
         }`,
       fragmentShader: `
         uniform float uTime; varying vec2 q; varying float vA; varying vec3 vC; varying vec4 vS;
+        ${SHAPE_HELPERS}
         void main() {
           vec4 s = vS; float t = uTime; float m = 0.0;
-          ${def.boxy ? 'm = step(abs(q.x), 0.55 + 0.25*(1.0-abs(q.y))) * step(abs(q.y), 0.9) * (0.7 + 0.3*(1.0-abs(q.x)));' : SHAPES[def.shape]}
+          ${def.boxy ? 'float wd = 0.4 + 0.24*sqrt(max(0.0, 1.0-pow((q.y-0.15)/0.8, 2.0))); m = fill(abs(q.x), wd)*fill(abs(q.y-0.02), 0.72) + fill(abs(q.y+0.76),0.045)*fill(abs(q.x),0.3) + halo(q, 0.3);' : SHAPES[def.shape]}
           m *= vA;
           if (m <= 0.004) discard;
           gl_FragColor = vec4(vC, clamp(m, 0.0, 1.0));
@@ -261,7 +287,7 @@ export class VfxManager {
     const hit = this.env.hit.clone();
     hidden.forEach((fx) => { if (fx.handle.object) fx.handle.object.visible = false; });
     passes.forEach(([pass]) => { pass.enabled = false; });
-    Object.assign(this.world.fx, { bloom: 0, dolly: 0, lift: 0, tilt: FLOOR.has(id) ? 0.27 : 0 });
+    Object.assign(this.world.fx, { bloom: 0, dolly: 0, lift: 0, tilt: FLOOR.has(id) ? 0.27 : 0, calm: 0 });
     this.env.hit.set(1.2, this.env.plant().top * 0.6, 1.6);
 
     this.#create(id);

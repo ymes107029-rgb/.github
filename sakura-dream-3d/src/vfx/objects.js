@@ -113,7 +113,7 @@ export const OBJECTS = {
     m = (l + glyph*0.8 + spokes*0.7)*step(r, grow*3.6)*(0.75+0.25*sin(t*3.0)) ;`),
   energyRings: (env) => {
     const mat = glow(`float seg = step(0.35, noise(vec2(uv.x*40.0 - t*6.0, floor(t*3.0)))); m = 0.25 + 0.75*seg*(1.0 - abs(uv.y-0.5));`);
-    const meshes = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 96), mat); m.rotation.x = Math.PI / 2; return m; });
+    const meshes = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.007, 6, 128), mat); m.rotation.x = Math.PI / 2; return m; });
     return build(meshes, mat, (f) => meshes.forEach((m, i) => { const k = (f.t * 0.28 + i / 4) % 1; const p = env.plant(); m.position.y = 0.1 + k * (p.top + 0.6); const s = 0.6 + Math.sin(k * Math.PI) * p.radius; m.scale.set(s, s, 1 + 3 * (1 - k)); }));
   },
   orb: (env) => {

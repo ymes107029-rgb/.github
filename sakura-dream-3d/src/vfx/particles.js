@@ -1,27 +1,33 @@
 // 粒子特效：每個特效有自己的運動公式（move）、形狀（shape）與混色方式。
 // move 可用：s = 四個隨機值(vec4)、anchor = 植物上的點、t = 時間、u = uAge
 // 需設定：p 位置、size 大小、a 透明度；可改 c 顏色、ang 旋轉、sq 拉伸；flatQuad 使粒子平貼地面。
+// 形狀一律用 fill(值, 上限) 做抗鋸齒邊緣；halo(強度) 補一圈柔光。
+export const SHAPE_HELPERS = `
+  float fill(float v, float lim) { float w = fwidth(v)*0.9 + 0.012; return 1.0 - smoothstep(lim - w, lim + w, v); }
+  float halo(vec2 p, float k) { return exp(-dot(p,p)*4.5)*k; }`;
+
 export const SHAPES = {
-  glow: 'm = exp(-dot(q,q)*4.0);',
-  dot: 'm = smoothstep(1.0, 0.6, length(q));',
-  star4: 'm = exp(-abs(q.x*q.y)*26.0) * smoothstep(1.0, 0.1, length(q));',
-  star5: 'float an = atan(q.y,q.x); m = step(length(q), 0.45 + 0.5*pow(abs(cos(an*2.5)), 3.0));',
-  petal: 'm = step(length(q*vec2(1.7,1.0)), 1.0 - 0.35*step(0.55,q.y)*smoothstep(0.35,0.0,abs(q.x)));',
-  leaf: 'm = step(abs(q.x), 0.55*(1.0-q.y*q.y)) * (0.65 + 0.35*step(0.05,abs(q.x)));',
-  maple: 'float an = atan(q.x,q.y); m = step(length(q), 0.38 + 0.6*pow(abs(cos(an*2.5)), 5.0) + 0.06*cos(an*17.0));',
-  flake: 'float an = atan(q.y,q.x); float r = length(q); float arm = abs(sin(an*3.0))*r; m = step(r,0.95)*max(step(arm,0.09), step(abs(r-0.55),0.07)*step(arm,0.3));',
-  drop: 'm = step(length(vec2(q.x*(1.6+max(q.y,0.0)*2.5), q.y)), 0.9);',
-  streak: 'm = exp(-q.x*q.x*30.0) * smoothstep(1.0, -0.2, q.y) * smoothstep(-1.0, -0.6, q.y);',
-  dash: 'm = exp(-q.y*q.y*60.0) * smoothstep(1.0, 0.0, abs(q.x));',
+  glow: 'm = exp(-dot(q,q)*5.0)*0.75 + exp(-dot(q,q)*40.0)*0.6;',
+  dot: 'm = fill(length(q), 0.55) + halo(q, 0.45);',
+  star4: 'm = exp(-abs(q.x*q.y)*38.0) * smoothstep(1.0, 0.05, length(q)) + exp(-dot(q,q)*24.0)*0.7;',
+  star5: 'float an = atan(q.y,q.x); float r = length(q); m = fill(r, 0.34 + 0.4*pow(abs(cos(an*2.5)), 3.0))*(0.75+0.25*(1.0-r)) + halo(q, 0.35);',
+  petal: 'float notch = 0.3*smoothstep(0.45,0.95,q.y)*smoothstep(0.3,0.0,abs(q.x)); m = fill(length(q*vec2(1.6,1.0)) + notch, 0.95) * (0.72 + 0.28*smoothstep(-0.9,0.7,q.y)) * (1.0 - 0.18*smoothstep(0.05,0.0,abs(q.x))*step(q.y,0.2));',
+  leaf: 'float w = 0.55*(1.0-q.y*q.y); m = fill(abs(q.x) - w, 0.0) * (0.7 + 0.3*smoothstep(0.02,0.09,abs(q.x))) * (0.85 + 0.15*step(0.0,q.x));',
+  maple: 'float an = atan(q.x,q.y); float r = length(q); m = fill(r, 0.36 + 0.58*pow(abs(cos(an*2.5)), 5.0) + 0.06*cos(an*17.0)) * (0.7 + 0.3*(1.0-r) + 0.2*smoothstep(0.03,0.0,abs(sin(an*2.5))*r));',
+  flake: 'float an = atan(q.y,q.x); float r = length(q); float arm = abs(sin(an*3.0))*r; m = fill(r,0.95)*max(fill(arm,0.075), fill(abs(r-0.55),0.06)*fill(arm,0.3)) + halo(q, 0.3);',
+  drop: 'float d = length(vec2(q.x*(1.6+max(q.y,0.0)*2.5), q.y)); m = fill(d, 0.9)*(0.55+0.45*smoothstep(0.3,0.9,d)) + exp(-dot(q-vec2(-0.15,-0.35), q-vec2(-0.15,-0.35))*40.0)*0.6;',
+  streak: 'm = (exp(-q.x*q.x*45.0) + exp(-q.x*q.x*9.0)*0.3) * smoothstep(1.0, -0.2, q.y) * smoothstep(-1.0, -0.6, q.y);',
+  dash: 'm = (exp(-q.y*q.y*90.0) + exp(-q.y*q.y*14.0)*0.25) * smoothstep(1.0, 0.0, abs(q.x));',
   ring: 'm = smoothstep(0.14, 0.0, abs(length(q)-0.8));',
-  bubble: 'float r = length(q); m = step(r,0.9)*(smoothstep(0.55,0.9,r)*0.8 + 0.08) + exp(-dot(q-vec2(-0.35,0.4), q-vec2(-0.35,0.4))*40.0);',
-  heart: 'vec2 h = q*1.25; h.y -= 0.15; float x = h.x*h.x; float y = h.y - sqrt(abs(h.x))*0.55; m = step(x + y*y*1.4, 0.75);',
-  wing: 'float f = 0.25 + 0.75*abs(sin(t*9.0 + s.w*30.0)); vec2 w = vec2(abs(q.x)/f, q.y); m = max(step(length((w-vec2(0.45,0.3))*vec2(1.0,1.3)), 0.55), step(length((w-vec2(0.35,-0.4))*vec2(1.2,1.4)), 0.45)) + step(abs(q.x),0.05)*step(abs(q.y),0.6);',
-  seed: 'float an = atan(q.y-0.25,q.x); float r = length(q-vec2(0.0,0.25)); m = step(r,0.7)*step(abs(sin(an*9.0)),0.16) + step(abs(q.x),0.04)*step(q.y,0.25)*step(-0.9,q.y) + step(length(q+vec2(0.0,0.85)),0.1);',
-  diamond: 'm = step(abs(q.x)*1.8 + abs(q.y), 1.0) * (0.55 + 0.45*step(0.0, q.x*q.y));',
-  rune: 'vec2 g = floor((q*0.5+0.5)*vec2(3.0,5.0)); float on = step(0.45, fract(sin(dot(g, vec2(12.9,78.2)) + floor(s.w*40.0))*437.5)); m = max(on*step(abs(q.x),0.62)*step(abs(q.y),0.85), step(abs(length(q)-0.98),0.04));',
-  blade: 'm = step(abs(q.x - 0.25*q.y*q.y*sign(s.w-0.5)), 0.22*(0.5-q.y*0.5));',
-  shard: 'float an = atan(q.y,q.x); m = step(length(q), 0.3 + 0.65*step(0.86, abs(cos(an*3.0 + s.w*9.0))));',
+  bubble: 'float r = length(q); m = fill(r,0.9)*(smoothstep(0.55,0.9,r)*0.75 + 0.06) + exp(-dot(q-vec2(-0.35,0.4), q-vec2(-0.35,0.4))*40.0) + exp(-dot(q-vec2(0.3,-0.4), q-vec2(0.3,-0.4))*70.0)*0.5;',
+  heart: 'vec2 h = q*1.25; h.y -= 0.15; float x = h.x*h.x; float y = h.y - sqrt(abs(h.x))*0.55; m = fill(x + y*y*1.4, 0.72)*(0.8+0.2*q.y) + exp(-dot(q-vec2(-0.3,0.3), q-vec2(-0.3,0.3))*26.0)*0.35;',
+  // 蝴蝶：上大下小的翅膀、翅脈、邊緣亮點、細長身體與觸角
+  wing: 'float f = 0.3 + 0.7*abs(sin(t*9.0 + s.w*30.0)); vec2 w = vec2(abs(q.x)/f, q.y); vec2 a1 = w - vec2(0.06,0.05); float an1 = atan(a1.y,a1.x); float r1 = length(a1); float up = fill(r1, 0.98*pow(max(0.0, sin(clamp(an1*1.9, 0.0, 3.14159))), 0.45)); vec2 a2 = w - vec2(0.06,-0.02); float an2 = atan(a2.y,a2.x); float r2 = length(a2); float low = fill(r2, 0.72*pow(max(0.0, sin(clamp(-an2*2.0, 0.0, 3.14159))), 0.5)); float wings = max(up, low*0.85); float vein = smoothstep(0.82, 1.0, cos((q.y > 0.0 ? an1 : an2)*13.0))*0.3; float spot = fill(length(w - vec2(0.68,0.5)), 0.07) + fill(length(w - vec2(0.44,-0.42)), 0.05); m = wings*(0.35 + 0.65*smoothstep(0.1,0.85,length(w)) - vein) + spot*0.8 + fill(abs(q.x),0.035)*fill(abs(q.y+0.05),0.45) + fill(abs(abs(q.x)-(q.y-0.4)*0.45),0.012)*step(0.4,q.y)*step(q.y,0.85);',
+  seed: 'float an = atan(q.y-0.25,q.x); float r = length(q-vec2(0.0,0.25)); m = fill(r,0.7)*fill(abs(sin(an*9.0)),0.14) + fill(abs(q.x),0.03)*step(q.y,0.25)*step(-0.9,q.y) + fill(length(q+vec2(0.0,0.85)),0.1);',
+  diamond: 'm = fill(abs(q.x)*1.8 + abs(q.y), 1.0) * (0.55 + 0.45*step(0.0, q.x*q.y)) + halo(q, 0.35);',
+  rune: 'vec2 g = floor((q*0.5+0.5)*vec2(3.0,5.0)); float on = step(0.45, fract(sin(dot(g, vec2(12.9,78.2)) + floor(s.w*40.0))*437.5)); vec2 cell = abs(fract((q*0.5+0.5)*vec2(3.0,5.0))-0.5); m = max(on*fill(max(cell.x,cell.y),0.4)*step(abs(q.x),0.62)*step(abs(q.y),0.85), fill(abs(length(q)-0.95),0.035)) + halo(q, 0.2);',
+  blade: 'm = fill(abs(q.x - 0.25*q.y*q.y*sign(s.w-0.5)), max(0.0, 0.22*(0.5-q.y*0.5))) * (0.55+0.45*smoothstep(-1.0,1.0,q.y));',
+  shard: 'float an = atan(q.y,q.x); m = fill(length(q), 0.25 + 0.68*pow(abs(cos(an*3.0 + s.w*9.0)), 18.0)) + halo(q, 0.6);',
   puff: 'm = smoothstep(1.0, 0.0, length(q)); m *= m * (0.6 + 0.4*sin(q.x*5.0+s.w*20.0)*sin(q.y*4.0+t*0.4));',
 };
 
@@ -72,7 +78,7 @@ export const PARTICLES = {
   violetOrbs: P(160, 'glow', `float an = s.x*6.2832 + t*0.12*(s.w-0.5)*4.0; float r = uRadius*(0.35+s.y*1.0); float breathe = 0.6+0.4*sin(t*1.6+s.w*20.0);
     p = vec3(cos(an)*r, 0.5+s.z*uTop + sin(t*0.9+s.w*9.0)*0.4, sin(an)*r); size = (0.14+s.w*0.3)*breathe; a = 0.85*breathe;`),
   butterflies: P(40, 'wing', `float tt = t*0.45 + s.w*30.0; float r = uRadius*(0.5+s.y*0.8);
-    p = vec3(sin(tt*(0.8+s.x))*r, 0.8 + s.z*uTop + sin(tt*3.1)*0.5, cos(tt*(1.1-s.x*0.4))*r); size = 0.14+s.y*0.07; ang = sin(tt*2.0)*0.5; a = 0.85;`),
+    p = vec3(sin(tt*(0.8+s.x))*r, 0.8 + s.z*uTop + sin(tt*3.1)*0.5, cos(tt*(1.1-s.x*0.4))*r); size = 0.2+s.y*0.09; ang = sin(tt*2.0)*0.5; a = 0.85;`),
   runes: P(28, 'rune', `float i = floor(s.x*28.0); float an = i/28.0*6.2832 + t*0.3; float r = uRadius*1.05;
     p = vec3(cos(an)*r, uTop*0.42 + sin(an*3.0+t)*0.25, sin(an)*r); size = 0.24; a = 0.55+0.45*sin(t*2.5 + i);`, { even: true }),
 
@@ -124,7 +130,7 @@ export const PARTICLES = {
   glowGrass: P(1800, 'blade', `float r = 0.9 + sqrt(s.y)*4.6; float an = s.x*6.2832; float h = 0.14+s.w*0.22; float wave = sin(t*1.8 - r*1.6 + an*2.0);
     p = vec3(cos(an)*r, h*0.5, sin(an)*r); size = h*0.6; sq = vec2(0.45, 1.0); ang = wave*0.22; a = 0.9; c = uColor*(0.35 + 0.65*max(0.0, sin(r*2.0 - t*2.2)));`),
   lanterns: P(46, 'dot', `float k = fract(s.y + t*0.022); float an = s.x*6.2832; float r = 2.0+s.z*7.0; p = vec3(cos(an)*r + sin(t*0.4+s.w*9.0)*0.5, k*(uTop+6.0), sin(an)*r - 2.0);
-    size = 0.2+s.w*0.1; sq = vec2(0.8, 1.15); a = smoothstep(0.0,0.05,k)*smoothstep(1.0,0.85,k); c = uColor*(0.8+0.25*sin(t*7.0+s.w*50.0)) * (1.0 + 0.6*step(q0.y, -0.35));`, { boxy: true }),
+    size = 0.2+s.w*0.1; sq = vec2(0.8, 1.15); a = smoothstep(0.0,0.05,k)*smoothstep(1.0,0.85,k); float fl = 0.85+0.15*sin(t*7.0+s.w*50.0); vec2 g0 = q0 - vec2(0.0,-0.45); c = mix(uColor*0.55, vec3(1.0,0.82,0.45), exp(-dot(g0,g0)*2.2)*fl) * (1.0 - 0.22*smoothstep(0.75,1.0,abs(sin(q0.x*11.0)))) * 1.35;`, { boxy: true }),
 
   flowerBurst: P(520, 'star5', `float k = clamp(u*0.55, 0.0, 1.0); float th = s.x*6.2832, ph = acos(2.0*s.y-1.0); vec3 d = vec3(sin(ph)*cos(th), cos(ph), sin(ph)*sin(th));
     p = uHit + d*(1.0-pow(1.0-k,3.0))*(0.6+s.z*1.6) - vec3(0.0, k*k*0.9, 0.0); size = (0.06+s.w*0.09)*(1.0-k*0.5); ang = u*4.0*(s.w-0.5); a = (1.0-k)*step(0.001,u); c = mix(uColor, vec3(1.0), s.w*0.6);`),

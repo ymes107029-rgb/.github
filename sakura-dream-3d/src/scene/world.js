@@ -55,7 +55,7 @@ function createRocks() {
 export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
   const frameHooks = [];
   const plantHooks = [];
-  const fx = { bloom: 0, dolly: 0, lift: 0, tilt: 0 }; // 由特效系統控制的鏡頭與光暈偏移
+  const fx = { bloom: 0, dolly: 0, lift: 0, tilt: 0, calm: 0 }; // 由特效系統控制的鏡頭與光暈偏移
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
@@ -71,6 +71,8 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
 
   const composer = new EffectComposer(renderer);
   composer.setPixelRatio(ratio);
+  // 電腦版開多重取樣，枝幹與特效邊緣更細緻
+  if (!small) composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.5);
   composer.addPass(bloom);
@@ -230,8 +232,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     fallen.visible = g > 0.84 && state.season !== 'winter';
     // 有遠景時收斂光暈，避免整片背景泛白
     bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75) + fx.bloom * 0.22;
+    bloom.strength *= 1 - fx.calm * 0.6; // 特效很多時收斂基礎光暈，保留花與枝幹的細節
     bloom.radius = (state.backdrop === 'stars' ? 0.4 : 0.2) + Math.min(fx.bloom, 1) * 0.2;
-    bloom.threshold = 0.5;
+    bloom.threshold = 0.5 + fx.calm * 0.25;
   }
 
   let petalClock = 0;
