@@ -54,8 +54,14 @@ $fresh = @()
 foreach ($source in @(
     @{ name = '上市'; market = 'twse'; url = 'https://openapi.twse.com.tw/v1/opendata/t187ap04_L' },
     @{ name = '上櫃'; market = 'tpex'; url = 'https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O' })) {
-    try { $fresh += @(Get-Announcements $source.url $source.market) }
-    catch { $failed += $source.name; Write-Host "$($source.name)公告下載失敗：$($_.Exception.Message)" }
+    # 偶發的網路錯誤很常見，最多試 3 次
+    foreach ($attempt in 1..3) {
+        try { $fresh += @(Get-Announcements $source.url $source.market); break }
+        catch {
+            if ($attempt -lt 3) { Start-Sleep -Seconds (5 * $attempt) }
+            else { $failed += $source.name; Write-Host "$($source.name)公告下載失敗：$($_.Exception.Message)" }
+        }
+    }
 }
 # 兩個來源都失敗就保留原檔
 if ($failed.Count -eq 2) { exit 1 }
