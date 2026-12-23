@@ -56,8 +56,8 @@ const ALERTS = { above: '價格高於', below: '價格低於', rise: '漲幅超�
 
 async function home(g) {
   const watch = allStocks().slice(0, 6);
-  view.innerHTML = `<div class="card"><h2>市場指數</h2><div id="idx"><span class="sub">載入中…</span></div></div>
-    <div class="card"><h2>自選股摘要</h2>${watch.map((s) => row(s)).join('') || '<span class="sub">到「自選股」搜尋並加入股票。</span>'}</div>
+  view.innerHTML = `<div class="grid"><div class="card"><h2>市場指數</h2><div id="idx"><span class="sub">載入中…</span></div></div>
+    <div class="card"><h2>自選股摘要</h2>${watch.map((s) => row(s)).join('') || '<span class="sub">到「自選股」搜尋並加入股票。</span>'}</div></div>
     <p class="sub">${DISCLAIMER}</p>`;
   const list = [['加權指數', 'twse', 'TAIEX'], ['櫃買指數', 'tpex', 'TPEx'], ['S&P 500', 'us', '^GSPC'], ['道瓊工業', 'us', '^DJI'], ['那斯達克', 'us', '^IXIC']];
   const rows = await Promise.all(list.map(async ([name, market, code]) => {
@@ -130,17 +130,17 @@ async function stock(g, market, code, name) {
     if (tab === 'chart') {
       if (!set.candles.length) return void (body.innerHTML = '<div class="card sub">沒有歷史行情</div>');
       body.innerHTML = `<div class="chips">${[[22, '1月'], [66, '3月'], [132, '6月'], [250, '1年']].map(([n, t]) => `<button data-n="${n}" class="${n === visible ? 'on' : ''}">${t}</button>`).join('')}</div>
-        <div class="card"><h2>K 線</h2><div class="sub">黃 MA5・藍 MA10・紫 MA20・橘 MA60</div><canvas id="k"></canvas><h3>成交量</h3><canvas id="vol"></canvas></div>
-        <div class="card"><h3>RSI(14)</h3><canvas id="rsi"></canvas><h3>MACD（黃 DIF・紫 訊號）</h3><canvas id="macd"></canvas><h3>KD（黃 K・藍 D）</h3><canvas id="kd"></canvas></div>
+        <div class="grid"><div class="card"><h2>K 線</h2><div class="sub">黃 MA5・藍 MA10・紫 MA20・橘 MA60</div><canvas id="k"></canvas><h3>成交量</h3><canvas id="vol"></canvas></div>
+        <div class="card"><h3>RSI(14)</h3><canvas id="rsi"></canvas><h3>MACD（黃 DIF・紫 訊號）</h3><canvas id="macd"></canvas><h3>KD（黃 K・藍 D）</h3><canvas id="kd"></canvas></div></div>
         <p class="sub">歷史日線：FinMind，未還原除權息。</p>`;
       body.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { visible = Number(b.dataset.n); show(); }));
       drawCharts(body, set.candles, visible);
     } else if (tab === 'base') {
-      body.innerHTML = (v ? `<div class="card"><h2>估值（${v.date}）</h2>${line('本益比', fmt(v.pe))}${line('股價淨值比', fmt(v.pb))}${line('殖利率', fmt(v.yield, '%'))}</div>` : '')
+      body.innerHTML = '<div class="grid">' + ((v ? `<div class="card"><h2>估值（${v.date}）</h2>${line('本益比', fmt(v.pe))}${line('股價淨值比', fmt(v.pb))}${line('殖利率', fmt(v.yield, '%'))}</div>` : '')
         + (p ? `<div class="card"><h2>最近一期（${p.period}）</h2>${line('營業收入', yi(p.revenue))}${line('EPS', fmt(p.eps))}${line('毛利率', fmt(p.grossMargin, '%'))}${line('營業利益率', fmt(p.opMargin, '%'))}${line('單季 ROE', fmt(p.roe, '%'))}${line('負債比率', fmt(p.debt, '%'))}</div>
           <div class="card"><h2>現金流量（年初至今累計）</h2>${line('營業活動', yi(p.opCash))}${line('投資活動', yi(p.invCash))}${line('籌資活動', yi(p.finCash))}</div>
           <div class="card"><h2>營收與 EPS</h2>${set.financials.slice(-8).map((x) => line(x.period, `${yi(x.revenue)}／EPS ${fmt(x.eps)}`)).join('')}</div>` : '')
-        || `<div class="card sub">${market === 'us' ? '網頁版不提供美股基本面。' : '沒有取得基本面資料（ETF 沒有財報）。'}</div>`;
+        || `<div class="card sub">${market === 'us' ? '網頁版不提供美股基本面。' : '沒有取得基本面資料（ETF 沒有財報）。'}</div>`) + '</div>';
     } else if (tab === 'news') {
       body.innerHTML = `<div class="card">${newsList(set.news)}</div>`;
     } else if (tab === 'analysis') {
@@ -241,4 +241,14 @@ async function route() {
 }
 document.getElementById('back').onclick = () => history.back();
 window.addEventListener('hashchange', route);
+// 視窗大小改變時重畫圖表
+let resizing, lastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    view.querySelector('[data-n].on')?.click();
+  }, 200);
+});
 route();

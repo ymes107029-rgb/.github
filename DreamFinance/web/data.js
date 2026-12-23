@@ -17,7 +17,7 @@ async function getJSON(name, url, ttl) {
   if (hit && Date.now() - hit.at < ttl) return hit.body;
   let res;
   try { res = await fetch(url, { signal: AbortSignal.timeout(20000) }); }
-  catch { if (hit) return hit.body; throw new Error(`無法連線到 ${name}`); }
+  catch { if (hit) return hit.body; throw new Error(`無法連線到 ${name}（請檢查網路；也可能已達免費呼叫上限，稍後再試或在設定填入金鑰）`); }
   if (res.status === 401 || res.status === 403) throw new Error(`${name} 拒絕存取（金鑰錯誤或方案不含此資料）`);
   if (res.status === 402 || res.status === 429) { if (hit) return hit.body; throw new Error(`${name} 已達呼叫上限，請稍後再試`); }
   if (!res.ok) throw new Error(`${name} 伺服器錯誤（${res.status}）`);
