@@ -6,7 +6,7 @@ html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-syst
 .panel { display: none; position: fixed; top: 16px; bottom: 76px; width: 300px; overflow-y: auto; padding: 16px; background: var(--glass); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 12px 40px rgba(60, 20, 40, .18); backdrop-filter: blur(12px); }
 #garden { left: 16px; top: auto; max-height: calc(100% - 92px); }
 .panel.open { display: block; }
-#player { right: 16px; width: 320px; }
+#player, #vfx { right: 16px; width: 320px; }
 h1 { font-size: 22px; letter-spacing: .04em; color: var(--pink); }
 h2, h3 { font-size: 13px; margin: 14px 0 6px; opacity: .75; }
 .eyebrow { font-size: 12px; opacity: .65; text-align: center; }
@@ -48,8 +48,23 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--pink); }
 #stages span { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
-  #garden, #player { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(72px + env(safe-area-inset-bottom)); height: auto; max-height: 62%; }
+  #garden, #player, #vfx { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(72px + env(safe-area-inset-bottom)); height: auto; max-height: 62%; }
+  #vfx { max-height: 56%; }
+  .tabs button { min-width: 0; }
   .tabs { justify-content: center; }
   .tabs button { flex: 1; max-width: 180px; }
   .panel.open ~ #stages { display: none; }
 }
+
+.small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.fx-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; align-items: start; }
+.fx { border: 1px solid var(--line); border-radius: 14px; padding: 6px; background: rgba(255, 255, 255, .6); }
+.fx.active { border: 2px solid var(--pink); padding: 5px; }
+.fx.more { grid-column: 1 / -1; }
+.thumb { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 9px; background: #120a14; cursor: pointer; }
+.fx-head { font-size: 13px; margin: 4px 0; }
+.fx-controls { display: none; margin-top: 4px; }
+.fx.more .fx-controls { display: block; }
+.fx-controls input[type="color"] { width: 48px; height: 32px; border: 0; background: none; }
+.preview-bar { position: sticky; top: -16px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; padding: 10px; border-radius: 12px; background: #fff; border: 2px solid var(--pink); }
+.mine { display: inline-flex; gap: 2px; margin-top: 6px; }

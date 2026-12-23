@@ -52,7 +52,10 @@ function createRocks() {
   return { group, solidMat, lineMat };
 }
 
-export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
+export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
+  const frameHooks = [];
+  const plantHooks = [];
+  const fx = { bloom: 0, dolly: 0, lift: 0 }; // 由特效系統控制的鏡頭與光暈偏移
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
@@ -71,7 +74,21 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.5);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const output = new OutputPass();
+  composer.addPass(output);
+  const passes = [];
+  /** 後製特效插在色彩輸出之後，依固定順序排列 */
+  function addPass(pass, order) {
+    passes.push({ pass, order });
+    passes.sort((a, b) => a.order - b.order);
+    for (const item of passes) composer.removePass(item.pass);
+    for (const item of passes) composer.addPass(item.pass);
+    resize();
+  }
+  function removePass(pass) {
+    composer.removePass(pass);
+    passes.splice(passes.findIndex((i) => i.pass === pass), 1);
+  }
 
   const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 96), new THREE.MeshStandardMaterial({ roughness: 1, transparent: true }));
   ground.rotation.x = -Math.PI / 2;
@@ -146,9 +163,20 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     ];
     for (const part of parts) { part.frustumCulled = false; group.add(part); }
     scene.add(group);
-    plant = { group, flowers, count };
+    // 供特效使用：枝梢位置、枝幹上的取樣點（含生長順序）
+    const tips = new Float32Array(skeleton.tips.length * 3);
+    skeleton.tips.forEach((t, i) => tips.set([t.p.x, t.p.y, t.p.z], i * 3));
+    const path = [];
+    for (const s of skeleton.segments) {
+      if (s.depth > 4) continue;
+      for (let k = 0; k < 1; k += s.depth < 3 ? 0.12 : 0.34) {
+        path.push(s.a.x + (s.b.x - s.a.x) * k, s.a.y + (s.b.y - s.a.y) * k, s.a.z + (s.b.z - s.a.z) * k, s.t0 + (s.t1 - s.t0) * k);
+      }
+    }
+    plant = { group, flowers, count, info: { tips, path: new Float32Array(path), wire, top, radius } };
     u.uShape.value = LEAF_SHAPE[kind];
     u.uBark.value.setHex(kind === 'bamboo' ? 0x4f7a34 : 0x38241f);
+    for (const hook of plantHooks) hook();
   }
 
   function applyLook() {
@@ -199,8 +227,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     fallen.material.opacity = span(g, 0.84, 1) * 0.8;
     fallen.visible = g > 0.84 && state.season !== 'winter';
     // 有遠景時收斂光暈，避免整片背景泛白
-    bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75);
-    bloom.radius = state.backdrop === 'stars' ? 0.4 : 0.2;
+    bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75) + fx.bloom * 0.9;
+    bloom.radius = (state.backdrop === 'stars' ? 0.4 : 0.2) + Math.min(fx.bloom, 1) * 0.3;
+    bloom.threshold = 0.5 - Math.min(fx.bloom, 1.5) * 0.25;
   }
 
   let petalClock = 0;
@@ -234,11 +263,11 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     // 讓整個樹冠寬度放得進畫面所需的距離
     const fit = (radius * 1.2) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     const full = Math.max(12.5, top * 2.3, Math.min(fit, 27));
-    const dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom;
+    const dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom * (1 + fx.dolly);
     const target = 0.9 + ease(open) * (top * 0.39);
     camera.position.set(
       Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * dist,
-      target * 0.7 + Math.sin(orbit.pitch) * dist,
+      target * 0.7 + Math.sin(orbit.pitch) * dist + fx.lift,
       Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * dist,
     );
     camera.lookAt(0, target, 0);
@@ -266,6 +295,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     if (!state.paused) step(dt);
     applyGrowth();
     placeCamera(dt);
+    for (const hook of frameHooks) hook(state.paused ? 0 : dt);
     composer.render();
     requestAnimationFrame(frame);
   }
@@ -282,14 +312,25 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
     orbit.pitch = Math.max(0, Math.min(0.6, orbit.pitch + dy * 0.004));
     drag.x = e.clientX;
     drag.y = e.clientY;
+    aim(e);
+    const hit = ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), new THREE.Vector3(0, top * 0.6, 0)), new THREE.Vector3());
+    if (hit) onDrag?.(hit);
   });
   const ray = new THREE.Raycaster();
+  function aim(e) {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  }
   canvas.addEventListener('pointerup', (e) => {
     if (drag && drag.moved < 8) {
-      const r = canvas.getBoundingClientRect();
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      const box = new THREE.Box3(new THREE.Vector3(-2.5, 0, -2.5), new THREE.Vector3(2.5, 0.8 + top * span(state.growth, 0, 0.4), 2.5));
-      if (ray.ray.intersectsBox(box)) onClick();
+      aim(e);
+      const grown = span(state.growth, 0, 0.4);
+      const canopy = new THREE.Sphere(new THREE.Vector3(0, top * 0.75 * grown, 0), radius * grown);
+      const trunk = new THREE.Box3(new THREE.Vector3(-1.2, 0, -1.2), new THREE.Vector3(1.2, 0.8 + top * 0.6 * grown, 1.2));
+      const point = new THREE.Vector3();
+      if (state.growth > 0.6 && ray.ray.intersectSphere(canopy, point)) onClick({ kind: 'flower', point });
+      else if (ray.ray.intersectBox(trunk, point)) onClick({ kind: 'plant', point });
+      else if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point) && point.length() < 9) onClick({ kind: 'ground', point });
     }
     drag = null;
   });
@@ -304,6 +345,37 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick }) {
 
   return {
     state,
+    small,
+    scene,
+    camera,
+    fx,
+    addPass,
+    removePass,
+    renderer,
+    yaw: () => orbit.yaw,
+    size: () => renderer.getDrawingBufferSize(new THREE.Vector2()),
+    plantInfo: () => plant.info,
+    onFrame: (hook) => frameHooks.push(hook),
+    onPlantChange: (hook) => plantHooks.push(hook),
+    /** 供縮圖與測試使用：固定鏡頭與植物，畫一張並縮小回傳 */
+    capture(target, { prepare } = {}) {
+      const growth = state.growth;
+      state.growth = 1;
+      applyGrowth();
+      placeCamera(0);
+      prepare?.();
+      composer.render();
+      const ctx = target.getContext('2d');
+      const scale = Math.max(target.width / canvas.width, target.height / canvas.height);
+      const sw = target.width / scale;
+      const sh = target.height / scale;
+      ctx.drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, target.width, target.height);
+      state.growth = growth;
+      applyGrowth();
+      placeCamera(0);
+      return target;
+    },
+    passList: () => passes.map((i) => i.pass),
     setPlant(kind) { state.kind = kind; buildPlant(kind); state.growth = 0; applyLook(); },
     setForm(form) { state.form = form; buildPlant(state.kind); state.growth = 0; applyLook(); },
     setStyle(style) { state.style = style; applyLook(); },

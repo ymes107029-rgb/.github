@@ -6,6 +6,9 @@ import { FORMS, FORM_PLANTS } from './scene/tree.js';
 import { BACKDROPS } from './scene/backdrop.js';
 import { STYLES } from './scene/palette.js';
 import { mountPlayer } from './ui/player.js';
+import { VfxManager } from './vfx/manager.js';
+import { mountVfx } from './vfx/ui.js';
+import { AMBIENCE } from './audio/data.js';
 
 const $ = (id) => document.getElementById(id);
 const VIEW_KEY = 'sakura-dream-3d.view.v1';
@@ -29,6 +32,8 @@ const sceneId = () => (view.night ? 'night' : view.season);
 const audio = new AudioSystem({ storage });
 
 let world = null;
+let vfx = null;
+let vfxUi = null;
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text;
@@ -41,7 +46,12 @@ try {
   world = createWorld($('scene'), {
     onMilestone: (m) => { audio.playSfx(m.sfx, view.plant); toast(m.label); },
     onPetal: () => audio.playSfx('petal', view.plant),
-    onClick: () => { audio.playSfx('click', view.plant); toast(`${PLANTS.find((p) => p.id === view.plant).name}｜${stageName(world.state.growth)}`); },
+    onClick: ({ kind, point }) => {
+      vfx?.tap(kind, point);
+      audio.playSfx('click', view.plant);
+      toast(`${kind === 'ground' ? '地面' : PLANTS.find((p) => p.id === view.plant).name}｜${stageName(world.state.growth)}`);
+    },
+    onDrag: (point) => vfx?.drag(point),
   });
   world.setForm(view.form);
   world.setStyle(view.style);
@@ -62,6 +72,43 @@ const syncWeather = () => {
   world?.setWeather(!!s.ambience.rain, !!s.ambience.snow || view.season === 'winter');
 };
 audio.on(syncWeather);
+
+/* ---------- 特效 ---------- */
+let spectrum = null;
+if (world) {
+  vfx = new VfxManager(world, {
+    storage,
+    spectrum: () => {
+      if (!audio.analyser) return null;
+      spectrum ??= new Uint8Array(audio.analyser.frequencyBinCount);
+      audio.analyser.getByteFrequencyData(spectrum);
+      return spectrum;
+    },
+  });
+}
+
+/** 套用主題／組合的場景、背景與音樂 */
+function applyPreset(preset) {
+  audio.unlock();
+  Object.assign(view, preset.view);
+  if (!FORMS.some((f) => f.id === view.form)) view.form = 'round';
+  world.setStyle(view.style);
+  world.setBackdrop(view.backdrop);
+  world.setPlant(view.plant);
+  world.setSeason(view.season, view.night);
+  for (const [box, value] of [['plants', view.plant], ['styles', view.style], ['backdrops', view.backdrop], ['seasons', view.season]]) {
+    for (const b of $(box).children) b.setAttribute('aria-pressed', b.dataset.id === value);
+  }
+  $('night').checked = view.night;
+  syncForms();
+  if (preset.track) {
+    audio.setTrack(preset.track);
+    for (const a of AMBIENCE) audio.setAmbience(a.id, preset.ambience?.[a.id] ?? 0);
+    if (audio.settings.enabled.music && !audio.settings.muted) audio.play();
+  }
+  syncWeather();
+  saveView();
+}
 
 /* ---------- 場景控制 ---------- */
 function choices(container, items, current, pick) {
@@ -146,18 +193,22 @@ $('freeze').onclick = () => {
   $('freeze').setAttribute('aria-pressed', paused);
 };
 
+if (vfx) vfxUi = mountVfx($('vfx'), vfx, { applyPreset, storage, toast, currentView: () => ({ ...view }) });
+
 for (const toggle of document.querySelectorAll('[data-panel]')) {
   toggle.onclick = () => {
     const target = $(toggle.dataset.panel);
     const open = target.classList.toggle('open');
     toggle.setAttribute('aria-expanded', open);
     for (const other of document.querySelectorAll('[data-panel]')) {
-      // 寬螢幕可同時開兩個面板；手機一次只開一個
-      if (other === toggle || !open || window.innerWidth > 760) continue;
+      // 寬螢幕左右可同時開；手機一次只開一個。音樂與特效都在右側，不重疊
+      const sameSide = [toggle.dataset.panel, other.dataset.panel].every((id) => id !== 'garden');
+      if (other === toggle || !open || (window.innerWidth > 760 && !sameSide)) continue;
       $(other.dataset.panel).classList.remove('open');
       other.setAttribute('aria-expanded', false);
     }
     world?.setInset(open && window.innerWidth <= 760 ? target.offsetHeight : 0);
+    if (open && target.id === 'vfx') vfxUi?.onOpen();
   };
 }
 
@@ -196,4 +247,4 @@ setInterval(() => {
 }, 150);
 
 syncWeather();
-window.sakura = { audio, world }; // 供測試與除錯
+window.sakura = { audio, world, vfx }; // 供測試與除錯

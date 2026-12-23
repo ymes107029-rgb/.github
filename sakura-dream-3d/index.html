@@ -16,6 +16,7 @@
 <nav class="tabs">
   <button data-panel="garden" aria-expanded="false">🌸 花園</button>
   <button data-panel="player" aria-expanded="false">🎵 音樂</button>
+  <button data-panel="vfx" aria-expanded="false">✨ 特效</button>
 </nav>
 
 <section id="garden" class="panel" aria-label="花園控制">
@@ -65,6 +66,8 @@
   <div class="row"><label class="check"><input type="checkbox" id="on-sfx"> 互動音效</label><input type="range" min="0" max="100" data-volume="sfx" aria-label="互動音效音量"></div>
   <button id="mute" class="wide" aria-pressed="false"></button>
 </section>
+
+<section id="vfx" class="panel" aria-label="特效管理中心"></section>
 
 <div id="stages" aria-label="成長階段"><ol></ol><span></span></div>
 
