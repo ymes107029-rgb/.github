@@ -30,7 +30,7 @@ const LIST = {
   touch: [['shockwave', '點擊衝擊波', '#ffffff', true], ['flowerBurst', '花朵爆發', '#ff9ec8', true], ['tapCircle', '地面召喚陣', '#50ffd0', true], ['dragTrail', '拖曳光軌', '#ffe070'],
     ['starTouch', '觸碰星芒', '#fff0b0', true], ['hearts', '愛心氣球', '#ff5c8a', true], ['equalizer', '音樂律動環', '#60a8ff']],
   cinema: [['letterbox', '電影黑邊', null], ['dof', '淺景深', null], ['vignette', '暗角', null], ['grain', '膠片顆粒', null],
-    ['grade', '色彩分級', '#ffb080'], ['anamorphic', '寬銀幕光條', '#6090ff'], ['dolly', '推軌運鏡', null]],
+    ['grade', '色彩分級', '#ffd9b0'], ['anamorphic', '寬銀幕光條', '#6090ff'], ['dolly', '推軌運鏡', null]],
 };
 
 export const EFFECTS = CATEGORIES.flatMap((c) => LIST[c.id].map(([id, name, color, replay]) => ({ id, name, category: c.id, color, replay: !!replay })));

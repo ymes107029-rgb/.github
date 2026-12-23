@@ -91,11 +91,13 @@ if (world) {
 function applyPreset(preset) {
   audio.unlock();
   Object.assign(view, preset.view);
+  const grown = world.state.growth;
   if (!FORMS.some((f) => f.id === view.form)) view.form = 'round';
   world.setStyle(view.style);
   world.setBackdrop(view.backdrop);
   world.setPlant(view.plant);
   world.setSeason(view.season, view.night);
+  world.state.growth = grown; // 換主題不重新播種，保留目前的生長進度
   for (const [box, value] of [['plants', view.plant], ['styles', view.style], ['backdrops', view.backdrop], ['seasons', view.season]]) {
     for (const b of $(box).children) b.setAttribute('aria-pressed', b.dataset.id === value);
   }

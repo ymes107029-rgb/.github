@@ -52,12 +52,12 @@ export const PARTICLES = {
     float head = s.y; size = 0.05 + head*head*0.2; a = head;`),
 
   petalRain: P(1400, 'petal', `float k = fract(s.y + t*(0.09+s.w*0.07)); p = vec3((s.x-0.5)*uRadius*4.0 + sin(t*1.5+s.w*40.0)*0.35 + k*1.2, (1.0-k)*(uTop+3.0), (s.z-0.5)*uRadius*4.0);
-    size = 0.07+s.w*0.05; ang = t*2.5*(s.w-0.3)+s.x*9.0; sq = vec2(max(0.2, abs(sin(t*3.0+s.z*30.0))), 1.0); a = smoothstep(0.0,0.08,k);`, { normal: true }),
+    size = 0.055+s.w*0.035; ang = t*2.5*(s.w-0.3)+s.x*9.0; sq = vec2(max(0.2, abs(sin(t*3.0+s.z*30.0))), 1.0); a = smoothstep(0.0,0.08,k);`, { normal: true }),
   petalTornado: P(1600, 'petal', `float k = fract(s.y + t*0.11); float an = s.x*6.2832 + t*(3.2 - k*1.8); float r = 0.25 + k*k*3.2 + s.z*0.45;
     p = vec3(cos(an)*r + sin(t*0.7)*k, k*(uTop+1.5), sin(an)*r); size = 0.06+s.w*0.07; ang = an*2.0; a = smoothstep(0.0,0.05,k)*smoothstep(1.0,0.8,k);`, { normal: true }),
   goldLeaves: P(500, 'leaf', `float k = fract(s.y + t*(0.05+s.w*0.04)); float sw = sin(t*1.1 + s.w*25.0 + k*9.0);
     p = vec3((s.x-0.5)*uRadius*3.2 + sw*0.9, (1.0-k)*(uTop+2.0), (s.z-0.5)*uRadius*3.2 + cos(t*0.8+s.x*30.0)*0.5);
-    size = 0.13+s.w*0.08; ang = sw*1.2; sq = vec2(0.35+0.65*abs(cos(t*2.0+s.z*9.0)), 1.0); a = 1.0; c = mix(uColor, vec3(1.0,0.95,0.7), pow(abs(sin(t*2.0+s.w*50.0)), 12.0));`, { normal: true }),
+    size = 0.085+s.w*0.055; ang = sw*1.2; sq = vec2(0.35+0.65*abs(cos(t*2.0+s.z*9.0)), 1.0); a = 1.0; c = mix(uColor, vec3(1.0,0.95,0.7), pow(abs(sin(t*2.0+s.w*50.0)), 12.0)) * 0.8;`, { normal: true }),
   mapleDance: P(360, 'maple', `float an = s.x*6.2832 + t*(0.35+s.w*0.4); float r = uRadius*(0.45+s.y*0.9); float h = 0.3 + s.z*uTop;
     p = vec3(cos(an)*r, h + sin(an*3.0+s.w*9.0)*0.7, sin(an)*r); size = 0.14+s.w*0.1; ang = an*1.5 + t; sq = vec2(0.45+0.55*abs(sin(t*1.7+s.w*20.0)), 1.0); a = 1.0;
     c = uColor*(0.6+s.w*0.7);`, { normal: true }),
@@ -72,7 +72,7 @@ export const PARTICLES = {
   violetOrbs: P(160, 'glow', `float an = s.x*6.2832 + t*0.12*(s.w-0.5)*4.0; float r = uRadius*(0.35+s.y*1.0); float breathe = 0.6+0.4*sin(t*1.6+s.w*20.0);
     p = vec3(cos(an)*r, 0.5+s.z*uTop + sin(t*0.9+s.w*9.0)*0.4, sin(an)*r); size = (0.14+s.w*0.3)*breathe; a = 0.85*breathe;`),
   butterflies: P(40, 'wing', `float tt = t*0.45 + s.w*30.0; float r = uRadius*(0.5+s.y*0.8);
-    p = vec3(sin(tt*(0.8+s.x))*r, 0.8 + s.z*uTop + sin(tt*3.1)*0.5, cos(tt*(1.1-s.x*0.4))*r); size = 0.22+s.y*0.12; ang = sin(tt*2.0)*0.5; a = 1.0;`),
+    p = vec3(sin(tt*(0.8+s.x))*r, 0.8 + s.z*uTop + sin(tt*3.1)*0.5, cos(tt*(1.1-s.x*0.4))*r); size = 0.14+s.y*0.07; ang = sin(tt*2.0)*0.5; a = 0.85;`),
   runes: P(28, 'rune', `float i = floor(s.x*28.0); float an = i/28.0*6.2832 + t*0.3; float r = uRadius*1.05;
     p = vec3(cos(an)*r, uTop*0.42 + sin(an*3.0+t)*0.25, sin(an)*r); size = 0.24; a = 0.55+0.45*sin(t*2.5 + i);`, { even: true }),
 
@@ -101,7 +101,7 @@ export const PARTICLES = {
 
   buds: P(320, 'shard', `p = anchor; float k = fract(t*0.35 + s.w*7.0); float pop = sin(clamp(k*3.0,0.0,1.0)*3.14159); size = 0.04 + pop*0.22; ang = k*4.0; a = pop;`),
   sap: P(1400, 'glow', `float k = fract(s.y*0.3 + t*0.22); float d = abs(at - k*1.15); p = anchor + vec3((s.x-0.5)*0.05, 0.0, (s.z-0.5)*0.05);
-    size = 0.2*smoothstep(0.1,0.0,d) * (1.0 - at*0.6); a = smoothstep(0.1,0.0,d);`, { path: true }),
+    float near_ = 1.0 - smoothstep(0.0, 0.14, d); size = 0.42*near_*(1.0 - at*0.5); a = near_;`, { path: true }),
 
   meteors: P(46, 'streak', `float k = fract(u*(0.22+s.w*0.18) + s.y); float fly = clamp(k*2.2, 0.0, 1.0);
     p = vec3((s.x-0.35)*26.0 - fly*7.0, uTop+6.0 + s.z*3.0 - fly*7.5, -7.0 - fract(s.w*7.0)*6.0); size = 1.0+s.w*0.8; ang = -0.82; sq = vec2(0.16, 1.5); a = sin(fly*3.14159);`),
@@ -129,10 +129,10 @@ export const PARTICLES = {
   flowerBurst: P(520, 'star5', `float k = clamp(u*0.55, 0.0, 1.0); float th = s.x*6.2832, ph = acos(2.0*s.y-1.0); vec3 d = vec3(sin(ph)*cos(th), cos(ph), sin(ph)*sin(th));
     p = uHit + d*(1.0-pow(1.0-k,3.0))*(0.6+s.z*1.6) - vec3(0.0, k*k*0.9, 0.0); size = (0.06+s.w*0.09)*(1.0-k*0.5); ang = u*4.0*(s.w-0.5); a = (1.0-k)*step(0.001,u); c = mix(uColor, vec3(1.0), s.w*0.6);`),
   dragTrail: P(320, 'glow', `float i = floor(s.x*64.0); vec3 o = uTrail[int(i)]; float age = i/64.0;
-    p = o + (s.yzw-0.5)*(0.06+age*0.5); p.y += age*0.25; size = 0.26*(1.0-age)*(0.5+s.w); a = (1.0-age)*uTrailOn; c = mix(vec3(1.0), uColor, smoothstep(0.0,0.3,age));`, { even: true }),
+    p = o + (s.yzw-0.5)*(0.06+age*0.5); p.y += age*0.25; size = 0.15*(1.0-age)*(0.5+s.w); a = (1.0-age)*uTrailOn*0.55; c = mix(vec3(1.0), uColor, smoothstep(0.0,0.3,age));`, { even: true }),
   starTouch: P(90, 'star4', `float k = clamp(u*0.9 - s.w*0.15, 0.0, 1.0); float an = s.x*6.2832; float r = sqrt(s.y)*1.1*sqrt(k);
     vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-    p = uHit + right*cos(an)*r + up*sin(an)*r; size = (0.12+s.z*0.3)*sin(k*3.14159); ang = k*2.0; a = step(0.001,u)*(1.0-k*k);`),
-  hearts: P(36, 'heart', `float k = clamp(u*0.3 - s.w*0.25, 0.0, 1.0); p = uHit + vec3((s.x-0.5)*1.8 + sin(u*3.0+s.w*20.0)*0.18, k*(2.4+s.y*1.4), (s.z-0.5)*1.8);
-    size = (0.13+s.y*0.12)*smoothstep(0.0,0.1,k); ang = sin(u*2.0+s.w*9.0)*0.3; a = step(0.001,k)*smoothstep(1.0,0.7,k); c = mix(uColor, vec3(1.0,0.75,0.85), s.z);`, { normal: true }),
+    p = uHit + right*cos(an)*r + up*sin(an)*r; size = (0.08+s.z*0.2)*sin(k*3.14159); ang = k*2.0; a = step(0.001,u)*(1.0-k*k)*0.7;`),
+  hearts: P(36, 'heart', `float k = clamp(u*0.3 - s.w*0.25, 0.0, 1.0); p = uHit + vec3((s.x-0.5)*4.6 + sin(u*3.0+s.w*20.0)*0.18, k*(2.6+s.y*1.6) - 0.6, (s.z-0.5)*3.0 + 0.8);
+    size = (0.25+s.y*0.17)*smoothstep(0.0,0.1,k); ang = sin(u*2.0+s.w*9.0)*0.3; a = step(0.001,k)*smoothstep(1.0,0.7,k); c = mix(uColor, vec3(1.0,0.45,0.6), s.z*0.6);`, { normal: true }),
 };

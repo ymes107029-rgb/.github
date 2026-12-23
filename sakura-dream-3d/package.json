@@ -6,6 +6,6 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "e2e": "node test/e2e.js"
+    "e2e": "node test/e2e.js && node test/vfx.e2e.js"
   }
 }

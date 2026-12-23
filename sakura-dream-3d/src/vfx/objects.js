@@ -29,8 +29,8 @@ function build(meshes, mat, each) {
   return { object, update(f) { sync(mat, f); each?.(f, object); } };
 }
 
-function floor(radius, frag, y = 0.03, opts) {
-  const mat = glow(`vec2 g = (uv-0.5)*2.0*${radius.toFixed(1)}; float r = length(g); float an = atan(g.y,g.x); ${frag}`, opts);
+function floor(radius, frag, y = 0.05, opts) {
+  const mat = glow(`vec2 g = (uv-0.5)*2.0*${radius.toFixed(1)}; float r = length(g); float an = atan(g.y,g.x); ${frag} m = min(1.0, m*1.15);`, opts);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), mat);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = y;
@@ -249,8 +249,8 @@ export const OBJECTS = {
     const pts = [];
     const stars = [];
     for (let c = 0; c < 6; c++) {
-      let x = (c - 2.5) * 3.4 + (rnd() - 0.5);
-      let y = 5 + rnd() * 5 + (c % 2) * 1.5;
+      let x = (c - 2.5) * 2.7 + (rnd() - 0.5);
+      let y = 3.5 + rnd() * 3.5 + (c % 2) * 1.5;
       for (let i = 0; i < 5; i++) {
         const nx = x + (rnd() - 0.4) * 1.8;
         const ny = y + (rnd() - 0.5) * 1.8;
@@ -261,14 +261,14 @@ export const OBJECTS = {
     }
     const lineMat = new THREE.LineBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const starMat = new THREE.PointsMaterial({ size: 0.2, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const starMat = new THREE.PointsMaterial({ size: 0.34, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const starGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
     const holder = new THREE.Group().add(new THREE.LineSegments(geo, lineMat), new THREE.Points(starGeo, starMat));
     return { object: holder, update(f) { holder.rotation.y = env.yaw(); lineMat.color.copy(f.color); starMat.color.copy(f.color); lineMat.opacity = Math.min(1, f.I * (0.35 + 0.2 * Math.sin(f.t))); starMat.opacity = Math.min(1, f.I); geo.setDrawRange(0, Math.min(pts.length / 3, Math.floor(f.u * 14) * 2)); } };
   },
   planets: (env) => {
     const mat = glow(`float band = fbm(vec2(vP.y*16.0, vP.x*2.0 + t*0.3)); float light = max(0.08, dot(normalize(vN), normalize(vec3(0.6,0.5,0.6)))); float hue = vP.z > -9.0 ? 0.0 : 1.0; col = mix(uColor, uColor.brg, step(0.55, band))*light*(0.6+band*0.8); m = 1.0;`, { additive: false });
-    const specs = [[0.55, 1.0, 0.32], [0.34, 1.35, 0.55], [0.24, 1.7, 0.8], [0.42, 2.05, 0.2]];
+    const specs = [[0.55, 1.0, 0.32], [0.34, 1.35, 0.55], [0.24, 1.7, 0.8], [0.42, 1.55, 0.2]];
     const planets = specs.map(([r], i) => { const p = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), mat); if (i === 0) { const ring = new THREE.Mesh(new THREE.RingGeometry(r * 1.45, r * 2.1, 48), mat); ring.rotation.x = 1.25; p.add(ring); } return p; });
     const orbits = specs.map(([, d]) => { const l = new THREE.Mesh(new THREE.TorusGeometry(1, 0.0016, 4, 160), mat); l.rotation.x = Math.PI / 2; return l; });
     return build([...planets, ...orbits], mat, (f) => specs.forEach(([, d, sp], i) => { const R = env.plant().radius * d; const a = f.t * sp + i * 2; const y = env.plant().top * 0.55 + i * 0.3; planets[i].position.set(Math.cos(a) * R, y, Math.sin(a) * R); planets[i].rotation.y = f.t; orbits[i].position.y = y; orbits[i].scale.setScalar(R); }));
@@ -276,7 +276,7 @@ export const OBJECTS = {
   cracks: floorEffect(5.0, `vec2 p = g*1.1 + vec2(fbm(g*2.0), fbm(g*2.0+9.0))*0.8; float d1 = 8.0, d2 = 8.0; for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++) { vec2 c = floor(p)+vec2(i,j); float d = length(p - c - vec2(hash(c), hash(c+3.0))); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
       float line = smoothstep(0.06,0.0,d2-d1); float flow = 0.5+0.5*sin(r*3.0 - t*3.0); m = line*(0.35+flow)*smoothstep(5.0,1.0,r);`),
   grid: floorEffect(9.0, `vec2 a = abs(fract(g*1.2)-0.5); float line = smoothstep(0.44,0.49,max(a.x,a.y)); float wave = smoothstep(0.7,0.0,abs(r - mod(t*3.0, 11.0))); m = (line*(0.3+wave*1.2) + wave*0.08)*smoothstep(9.0,4.0,r); col = mix(uColor, vec3(1.0), wave*line*0.6);`),
-  frost: floorEffect(5.2, `float reach = min(5.0, u*1.1); float n = fbm(g*3.0); float feather = smoothstep(0.08,0.0,abs(fbm(vec2(an*9.0, r*1.6))-0.5)); float fill = smoothstep(reach, reach-1.2, r + n*1.4); m = fill*(0.2 + feather*0.7 + step(0.93, hash(floor(g*40.0)))*(0.5+0.5*sin(t*4.0+hash(floor(g*40.0))*30.0))); col = mix(uColor, vec3(1.0), feather);`),
+  frost: floorEffect(5.2, `float reach = min(5.0, u*1.1); float n = fbm(g*3.0); float feather = smoothstep(0.08,0.0,abs(fbm(vec2(an*9.0, r*1.6))-0.5)); float fill = smoothstep(reach, reach-1.2, r + n*1.4); m = fill*(0.06 + feather*0.3 + 0.5*step(0.95, hash(floor(g*40.0)))*(0.5+0.5*sin(t*4.0+hash(floor(g*40.0))*30.0))); col = mix(uColor, vec3(1.0), feather*0.5);`),
   lava: floorEffect(4.6, `vec2 p = g*0.9 + vec2(t*0.1, -t*0.07); float n = fbm(p + fbm(p*2.0 + t*0.2)*1.4); float hot = smoothstep(0.09,0.0,abs(n-0.5)); float pool = smoothstep(0.62,0.8,n); m = (hot + pool*0.55)*smoothstep(4.6,2.5,r)*smoothstep(0.3,0.8,r); col = mix(uColor, vec3(1.0,0.85,0.3), hot*hot + pool*0.3);`),
   mushrooms: () => {
     const capMat = glow(`float spot = step(0.72, noise(vec2(atan(vP.z,vP.x)*5.0, vP.y*40.0))); col = mix(uColor, vec3(1.0), spot*0.7); m = 0.55 + 0.45*vP.y*6.0 + spot*0.4;`, { additive: false });

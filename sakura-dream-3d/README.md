@@ -32,3 +32,13 @@ ES 模組無法直接雙擊 `index.html` 開啟，需透過上面的伺服器或
 | `src/audio/settings.js` | 音量與偏好設定保存 |
 
 `vendor/` 是 Three.js 與其後製模組（MIT 授權，見 `vendor/THREE-LICENSE.txt`）。
+
+## 特效管理中心（✨ 特效）
+
+86 種特效、12 個分類，可任意組合；每種可調強度、速度、顏色，可單獨預覽。含五大主題、四種組合範例、自訂組合儲存、自動循環播放，以及點擊植物／花朵／地面的互動。
+
+- `src/vfx/catalog.js`：特效資料庫
+- `src/vfx/particles.js`：實例化粒子（每種有自己的形狀與運動公式）
+- `src/vfx/objects.js`：幾何與著色器特效
+- `src/vfx/screen.js`：全畫面後製特效
+- `src/vfx/manager.js`：啟用、預覽、粒子上限、資源釋放

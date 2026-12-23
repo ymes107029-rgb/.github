@@ -86,6 +86,12 @@ export class VfxManager {
     for (const id of [...this.live.keys()]) if (!wanted.has(id)) this.#destroy(id);
     for (const id of wanted) if (!this.live.has(id)) this.#create(id);
     this.#budget();
+    this.#tilt();
+  }
+
+  /** 有地面類特效時讓鏡頭俯視，否則平視角度幾乎看不到地面 */
+  #tilt() {
+    this.world.fx.tilt = [...this.live.keys()].some((id) => FLOOR.has(id)) ? 0.27 : 0;
   }
 
   #rebuild() {
@@ -198,7 +204,7 @@ export class VfxManager {
           vec4 s = aSeed; vec3 anchor = aAnchor; float at = aAt; float t = uTime; float u = uAge; vec2 q0 = position.xy;
           vec3 p = vec3(0.0); float size = 0.1; float a = 1.0; float ang = 0.0; vec2 sq = vec2(1.0); vec3 c = uColor; bool flatQuad = false;
           ${def.move}
-          q = position.xy; vA = a * min(uI, 1.0); vC = c * max(1.0, 0.6 + uI*0.4); vS = s;
+          q = position.xy; vA = a * min(uI, 1.0) * ${def.normal ? '1.0' : '0.8'}; vC = c * max(1.0, 0.6 + uI*0.4); vS = s;
           size *= 0.45 + 0.55*uI;
           vec2 off = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * (position.xy * sq) * size;
           if (flatQuad) gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(off.x, 0.0, off.y), 1.0);
@@ -255,7 +261,7 @@ export class VfxManager {
     const hit = this.env.hit.clone();
     hidden.forEach((fx) => { if (fx.handle.object) fx.handle.object.visible = false; });
     passes.forEach(([pass]) => { pass.enabled = false; });
-    Object.assign(this.world.fx, { bloom: 0, dolly: 0, lift: 0 });
+    Object.assign(this.world.fx, { bloom: 0, dolly: 0, lift: 0, tilt: FLOOR.has(id) ? 0.27 : 0 });
     this.env.hit.set(1.2, this.env.plant().top * 0.6, 1.6);
 
     this.#create(id);
@@ -318,5 +324,6 @@ export class VfxManager {
 }
 
 const color = new THREE.Color();
+const FLOOR = new Set(['magicCircle', 'ripples', 'caustics', 'cracks', 'grid', 'frost', 'lava', 'mushrooms', 'glowGrass', 'petalCarpet', 'roots', 'tapCircle', 'stream']);
 const REPEAT = { shockwave: 3.5, flowerBurst: 3, tapCircle: 4.5, starTouch: 2.4, hearts: 5, frost: 11, roots: 12, vines: 14, magicCircle: 30 };
 const THUMB_AGE = { shockwave: 0.45, flowerBurst: 0.6, tapCircle: 0.8, starTouch: 0.55, hearts: 2, sparks: 0.5, frost: 4, roots: 4, vines: 6.5, seedBurst: 0.8, fireworks: 1.1, meteors: 1.4, lightning: 2.25, petalCarpet: 20, constellation: 4, rainbowArc: 4, magicCircle: 3 };

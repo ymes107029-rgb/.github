@@ -9,7 +9,7 @@ export const THEMES = [
   { id: 'ice', name: '冰雪水晶', view: { plant: 'sakura', style: 'moon', backdrop: 'aurora', season: 'winter', night: true },
     track: 'pure-2', ambience: { snow: 0.8, wind: 0.6 }, effects: ['snow', 'crystals', 'frost', 'fog', 'halo', 'dew'], colors: { halo: '#7cc8ff', fog: '#7090c0' } },
   { id: 'gold', name: '黃金森林', view: { plant: 'ginkgo', style: 'gold', backdrop: 'fuji', season: 'autumn', night: false },
-    track: 'piano-2', ambience: { leaves: 0.9, birds: 0.4 }, effects: ['goldLeaves', 'sunrays', 'sparks', 'cracks', 'grade', 'bloom'], colors: { grade: '#ffc060' } },
+    track: 'piano-2', ambience: { leaves: 0.9, birds: 0.4 }, effects: ['goldLeaves', 'sunrays', 'sparks', 'cracks', 'grade', 'bloom'], colors: { grade: '#ffdc98' } },
 ];
 
 export const COMBOS = [

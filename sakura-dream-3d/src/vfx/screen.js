@@ -19,7 +19,7 @@ export const SCREEN = {
   kaleido: `vec2 p = (vUv-0.5)*vec2(uRes.x/uRes.y,1.0); float r = length(p); float an = atan(p.y,p.x) + uTime*0.15; float seg = 6.2832/8.0;
     an = abs(mod(an, seg) - seg*0.5); vec2 m = vec2(cos(an + 1.3), sin(an + 1.3))*r; vec2 uv = m*vec2(uRes.y/uRes.x,1.0)+0.5;
     col = mix(src(vUv), src(clamp(uv,0.0,1.0)), clamp(uI,0.0,1.0));`,
-  heat: `float fade = smoothstep(0.85, 0.0, vUv.y); vec2 uv = vUv + vec2(sin(vUv.y*55.0 - uTime*7.0) + sin(vUv.y*23.0+vUv.x*31.0 - uTime*4.0), sin(vUv.x*40.0+uTime*5.0)*0.5)*0.006*uI*(0.35+fade);
+  heat: `float fade = smoothstep(0.85, 0.0, vUv.y); vec2 uv = vUv + vec2(sin(vUv.y*55.0 - uTime*7.0) + sin(vUv.y*23.0+vUv.x*31.0 - uTime*4.0), sin(vUv.x*40.0+uTime*5.0)*0.5)*0.016*uI*(0.45+fade);
     col = src(uv); col *= vec3(1.0+0.12*fade*uI, 1.0+0.03*fade*uI, 1.0);`,
   letterbox: `col = src(vUv); float bar = 0.11*min(uI,2.0)*clamp(uTime*1.5,0.0,1.0); float edge = min(vUv.y, 1.0-vUv.y); col *= smoothstep(bar-0.002, bar+0.002, edge);`,
   dof: `float blur = smoothstep(0.08, 0.45, abs(vUv.y - 0.55 - 0.02*sin(uTime*0.5)))*uI*7.0; vec3 sum = vec3(0.0);
@@ -28,7 +28,7 @@ export const SCREEN = {
   grain: `col = src(vUv); float n = fract(sin(dot(floor(vUv*uRes/1.5) + floor(uTime*24.0)*13.1, vec2(12.9898,78.233)))*43758.5453) - 0.5;
     col += n*0.13*uI; float scratch = step(0.9985, fract(sin(floor(vUv.x*400.0)*7.7 + floor(uTime*12.0)*3.3)*91.7)); col += scratch*0.14*uI; col *= 1.0 - 0.05*uI*sin(uTime*37.0);`,
   grade: `vec3 c0 = src(vUv); float l = dot(c0, vec3(0.3,0.6,0.1)); vec3 shadow = vec3(0.0,0.05,0.09); vec3 hi = uColor;
-    vec3 g = mix(shadow*0.6 + c0*0.85, c0*hi*1.35, smoothstep(0.02,0.5,l)); col = mix(c0, g, clamp(uI,0.0,1.0)); col = mix(vec3(dot(col,vec3(0.333))), col, 1.12);`,
+    vec3 g = mix(shadow*0.6 + c0*0.85, c0*hi*1.06, smoothstep(0.02,0.5,l)); col = mix(c0, g, clamp(uI,0.0,1.0)); col = mix(vec3(dot(col,vec3(0.333))), col, 1.12);`,
   anamorphic: `col = src(vUv); vec3 streak = vec3(0.0); for (int i = -16; i <= 16; i++) { vec3 s0 = src(vUv + vec2(float(i)*0.014, 0.0)); float b = max(0.0, dot(s0, vec3(0.333)) - 0.32); streak += b*(1.0 - abs(float(i))/17.0); }
     col += uColor*streak*0.16*uI*(0.9+0.1*sin(uTime*3.0));`,
 };

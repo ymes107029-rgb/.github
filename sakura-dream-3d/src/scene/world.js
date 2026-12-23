@@ -55,7 +55,7 @@ function createRocks() {
 export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
   const frameHooks = [];
   const plantHooks = [];
-  const fx = { bloom: 0, dolly: 0, lift: 0 }; // 由特效系統控制的鏡頭與光暈偏移
+  const fx = { bloom: 0, dolly: 0, lift: 0, tilt: 0 }; // 由特效系統控制的鏡頭與光暈偏移
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
@@ -173,6 +173,8 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
         path.push(s.a.x + (s.b.x - s.a.x) * k, s.a.y + (s.b.y - s.a.y) * k, s.a.z + (s.b.z - s.a.z) * k, s.t0 + (s.t1 - s.t0) * k);
       }
     }
+    const span1 = path.reduce((m, v, i) => (i % 4 === 3 ? Math.max(m, v) : m), 0.001);
+    for (let i = 3; i < path.length; i += 4) path[i] /= span1; // 生長順序正規化成 0~1
     plant = { group, flowers, count, info: { tips, path: new Float32Array(path), wire, top, radius } };
     u.uShape.value = LEAF_SHAPE[kind];
     u.uBark.value.setHex(kind === 'bamboo' ? 0x4f7a34 : 0x38241f);
@@ -227,9 +229,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     fallen.material.opacity = span(g, 0.84, 1) * 0.8;
     fallen.visible = g > 0.84 && state.season !== 'winter';
     // 有遠景時收斂光暈，避免整片背景泛白
-    bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75) + fx.bloom * 0.9;
-    bloom.radius = (state.backdrop === 'stars' ? 0.4 : 0.2) + Math.min(fx.bloom, 1) * 0.3;
-    bloom.threshold = 0.5 - Math.min(fx.bloom, 1.5) * 0.25;
+    bloom.strength = (0.8 - 0.14 * span(g, 0.52, 0.68)) * (state.backdrop === 'stars' ? 1 : 0.75) + fx.bloom * 0.22;
+    bloom.radius = (state.backdrop === 'stars' ? 0.4 : 0.2) + Math.min(fx.bloom, 1) * 0.2;
+    bloom.threshold = 0.5;
   }
 
   let petalClock = 0;
@@ -254,6 +256,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
   // 鏡頭：隨成長拉遠，滿開後緩緩推近；使用者拖曳與縮放疊加在上面
   const orbit = { yaw: 0.35, pitch: 0.07, zoom: 1 };
   let inset = 0; // 畫面底部被面板蓋住的高度
+  let tilt = 0; // 地面特效開啟時抬高鏡頭俯視
   function placeCamera(dt) {
     const g = state.growth;
     if (!state.paused && !drag) orbit.yaw += dt * 0.035;
@@ -265,10 +268,12 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     const full = Math.max(12.5, top * 2.3, Math.min(fit, 27));
     const dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom * (1 + fx.dolly);
     const target = 0.9 + ease(open) * (top * 0.39);
+    tilt += (fx.tilt - tilt) * (dt ? Math.min(1, dt * 2.5) : 1);
+    const pitch = Math.min(1.2, orbit.pitch + tilt);
     camera.position.set(
-      Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * dist,
-      target * 0.7 + Math.sin(orbit.pitch) * dist + fx.lift,
-      Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * dist,
+      Math.sin(orbit.yaw) * Math.cos(pitch) * dist,
+      target * 0.7 + Math.sin(pitch) * dist + fx.lift,
+      Math.cos(orbit.yaw) * Math.cos(pitch) * dist,
     );
     camera.lookAt(0, target, 0);
     backdrop.update(state.time, orbit.yaw, camera);
@@ -363,7 +368,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
       state.growth = 1;
       applyGrowth();
       placeCamera(0);
-      prepare?.();
+      prepare?.(); // 特效在此更新，可能改變光暈與鏡頭，所以之後要再套用一次
+      applyGrowth();
+      placeCamera(0);
       composer.render();
       const ctx = target.getContext('2d');
       const scale = Math.max(target.width / canvas.width, target.height / canvas.height);
