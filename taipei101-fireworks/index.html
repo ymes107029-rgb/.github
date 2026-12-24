@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>臺北 101 跨年煙火</title>
+<meta name="claude:search" content="台北 101 跨年煙火的即時 3D 互動秀，全部由程式繪製。按下開始後有十秒倒數、五十秒與配樂同步的煙火與電影運鏡；可隨時凍結時間、拖曳環繞高塔，並點擊夜空自己發射煙火。Taipei 101 New Year fireworks 3D WebGL show.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;900&family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="台北 101 跨年煙火 3D 畫面"></canvas>
+
+<section id="intro">
+  <h1>臺北 101<br>跨年煙火</h1>
+  <p>五十秒，從象山望向 2027 的第一刻。</p>
+  <button id="start" disabled><span id="startText">正在搭建城市</span><i id="bar"></i></button>
+  <small>建議開啟聲音</small>
+</section>
+
+<div id="hint" role="status"></div>
+
+<div id="ui" hidden>
+  <div id="palette" hidden>
+    <div id="kinds" role="group" aria-label="煙火種類"></div>
+    <div id="colors" role="group" aria-label="煙火顏色"></div>
+  </div>
+  <div id="dock">
+    <button id="play" aria-label="暫停"></button>
+    <input id="seek" type="range" min="0" max="50" step="0.05" value="0" aria-label="演出進度">
+    <output id="clock">0:00</output>
+    <button id="mode" aria-pressed="false">自由視角</button>
+    <button id="sound" aria-label="關閉聲音"></button>
+    <button id="full" aria-label="全螢幕"></button>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

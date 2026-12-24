@@ -1,0 +1,46 @@
+:root{color-scheme:dark;--night:#070b16;--ink:#fff6e6;--dim:#c9bfae;--gold:#ffb64d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;font-weight:500;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:14px;padding:32px clamp(24px,7vw,96px) calc(48px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(4,7,14,.90),rgba(4,7,14,.45) 38%,transparent 66%);transition:opacity .9s}
+#intro.go{opacity:0;pointer-events:none}
+h1{margin:0;font:700 clamp(40px,10vw,76px)/1.1 "Noto Serif TC","Songti TC",serif;text-wrap:balance}
+#intro p{margin:0;font-size:17px;color:var(--dim)}
+#start{position:relative;overflow:hidden;margin-top:8px;padding:0 34px;min-height:56px;min-width:200px;font-size:18px;color:#241404;background:var(--gold);border-radius:4px}
+#start:disabled{color:var(--ink);background:rgba(255,255,255,.14);cursor:progress}
+#start i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--gold);transition:width .3s}
+#intro small{font-size:14px;color:var(--dim)}
+
+#hint{position:fixed;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:9px 18px;font-size:15px;text-align:center;background:rgba(7,11,22,.72);border-radius:4px;opacity:0;transition:opacity .5s;pointer-events:none}
+#hint.on{opacity:1}
+
+#ui{position:fixed;inset:auto 0 0;padding:0 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:center;transition:opacity .45s;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui.idle{opacity:0}#ui.idle>*{pointer-events:none}
+#dock,#palette{width:100%;max-width:760px;background:rgba(9,13,24,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:8px}
+#dock{display:flex;align-items:center;gap:4px;padding:4px 8px}
+#dock svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#dock svg .f{fill:currentColor}
+#play,#sound,#full{flex:0 0 44px}
+#mode{flex:none;padding:0 12px;font-size:14px;border-radius:4px}
+#mode[aria-pressed=true]{background:var(--gold);color:#241404}
+#clock{flex:none;width:38px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--dim)}
+#seek{flex:1;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer;--p:0%}
+#seek::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--gold) var(--p),rgba(255,255,255,.25) var(--p))}
+#seek::-moz-range-track{height:3px;background:linear-gradient(90deg,var(--gold) var(--p),rgba(255,255,255,.25) var(--p))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--ink)}
+#seek::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--ink)}
+#palette{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:4px 10px}
+#kinds,#colors{display:flex}
+#kinds button{padding:0 12px;font-size:15px;color:var(--dim);border-bottom:2px solid transparent}
+#kinds button[aria-pressed=true]{color:var(--ink);border-color:var(--gold)}
+#colors button{width:40px;padding:0;display:grid;place-items:center}
+#colors button::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--c)}
+#colors button[aria-pressed=true]::before{outline:2px solid var(--ink);outline-offset:3px}
+@media(max-width:480px){#full{display:none}#dock{gap:0}#mode{padding:0 9px}#kinds button{padding:0 9px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

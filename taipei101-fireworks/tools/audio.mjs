@@ -1,0 +1,7 @@
+// 輸出配樂 WAV：node tools/audio.mjs out.wav
+import fs from 'fs'; import { serve, open } from './shot.mjs';
+const s = await serve(), { b, p } = await open(s, 64, 64);
+const n = await p.evaluate(async () => { const { renderScore } = await import('../js/audio.js'); const t = performance.now(), a = await renderScore(eng.choreo.sounds, 48000), L = a.getChannelData(0), R = a.getChannelData(1), o = new Int16Array(L.length * 2); for (let i = 0; i < L.length; i++) { o[i * 2] = Math.max(-1, Math.min(1, L[i])) * 32000; o[i * 2 + 1] = Math.max(-1, Math.min(1, R[i])) * 32000; } window.pcm = new Uint8Array(o.buffer); return [pcm.length, performance.now() - t]; });
+console.log(n); const parts = []; for (let i = 0; i < n[0]; i += 1.5e6) parts.push(Buffer.from(await p.evaluate(([a, e]) => { const c = pcm.subarray(a, e); let r = ''; for (let i = 0; i < c.length; i += 32768) r += String.fromCharCode(...c.subarray(i, i + 32768)); return btoa(r); }, [i, i + 1.5e6]), 'base64'));
+const d = Buffer.concat(parts), h = Buffer.alloc(44); h.write('RIFF'); h.writeUInt32LE(36 + d.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(48000, 24); h.writeUInt32LE(192000, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d.length, 40);
+fs.writeFileSync(process.argv[2], Buffer.concat([h, d])); await b.close(); s.close();

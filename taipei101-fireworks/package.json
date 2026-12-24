@@ -1,0 +1,8 @@
+{
+  "name": "taipei101-fireworks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "臺北 101 跨年煙火：即時 3D 互動秀",
+  "scripts": { "test": "node tools/ui.mjs out" }
+}
