@@ -79,7 +79,9 @@ export function cameraAt(t, cam, aspect, shake = 0) {
   cam.position.set(p[0] + n(1.1, 0) * .8, p[1] + n(.9, 2) * .7, p[2] + n(1.0, 4) * .8);
   cam.up.set(Math.sin(t * .4) * .012, 1, 0);
   cam.lookAt(g[0] + n(1.7, 1) * a + n(9, 1) * shake * .22, g[1] + n(1.4, 3) * a + n(11, 5) * shake * .25, g[2]);
-  cam.fov = fit(hermite(k => k[3], t), aspect);
+  // 橫式：歸零前後拉寬，讓塔尖到「2027」完整入鏡
+  const ss = (a, b) => { const u = Math.min(Math.max((t - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); }, wide = aspect > 1 ? 1 + .42 * ss(10, 12.4) * (1 - ss(15.2, 17.6)) : 1;
+  cam.fov = fit(Math.atan(Math.tan(hermite(k => k[3], t) * Math.PI / 360) * wide) * 360 / Math.PI, aspect);
 }
 // 直式螢幕放寬垂直視角，讓塔身仍完整入鏡
 export const fit = (f, aspect) => { const h = Math.tan(f * Math.PI / 360) * (aspect < 1 ? Math.pow(1 / aspect, .42) : 1); return Math.atan(h) * 360 / Math.PI; };

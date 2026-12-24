@@ -6,6 +6,9 @@ import { fit, C } from './show.js';
 import { Choreo, WIND } from './fireworks.js';
 import { boom, makeKit } from './audio.js';
 
+/* 舞台尺寸與座標：手機直拿時舞台旋轉 90 度，觸控座標一併換算 */
+const V = { w: 1, h: 1, turn: false };
+const at = e => V.turn ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 const $ = id => document.getElementById(id), canvas = $('view');
 const I = {
   play: '<svg viewBox="0 0 24 24"><path class="f" d="M8 5l11 7-11 7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>', replay: '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg>',
@@ -49,7 +52,7 @@ const drop = l => { eng.scene.remove(l.show.group); if (l.show.fog) eng.fogScene
 let seed = 1; const now = () => performance.now() / 1000;
 function launch(x, y) {
   const live = [...eng.live]; if (live.length > (mobile ? 5 : 9)) { drop(live[0]); }
-  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), eng.camera);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / V.w * 2 - 1, 1 - y / V.h * 2), eng.camera);
   const n = eng.camera.position.clone().setY(0).normalize(), P = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(n, -35), P)) return;
   P.y = Math.min(Math.max(P.y, 60), 760); const lat = Math.hypot(P.x, P.z); if (lat > 420) { P.x *= 420 / lat; P.z *= 420 / lat; }
   const c = new Choreo(quality, seed++ * 7919), t = now(), [, c0, c1] = COLORS[S.color]; let lv = 0;
@@ -88,19 +91,22 @@ function bind() {
   addEventListener('pointermove', wake); addEventListener('pointerdown', wake);
   addEventListener('keydown', e => { if (!S.started) return; wake(); if (e.target.closest?.('button,input') && e.code !== 'KeyM') return; if (e.code === 'Space') { e.preventDefault(); toggle(); } else if (e.code === 'ArrowRight') seek(S.t + 3); else if (e.code === 'ArrowLeft') seek(S.t - 3); else if (e.code === 'KeyM') $('sound').click(); else if (e.code === 'KeyF') $('full').click(); });
   const pts = new Map(); let moved = 0, pinch = 0;
-  canvas.onpointerdown = e => { if (!S.started) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; pinch = 0; };
+  canvas.onpointerdown = e => { if (!S.started) return; canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); if (pts.size === 1) moved = 0; pinch = 0; };
   canvas.onpointermove = e => {
-    const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (moved < 8) return; enterFree();
+    const p = pts.get(e.pointerId); if (!p) return; const [cx, cy] = at(e), dx = cx - p[0], dy = cy - p[1]; p[0] = cx; p[1] = cy; moved += Math.abs(dx) + Math.abs(dy); if (moved < 8) return; enterFree();
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) orbit.tr = Math.min(Math.max(orbit.tr * pinch / d, 110), 1500); pinch = d; }
     else { orbit.tth -= dx * .005; orbit.tph = Math.min(Math.max(orbit.tph + dy * .004, -.42), 1.25); }
   };
-  canvas.onpointerup = e => { if (!pts.delete(e.pointerId)) return; if (moved < 8 && S.free) launch(e.clientX, e.clientY); };
+  canvas.onpointerup = e => { if (!pts.delete(e.pointerId)) return; if (moved < 8 && S.free) launch(...at(e)); };
   canvas.onpointercancel = e => pts.delete(e.pointerId);
   canvas.addEventListener('wheel', e => { if (!S.started) return; e.preventDefault(); enterFree(); wake(); orbit.tr = Math.min(Math.max(orbit.tr * Math.exp(e.deltaY * .001), 110), 1500); }, { passive: false });
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) setPlaying(false); });
 }
-function resize() { const d = (S.hq ? Math.min(Math.max(devicePixelRatio || 1, 1.5), 2.5) : Math.min(devicePixelRatio || 1, 2)) * S.scale; eng.resize(Math.max(2, Math.round(innerWidth * d)), Math.max(2, Math.round(innerHeight * d))); }
+function resize() {
+  V.turn = mobile && innerWidth < innerHeight; V.w = V.turn ? innerHeight : innerWidth; V.h = V.turn ? innerWidth : innerHeight;
+  const st = $('stage'); st.className = (V.turn ? 'turn ' : '') + (V.h < 480 ? 'short' : ''); st.style.cssText = `width:${V.w}px;height:${V.h}px;--vw:${innerWidth}px`;
+  const d = (S.hq ? Math.min(Math.max(devicePixelRatio || 1, 1.5), 2.5) : Math.min(devicePixelRatio || 1, 2)) * S.scale; eng.resize(Math.max(2, Math.round(V.w * d)), Math.max(2, Math.round(V.h * d))); }
 
 // [解析度倍率, 火花與煙霧比例]
 const LEVELS_ = [[1, 1], [.85, .9], [.72, .8], [.6, .65], [.5, .5], [.4, .4]];
@@ -136,11 +142,12 @@ function frame(ms) {
 }
 
 (async () => {
+  { const e = eng; eng = { resize() {} }; resize(); eng = e; }
   const step = async p => { $('bar').style.width = p * 100 + '%'; await new Promise(r => setTimeout(r)); };
   try {
     await Promise.race([Promise.all([document.fonts.load('900 88px "Noto Sans TC"', '新年快樂臺北一〇0123456789')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-    eng = await createEngine(canvas, 1, step); eng.liveClock = { value: 0 };
-    bind(); resize(); $('startText').textContent = '正在裝填煙火'; await step(.92); eng.warm(); calibrate(); let hq = false; try { hq = !!localStorage.getItem('t101-hq'); } catch {} setHQ(hq); window.show = { eng, S }; requestAnimationFrame(frame);
+    eng = await createEngine(canvas, 1, step); resize(); eng.liveClock = { value: 0 };
+    bind(); $('startText').textContent = '正在裝填煙火'; await step(.92); eng.warm(); calibrate(); let hq = false; try { hq = !!localStorage.getItem('t101-hq'); } catch {} setHQ(hq); window.show = { eng, S }; requestAnimationFrame(frame);
     $('startText').textContent = '正在載入配樂'; await step(.95);
     try { score = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await (await fetch('audio/score.mp3')).arrayBuffer()); } catch (e) { console.warn('配樂無法載入', e); $('intro').querySelector('small').textContent = '配樂載入失敗，將以無聲播放'; }
     await step(1); $('startText').textContent = '開始倒數'; $('start').disabled = false;

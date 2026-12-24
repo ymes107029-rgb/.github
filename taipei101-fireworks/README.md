@@ -27,4 +27,4 @@
 
     node tools/ui.mjs 截圖資料夾 [phone|desk]        # 介面測試
     node tools/audio.mjs score.wav                   # 重新合成配樂，再轉為 audio/score.mp3
-    node tools/render.mjs 1080 1920 30 影格資料夾 0 1500
+    node tools/render.mjs 2560 1440 60 影格資料夾 0 3000

@@ -2,6 +2,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+/* 手機直拿：整個畫面轉 90 度，維持橫式 */
+#stage.turn{transform-origin:0 0;transform:translateX(var(--vw)) rotate(90deg)}
 [hidden]{display:none!important}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 button{font:inherit;font-weight:500;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
@@ -47,5 +50,9 @@ h1{margin:0;font:700 clamp(40px,10vw,76px)/1.1 "Noto Serif TC","Songti TC",serif
 #colors button{width:40px;padding:0;display:grid;place-items:center}
 #colors button::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--c)}
 #colors button[aria-pressed=true]::before{outline:2px solid var(--ink);outline-offset:3px}
+/* 高度較矮的橫式螢幕 */
+.short #intro{gap:8px;padding:20px 48px 22px;background:linear-gradient(90deg,rgba(4,7,14,.86),rgba(4,7,14,.4) 45%,transparent 68%)}
+.short h1{font-size:44px}.short #intro small{font-size:13px;max-width:24em}
+.short #ui{padding:0 48px 12px;gap:6px}.short #hint{top:14px}
 @media(max-width:480px){#full{display:none}#dock{gap:0}#mode{padding:0 9px}#kinds button{padding:0 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

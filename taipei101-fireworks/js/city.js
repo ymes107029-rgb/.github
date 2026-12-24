@@ -246,7 +246,7 @@ void main(){vec3 p=position;
 function mountains() {
   // 盆地外圍山系（陽明山、林口台地、南港山）
   const pos = [], nrm = [], n = 360, rows = 7, ix = [];
-  const ridge = a => { let s = 0; for (let k = 1; k < 9; k++) s += Math.sin(a * k * 2.3 + k * k * 1.7) / k; return s; };
+  const ridge = a => { let s = 0; for (let k = 1; k < 9; k++) s += Math.sin(a * Math.round(k * 2.3) + k * k * 1.7) / k; return s; };
   for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, d = 15500 + Math.sin(a * 3 + 1) * 1500;
     const north = Math.exp(-((Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2)) / .75) ** 2)); // -z 方向
