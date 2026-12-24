@@ -85,7 +85,7 @@ export function blossomMaterial(uniforms) {
         n = normalize(n + 0.45 * vec3(sin(position.x * 2.6 + position.y), sin(position.y * 3.1 + position.z), sin(position.z * 2.6 + position.x)));
         vec3 nv = normalize((viewMatrix * vec4(n, 0.0)).xyz);
         float lit = smoothstep(-0.55, 0.85, dot(nv, normalize(vec3(-0.45, 0.8, 0.4))));
-        vColor *= mix(vec3(0.46, 0.4, 0.62), vec3(1.2, 1.14, 1.1), lit);
+        vColor *= mix(vec3(0.46, 0.4, 0.62), vec3(1.04, 1.0, 0.98), lit);
         vColor += (uRim * 0.35 + 0.06) * pow(1.0 - abs(nv.z), 2.5) * max(n.y, 0.0);
         vColor *= 1.0 + uBeat * 0.28;
         vSpin = aTone * 31.0;

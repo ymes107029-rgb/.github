@@ -108,6 +108,30 @@ check((await page.evaluate(() => [...window.sakura.vfx.active].join())) === 'spo
 check(errors.length === 0, '電腦版沒有錯誤', errors.slice(0, 2).join(' | '));
 await context.close();
 
+// 直式與橫式來回切換，背景排版要跟著換、不可殘留
+const turn = await open({ viewport: { width: 390, height: 700 } });
+const rotated = await turn.page.evaluate(() => { const w = window.sakura.world; w.load.auto = false; w.setPaused(true); w.state.growth = 1; return true; });
+const layout = () => turn.page.evaluate(async () => {
+  const { world } = window.sakura;
+  const out = {};
+  for (const id of ['moon', 'fuji', 'china', 'taiwan', 'castle', 'island', 'desert', 'city', 'forest', 'torii', 'aurora']) {
+    world.setBackdrop(id);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const list = [];
+    world.scene.traverseVisible((o) => { if (o.isGroup) list.push(...o.position.toArray(), ...o.scale.toArray()); });
+    out[id] = list.map((v) => v.toFixed(2)).join();
+  }
+  return out;
+});
+const upright = await layout();
+await turn.page.setViewportSize({ width: 700, height: 390 }); await wait(300);
+const flat = await layout();
+await turn.page.setViewportSize({ width: 390, height: 700 }); await wait(300);
+const again = await layout();
+const ids = Object.keys(upright);
+check(rotated && ids.every((id) => upright[id] !== flat[id] && upright[id] === again[id]), '11 種背景直式與橫式各有排版，轉回來不殘留', ids.filter((id) => upright[id] === flat[id] || upright[id] !== again[id]).join());
+await turn.context.close();
+
 const phone = await open({ ...devices['iPhone 13'] });
 await phone.page.click('[data-panel="vfx"]');
 await phone.page.click('#peak');

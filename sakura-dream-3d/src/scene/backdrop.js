@@ -1,7 +1,7 @@
 // 背景場景：全部用幾何圖形與著色器產生，不使用圖片。
 import * as THREE from 'three';
 import { mulberry32 } from '../audio/random.js';
-import { LANDMARKS } from './landmarks.js';
+import { LANDMARKS, pin } from './landmarks.js';
 
 export const BACKDROPS = [
   { id: 'stars', name: '星夜' },
@@ -19,8 +19,7 @@ export const BACKDROPS = [
 ];
 
 // 各背景的光源位置（遠景群組座標），供體積光使用
-const SUNS = { moon: [-9, 15, -45], fuji: [-19, 25, -72], china: [15, 24, -74], taiwan: [-22, 26, -74], castle: [-12, 24, -74], island: [19, 11, -76],
-  desert: [-16, 23, -76], city: [18, 26, -76], torii: [14, 17, -50] };
+const SUNS = { moon: [-9, 15, -45], torii: [14, 17, -50] };
 const UP = new THREE.Vector3(0, 1, 0);
 
 const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra });
@@ -106,19 +105,38 @@ export function createBackdrop() {
   }));
   sky.renderOrder = -1;
 
+  const moons = { moon: moon(0, 0, 0, 2.4), torii: moon(0, 0, 0, 2.2) };
   const scenery = {
-    moon: new THREE.Group().add(moon(-9, 15, -45, 2.4), mountain(-22, -60, 20, 9, 0x070b18), mountain(18, -62, 24, 11, 0x0a1022)),
+    moon: new THREE.Group().add(moons.moon, mountain(-22, -60, 20, 9, 0x070b18), mountain(18, -62, 24, 11, 0x0a1022)),
     forest: forest(rnd),
-    torii: new THREE.Group().add(torii(0, -13), lantern(-4.6, -6), lantern(4.6, -6), lantern(-6.5, -13), lantern(6.5, -13), moon(14, 17, -50, 2.2)),
+    torii: new THREE.Group().add(torii(0, -13), lantern(-4.6, -6), lantern(4.6, -6), lantern(-6.5, -13), lantern(6.5, -13), moons.torii),
     aurora: new THREE.Group().add(mountain(-24, -62, 22, 10, 0x0b1424, 0x52708c), mountain(20, -66, 28, 13, 0x0d1728, 0x5c7c98)),
   };
 
   const animated = {};
+  // 直式畫面把月亮移到樹冠上方
+  for (const [id, nx, ny] of [['moon', -0.5, 0.78], ['torii', 0.5, 0.78]]) {
+    const m = moons[id];
+    animated[id] = (time, view) => { if (view.portrait) pin(view, m, nx, ny, 0, 1, SUNS[id][2], 1); else m.position.set(...SUNS[id]); };
+    animated[id].sun = () => m.position.toArray();
+  }
   for (const [id, build] of Object.entries(LANDMARKS)) {
     const { group, update, sun } = build();
     scenery[id] = group;
     animated[id] = update;
     if (update && sun) update.sun = () => sun.position.toArray();
+  }
+
+  // 直式畫面把山與樹拉高、收窄，才能從樹冠後面露出來
+  const reshape = (id, sx, sy, part) => {
+    const before = animated[id];
+    animated[id] = (time, view) => { before?.(time, view); part.scale.set(view.portrait ? sx : 1, view.portrait ? sy : 1, 1); };
+    if (before?.sun) animated[id].sun = before.sun;
+  };
+  for (const [id, sx, sy] of [['moon', 0.5, 2], ['aurora', 0.5, 1.9], ['forest', 0.8, 2.3]]) {
+    const range = new THREE.Group().add(...scenery[id].children.filter((c) => c !== moons[id]));
+    scenery[id].add(range);
+    reshape(id, sx, sy, range);
   }
 
   // 螢火蟲

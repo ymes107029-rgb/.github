@@ -79,11 +79,20 @@ function unproject({ camera, yaw }, nx, ny, z) {
   return [eye.x + ray.x * k, eye.y + ray.y * k];
 }
 /** 把物件底部中央釘在螢幕位置 (nx, ny)，高度佔 h 個螢幕單位 */
-function pin(view, object, nx, ny, h, designHeight, z, scale) {
+export function pin(view, object, nx, ny, h, designHeight, z, scale) {
   const [x, y] = unproject(view, nx, ny, z);
   object.position.set(x, y, z);
   object.scale.setScalar(scale ?? (unproject(view, nx, ny + h, z)[1] - y) / designHeight);
 }
+
+/** 讓站在地面的物件水平移到螢幕位置 nx，並放大（底部仍在原高度 y） */
+function stand(view, object, nx, y, z, scale = 1, scaleY = scale) {
+  const [x] = unproject(view, nx, 0, z);
+  object.position.set(x, y, z);
+  object.scale.set(scale, scaleY, 1);
+}
+/** 橫式畫面：回到原本的位置與大小 */
+function home(object, x, y, z) { object.position.set(x, y, z); object.scale.setScalar(1); }
 
 function japan() {
   const g = new THREE.Group();
@@ -133,7 +142,8 @@ function japan() {
 
 function china() {
   const g = new THREE.Group();
-  g.add(disc(15, 24, 4.2, 0xb8b294, -74, 0.16));
+  const sun = disc(0, 0, 4.2, 0xb8b294, 0, 0.16);
+  g.add(sun);
   // 水墨山峰：陡峭的圓頂石峰，越遠越淡
   const peaks = (list) => (x) => list.reduce((h, [c, w, p]) => Math.max(h, p * Math.exp(-(((x - c) / w) ** 4))), 1.5);
   g.add(ridge(peaks([[-34, 7, 22], [-20, 4, 15], [27, 5, 25], [39, 8, 17], [4, 5, 12]]), 0x2b3b42, -68, -70, 70, 0.6));
@@ -143,9 +153,14 @@ function china() {
   const house = new THREE.Group();
   house.add(rect(-15.5, 6.6, 0.25, 1.8, 0x4a1c16, -39), rect(-12.5, 6.6, 0.25, 1.8, 0x4a1c16, -39), rect(-14, 7, 0.9, 1, 0xd59a48, -39.1));
   house.add(cut([[-17.4, 8.9], [-16.2, 8.3], [-11.8, 8.3], [-10.6, 8.9], [-13, 9.5], [-14, 10.8], [-15, 9.5]], 0x0a0f12, -38.9));
-  house.position.x = -7;
-  g.add(house);
-  g.add(pagoda(20, 4, 0x3a1612, 0x080c0e, 0xc8883c, -44));
+  house.position.set(14, -6.6, 39); // 底部中央移到群組原點
+  const tower = new THREE.Group().add(pagoda(0, 4, 0x3a1612, 0x080c0e, 0xc8883c, 0));
+  // 直式專用：涼亭與寶塔各自立在一座石峰上
+  const crag = (w) => cut([[-w, -16], [-w * 0.9, -5], [-w * 0.6, -1.2], [-w * 0.45, 0], [w * 0.45, 0], [w * 0.65, -1.6], [w * 0.95, -6], [w, -16]], 0x141f24, -0.2);
+  const rocks = [crag(4.4), crag(4.2)];
+  const perch = new THREE.Group().add(house, rocks[0]);
+  tower.add(rocks[1]);
+  g.add(perch, tower);
   // 飛鶴
   const birds = new THREE.Group();
   for (const [x, y, s] of [[-8, 19, 1.2], [-4.6, 20.6, 0.95], [-11, 21.4, 0.8], [-6.8, 22.8, 0.65]]) {
@@ -155,29 +170,41 @@ function china() {
     birds.add(bird);
   }
   g.add(birds);
-  return { group: g, update: (t) => { birds.position.set(Math.sin(t * 0.12) * 3, Math.sin(t * 0.4) * 0.4, 0); birds.children.forEach((b, i) => { b.scale.y = b.scale.x * (0.6 + 0.4 * Math.sin(t * 3 + i)); }); } };
+  return { group: g, sun, update: (t, view) => {
+    for (const rock of rocks) rock.visible = view.portrait;
+    if (view.portrait) {
+      pin(view, perch, -0.62, 0.5, 0.24, 4.4, -39);
+      pin(view, tower, 0.64, 0.42, 0.36, 10.6, -44);
+      pin(view, sun, 0.2, 0.76, 0, 1, -74, 0.8);
+    } else { home(perch, -21, 6.6, -39); home(tower, 20, 0, -44); home(sun, 15, 24, -74); }
+    birds.position.set(Math.sin(t * 0.12) * 3 + (view.portrait ? 4 : 0), Math.sin(t * 0.4) * 0.4 + (view.portrait ? 6 : 0), 0); birds.children.forEach((b, i) => { b.scale.y = b.scale.x * (0.6 + 0.4 * Math.sin(t * 3 + i)); }); } };
 }
 
 function taiwan() {
   const g = new THREE.Group();
-  g.add(disc(-22, 26, 2.8, 0x9ea4a8, -74));
+  const sun = disc(0, 0, 2.8, 0x9ea4a8, 0);
+  g.add(sun);
   // 阿里山：層層山巒
   g.add(ridge(hills(11, 4, 2), 0x1a2a40, -68), ridge(hills(6.5, 3, 5), 0x122033, -56));
   // 台北 101：八節斗形樓身加塔尖
-  const x = 11;
+  const x = 0;
+  const site = 11; // 橫式時大樓所在位置
   const lights = [];
-  g.add(cut([[x - 2.6, 0], [x + 2.6, 0], [x + 1.9, 6], [x - 1.9, 6]], 0x123a44, -46));
+  const towerLights = [];
+  const tower = new THREE.Group();
+  g.add(tower);
+  tower.add(cut([[x - 2.6, 0], [x + 2.6, 0], [x + 1.9, 6], [x - 1.9, 6]], 0x123a44, 0));
   for (let i = 0; i < 8; i++) {
     const y = 6 + i * 2.2;
-    g.add(cut([[x - 1.55, y], [x + 1.55, y], [x + 2.05, y + 2.15], [x - 2.05, y + 2.15]], 0x17505a, -46), rect(x, y + 2.0, 4.2, 0.18, 0x6fc4b8, -45.9));
-    for (let k = -1.2; k <= 1.2; k += 0.6) lights.push([x + k, y + 1]);
+    tower.add(cut([[x - 1.55, y], [x + 1.55, y], [x + 2.05, y + 2.15], [x - 2.05, y + 2.15]], 0x17505a, 0), rect(x, y + 2.0, 4.2, 0.18, 0x6fc4b8, 0.1));
+    for (let k = -1.2; k <= 1.2; k += 0.6) towerLights.push([x + k, y + 1]);
   }
-  g.add(rect(x, 23.6, 1.8, 1.4, 0x17505a, -46), rect(x, 25, 0.7, 1.6, 0x17505a, -46), rect(x, 26.6, 0.14, 3, 0x8fd8cc, -46));
+  tower.add(rect(x, 23.6, 1.8, 1.4, 0x17505a, 0), rect(x, 25, 0.7, 1.6, 0x17505a, 0), rect(x, 26.6, 0.14, 3, 0x8fd8cc, 0), dots(towerLights, 0xffc86a, 0.24, 0.2));
   // 市區樓房與燈火
   const rnd = mulberry32(101);
   for (let i = 0; i < 46; i++) {
     const bx = -42 + i * 1.85 + rnd();
-    if (Math.abs(bx - x) < 3.4) continue;
+    if (Math.abs(bx - site) < 3.4) continue;
     const h = 1.6 + rnd() * 4.8;
     g.add(rect(bx, 0, 1.4 + rnd(), h, 0x0b121c, -42));
     for (let k = 0; k < 7; k++) lights.push([bx + (rnd() - 0.5) * 1.1, 0.4 + rnd() * (h - 0.6)]);
@@ -193,36 +220,49 @@ function taiwan() {
   }
   lanterns.position.z = -38;
   g.add(lanterns);
-  return { group: g, update: (t) => lanterns.children.forEach((l, i) => l.position.set(l.userData.x + Math.sin(t * 0.3 + i) * 0.8, 7 + ((l.userData.y + t * l.userData.v) % 26), 0)) };
+  return { group: g, sun, update: (t, view) => {
+    if (view.portrait) { stand(view, tower, 0.66, 0, -46, 0.88, 0.86); pin(view, sun, -0.05, 0.8, 0, 1, -74, 0.9); } else { home(tower, site, 0, -46); home(sun, -22, 26, -74); }
+    const spread = view.portrait ? 0.4 : 1; // 直式時天燈集中在畫面內
+    lanterns.children.forEach((l, i) => l.position.set(l.userData.x * spread + Math.sin(t * 0.3 + i) * 0.8, 7 + ((l.userData.y + t * l.userData.v) % 26), 0));
+  } };
 }
 
 function castle() {
   const g = new THREE.Group();
-  g.add(disc(-12, 24, 5, 0xb9b6a0, -74, 0.18));
+  const sun = disc(0, 0, 5, 0xb9b6a0, 0, 0.18);
+  g.add(sun);
   g.add(ridge(hills(9, 3.5, 3), 0x231c45, -66));
-  // 城堡坐落在右側山丘
-  g.add(ridge((x) => 2 + 8 * Math.exp(-(((x - 17) / 13) ** 2)), 0x17122e, -52));
+  // 城堡坐落在右側山丘（自成一組，中心在 x = 17）
+  const keep = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.position.set(-17, 0, 52);
+  keep.add(inner);
+  g.add(keep);
+  inner.add(ridge((x) => 2 + 8 * Math.exp(-(((x - 17) / 13) ** 2)), 0x17122e, -52));
   const wall = 0x3b3163;
   const roof = 0x6b2f6e;
   const windows = [];
-  g.add(rect(17, 8, 12, 6, wall, -51.5));
-  for (let x = 11.4; x <= 22.8; x += 1.4) g.add(rect(x, 14, 0.8, 0.8, wall, -51.5));
+  inner.add(rect(17, 8, 12, 6, wall, -51.5));
+  for (let x = 11.4; x <= 22.8; x += 1.4) inner.add(rect(x, 14, 0.8, 0.8, wall, -51.5));
   for (const [x, w, h] of [[10.6, 2.6, 11], [23.4, 2.6, 10], [14.4, 2.2, 13], [19.8, 2.4, 14.5], [17, 3, 17]]) {
-    g.add(rect(x, 8, w, h, wall, -51), tri(x, 8 + h, w * 1.35, w * 1.8, roof, -50.9), rect(x, 8 + h + w * 1.6, 0.1, 1.4, 0xbba0d8, -50.8), cut([[x, 8 + h + w * 1.6 + 1.4], [x + 1.2, 8 + h + w * 1.6 + 1.05], [x, 8 + h + w * 1.6 + 0.7]], 0xb04060, -50.8));
+    inner.add(rect(x, 8, w, h, wall, -51), tri(x, 8 + h, w * 1.35, w * 1.8, roof, -50.9), rect(x, 8 + h + w * 1.6, 0.1, 1.4, 0xbba0d8, -50.8), cut([[x, 8 + h + w * 1.6 + 1.4], [x + 1.2, 8 + h + w * 1.6 + 1.05], [x, 8 + h + w * 1.6 + 0.7]], 0xb04060, -50.8));
     for (let y = 9.6; y < 8 + h - 0.8; y += 2.6) windows.push([x, y]);
   }
-  g.add(cut([[15.8, 8], [18.2, 8], [18.2, 10.4], [17, 11.4], [15.8, 10.4]], 0xd89a50, -50.7));
-  for (const [x, y] of windows) g.add(rect(x, y, 0.45, 0.9, 0xe8b060, -50.6));
+  inner.add(cut([[15.8, 8], [18.2, 8], [18.2, 10.4], [17, 11.4], [15.8, 10.4]], 0xd89a50, -50.7));
+  for (const [x, y] of windows) inner.add(rect(x, y, 0.45, 0.9, 0xe8b060, -50.6));
   g.add(ridge(hills(2, 1.2, 9), 0x0e0b1f, -38));
   const rnd = mulberry32(5);
   for (let i = 0; i < 34; i++) { const x = -44 + rnd() * 52; const h = 2 + rnd() * 3; g.add(tri(x, 1.2, h * 0.5, h, 0x0a0818, -37)); }
-  return { group: g };
+  return { group: g, sun, update: (time, view) => {
+    if (view.portrait) { stand(view, keep, 0.44, 0, -52, 0.84, 0.85); pin(view, sun, -0.55, 0.72, 0, 1, -74, 0.85); } else { home(keep, 17, 0, -52); home(sun, -12, 24, -74); }
+  } };
 }
 
 function island() {
   const g = new THREE.Group();
   // 夕陽與海面
-  g.add(disc(19, 11, 6, 0xd8702c, -76, 0.25));
+  const sun = disc(0, 0, 6, 0xd8702c, 0, 0.25);
+  g.add(sun);
   g.add(rect(0, -0.5, 160, 8, 0x0d3550, -60), rect(0, 7.45, 160, 0.12, 0x4f8ca0, -59.8));
   const glints = new THREE.Group();
   const rnd = mulberry32(31);
@@ -236,7 +276,8 @@ function island() {
   }
   g.add(glints);
   // 帆船
-  g.add(cut([[-22, 7.6], [-17, 7.6], [-18, 6.6], [-21, 6.6]], 0x08131c, -58), tri(-19.2, 7.9, 3.2, 4.6, 0xd8d0c4, -58), rect(-19.4, 7.6, 0.14, 5.4, 0x08131c, -57.9));
+  const boat = new THREE.Group().add(cut([[-2.5, 1], [2.5, 1], [1.5, 0], [-1.5, 0]], 0x08131c, 0), tri(0.3, 1.3, 3.2, 4.6, 0xd8d0c4, 0), rect(0.1, 1, 0.14, 5.4, 0x08131c, 0.1));
+  g.add(boat);
   // 棕櫚樹
   const palm = (x, h, lean, z) => {
     const p = new THREE.Group();
@@ -259,17 +300,38 @@ function island() {
     }
     return p;
   };
-  g.add(palm(-15, 13, 3.4, -32), palm(-20, 9, -1.5, -31), palm(19, 11, -3.6, -33));
+  const palms = [palm(0, 13, 3.4, 0), palm(0, 9, -1.5, 0), palm(0, 11, -3.6, 0)];
+  g.add(...palms);
   g.add(ridge((x) => 0.6 + 1.8 * Math.exp(-(((x + 18) / 9) ** 2)) + 1.6 * Math.exp(-(((x - 20) / 10) ** 2)), 0x1d150f, -30));
-  return { group: g, update: (t) => glints.children.forEach((s, i) => { s.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(t * 1.4 + i * 2.1)); s.scale.x = 1 + 0.15 * Math.sin(t * 0.9 + i); }) };
+  return { group: g, sun, update: (t, view) => {
+    if (view.portrait) {
+      pin(view, sun, 0.04, 0.62, 0, 1, -76, 0.85);
+      stand(view, palms[0], -1.02, 0, -32, 0.95, 1.3);
+      stand(view, palms[1], -0.62, 0, -31, 0.8, 0.8);
+      stand(view, palms[2], 1.04, 0, -33, 0.95, 1.6);
+      stand(view, boat, 0.55, 2.2, -58, 1);
+      glints.position.x = -14;
+    } else {
+      home(sun, 19, 11, -76); home(palms[0], -15, 0, -32); home(palms[1], -20, 0, -31); home(palms[2], 19, 0, -33); home(boat, -19.5, 6.6, -58);
+      glints.position.x = 0;
+    }
+    glints.children.forEach((s, i) => { s.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(t * 1.4 + i * 2.1)); s.scale.x = 1 + 0.15 * Math.sin(t * 0.9 + i); });
+  } };
 }
 
 function desert() {
   const g = new THREE.Group();
-  g.add(disc(-16, 23, 3.4, 0xb8aa80, -76));
+  const sun = disc(0, 0, 3.4, 0xb8aa80, 0);
+  g.add(sun);
+  const pyramids = [];
   // 金字塔：亮面與暗面
-  for (const [x, h, w, z] of [[20, 18, 31, -66], [-19, 12, 20, -62], [33, 8, 15, -58]]) {
-    g.add(cut([[x - w / 2, 0], [x, h], [x + w * 0.14, 0]], 0x5a3c26, z), cut([[x, h], [x + w / 2, 0], [x + w * 0.14, 0]], 0x2c1b14, z + 0.05));
+  for (const [site, h, w, z] of [[20, 18, 31, -66], [-19, 12, 20, -62], [33, 8, 15, -58]]) {
+    const x = 0;
+    const p = new THREE.Group();
+    p.userData = { site, z };
+    pyramids.push(p);
+    g.add(p);
+    p.add(cut([[x - w / 2, 0], [x, h], [x + w * 0.14, 0]], 0x5a3c26, 0), cut([[x, h], [x + w / 2, 0], [x + w * 0.14, 0]], 0x2c1b14, 0.05));
   }
   g.add(ridge(hills(3.6, 1.7, 2), 0x3a2416, -46), ridge(hills(1.8, 1.2, 6), 0x24150e, -36));
   // 駱駝商隊
@@ -281,14 +343,26 @@ function desert() {
     c.position.set(-22 + i * 3.6, 0, 0);
     camels.add(c);
   }
-  camels.position.set(0, 3.6, -40);
   g.add(camels);
-  return { group: g, update: (t) => { camels.position.x = ((t * 0.35) % 16) - 4; camels.children.forEach((c, i) => { c.position.y = Math.abs(Math.sin(t * 2 + i)) * 0.12; }); } };
+  return { group: g, sun, update: (t, view) => {
+    if (view.portrait) {
+      stand(view, pyramids[0], 0.42, 0, -66, 1, 1.6);
+      stand(view, pyramids[1], -0.66, 0, -62, 1.05, 1.85);
+      pyramids[2].visible = false;
+      pin(view, sun, -0.3, 0.8, 0, 1, -76, 0.9);
+      camels.position.set(((t * 0.35) % 12) + 9, 2.4, -44.5);
+    } else {
+      for (const p of pyramids) { home(p, p.userData.site, 0, p.userData.z); p.visible = true; }
+      home(sun, -16, 23, -76);
+      camels.position.set(((t * 0.35) % 16) - 4, 3.6, -40);
+    } camels.children.forEach((c, i) => { c.position.y = Math.abs(Math.sin(t * 2 + i)) * 0.12; }); } };
 }
 
 function city() {
   const g = new THREE.Group();
-  g.add(disc(18, 26, 3.2, 0x7a5cc0, -76, 0.2));
+  const sun = disc(0, 0, 3.2, 0x7a5cc0, 0, 0.2);
+  const blocks = new THREE.Group();
+  g.add(sun, blocks);
   const rnd = mulberry32(2077);
   const windows = [[], []];
   const neon = [0x18a8c0, 0xb02890, 0x5050d0];
@@ -297,9 +371,9 @@ function city() {
       const x = -52 + (i / count) * 104 + rnd() * 2;
       const w = 1.8 + rnd() * 2.4;
       const h = 3 + rnd() ** 2 * maxH;
-      g.add(rect(x, 0, w, h, shade, z));
-      if (rnd() < 0.35) g.add(rect(x, h, w, 0.16, neon[Math.floor(rnd() * 3)], z + 0.05));
-      if (rnd() < 0.18) g.add(rect(x, h, 0.14, 2.5, neon[Math.floor(rnd() * 3)], z + 0.05));
+      blocks.add(rect(x, 0, w, h, shade, z));
+      if (rnd() < 0.35) blocks.add(rect(x, h, w, 0.16, neon[Math.floor(rnd() * 3)], z + 0.05));
+      if (rnd() < 0.18) blocks.add(rect(x, h, 0.14, 2.5, neon[Math.floor(rnd() * 3)], z + 0.05));
       for (let k = 0; k < h * 1.6; k++) windows[rnd() < 0.7 ? 0 : 1].push([x + (rnd() - 0.5) * w * 0.8, 0.3 + rnd() * (h - 0.6), z + 0.1]);
     }
   }
@@ -307,7 +381,7 @@ function city() {
     const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(list.flat(), 3));
     const p = new THREE.Points(geo, new THREE.PointsMaterial({ color: i ? 0x40d8e8 : 0xd8a860, size: 0.24, fog: false, transparent: true }));
     p.frustumCulled = false;
-    g.add(p);
+    blocks.add(p);
     return p;
   });
   // 飛行車燈
@@ -315,7 +389,10 @@ function city() {
   for (let i = 0; i < 9; i++) { const c = rect(0, 0, 1.1, 0.14, i % 2 ? 0xe05080 : 0x60e0f0, 0); c.userData = { y: 8 + rnd() * 17, v: (2 + rnd() * 4) * (i % 2 ? 1 : -1), p: rnd() * 80 }; cars.add(c); }
   cars.position.z = -46;
   g.add(cars);
-  return { group: g, update: (t) => { lit[1].material.opacity = 0.6 + 0.4 * Math.sin(t * 2.3); cars.children.forEach((c) => c.position.set(((((c.userData.p + t * c.userData.v) % 80) + 80) % 80) - 40, c.userData.y, 0)); } };
+  return { group: g, sun, update: (t, view) => {
+    blocks.scale.y = view.portrait ? 1.35 : 1; // 直式時高樓拉高，從樹冠上方露出天際線
+    if (view.portrait) pin(view, sun, 0.58, 0.8, 0, 1, -76, 0.9); else home(sun, 18, 26, -76);
+    lit[1].material.opacity = 0.6 + 0.4 * Math.sin(t * 2.3); cars.children.forEach((c) => c.position.set(((((c.userData.p + t * c.userData.v) % 80) + 80) % 80) - 40, c.userData.y, 0)); } };
 }
 
 export const LANDMARKS = { fuji: japan, china, taiwan, castle, island, desert, city };
