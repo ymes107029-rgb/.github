@@ -172,12 +172,12 @@ export class Choreo {
   puff(p, t, n, e = 1) { const r = this.r; if (r() > .95 * this.q) return; this.smoke.push({ p: [p[0] + n[0] * 6, p[1] + 3, p[2] + n[2] * 6], t: t + .05, v: [n[0] * (12 + r() * 26) + (r() - .5) * 10, 3 + r() * 9, n[2] * (12 + r() * 26) + (r() - .5) * 10], size: (18 + r() * 20) * e, c: [0, 0, 0], life: 8 + r() * 6 }); }
   /** 球形花：菊、牡丹、柳、環 */
   burst(p, t, o = {}) {
-    const { n = 90, speed = 46, c0 = [1, .3, .3], c1 = c0, life = 1.7, trail = .5, k = 1.45, grav = 7, power = 6.5, width = .28, flick = 0, ring = false, lv = 7, light = 1, core = null } = o;
+    const { n = 90, speed = 46, c0 = [1, .3, .3], c1 = c0, life = 1.7, trail = .5, k = 1.45, grav = 7, power = 6.5, width = .28, flick = 0, ring = false, lv = 7, light = 1, core = null } = o, tail = ring ? Math.min(trail, .16) : trail;
     const r = this.r, N = Math.round(n * (ring ? .7 : 1.5) * this.q), tilt = r() * 3;
     for (let i = 0; i < N; i++) {
       let d; const a = i * 2.39996 + tilt, u = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - u * u);
       if (ring) { const b = i / N * 6.283; d = [Math.cos(b), Math.sin(b) * Math.sin(tilt), Math.sin(b) * Math.cos(tilt)]; } else d = [Math.cos(a) * q, u, Math.sin(a) * q];
-      const s = speed * (.92 + r() * .14); this.spark(p, t, [d[0] * s, d[1] * s, d[2] * s], k, life * (.82 + r() * .3), trail, width, flick, c0, power * (.8 + r() * .4), c1, grav);
+      const s = speed * (.92 + r() * .14); this.spark(p, t, [d[0] * s, d[1] * s, d[2] * s], k, life * (.82 + r() * .3), tail, width, flick, c0, power * (.8 + r() * .4), c1, grav);
       if (core && i % 3 === 0) this.spark(p, t, [d[0] * s * .45, d[1] * s * .45, d[2] * s * .45], k, life * .7, trail * .7, width, flick, core, power, core, grav);
     }
     this.flash.push({ p, t, v: [0, 0, 0], size: 22, c: c0.map(x => x * 2.4 + .8), life: .7 });
