@@ -6,6 +6,7 @@ for (const [name, o] of [['phone', { viewport: { width: 390, height: 780 }, isMo
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), c = await b.newContext(o), p = await c.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errs.push(m.text()));
   await p.goto(`http://127.0.0.1:${s.address().port}/index.html`); await p.waitForSelector('#start:not([disabled])', { timeout: 120000 }); await p.screenshot({ path: `${out}/${name}-0.png` });
+  await p.click('[data-q=high]'); ok(await p.evaluate(() => show.S.hq && show.S.level === 0), name + ' 切換高畫質'); await p.click('[data-q=auto]'); ok(await p.evaluate(() => !show.S.hq), name + ' 切回自動');
   await p.click('#start'); await p.waitForTimeout(2500); ok(await p.evaluate(() => show.S.playing && show.S.t > .5), name + ' 播放前進');
   await p.evaluate(() => { const k = document.getElementById('seek'); k.value = 27; k.dispatchEvent(new Event('input')); }); await p.waitForTimeout(1200); await p.click('#play', { force: true }); await p.waitForTimeout(500);
   const t = await p.evaluate(() => show.S.t); await p.waitForTimeout(800); ok(t > 26.9 && t === await p.evaluate(() => show.S.t), name + ' 跳轉與凍結');

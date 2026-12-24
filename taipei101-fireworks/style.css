@@ -14,7 +14,12 @@ h1{margin:0;font:700 clamp(40px,10vw,76px)/1.1 "Noto Serif TC","Songti TC",serif
 #start{position:relative;overflow:hidden;margin-top:8px;padding:0 34px;min-height:56px;min-width:200px;font-size:18px;color:#241404;background:var(--gold);border-radius:4px}
 #start:disabled{color:var(--ink);background:rgba(255,255,255,.14);cursor:progress}
 #start i{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--gold);transition:width .3s}
-#intro small{font-size:14px;color:var(--dim)}
+#quality{display:flex;gap:4px}
+#quality button{padding:0 16px 0 0;font-size:15px;color:var(--dim)}
+#quality button::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid currentColor;border-radius:50%;vertical-align:-1px}
+#quality button[aria-pressed=true]{color:var(--ink)}
+#quality button[aria-pressed=true]::before{background:var(--gold);border-color:var(--gold)}
+#intro small{max-width:34em;font-size:14px;color:var(--dim)}
 
 #hint{position:fixed;left:50%;top:calc(24px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);padding:9px 18px;font-size:15px;text-align:center;background:rgba(7,11,22,.72);border-radius:4px;opacity:0;transition:opacity .5s;pointer-events:none}
 #hint.on{opacity:1}

@@ -12,8 +12,8 @@ const I = {
   on: '<svg viewBox="0 0 24 24"><path class="f" d="M4 10v4h3l4 4V6L7 10z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11"/></svg>', off: '<svg viewBox="0 0 24 24"><path class="f" d="M4 10v4h3l4 4V6L7 10z"/><path d="M15 9.5l5 5M20 9.5l-5 5"/></svg>',
   full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
 };
-const mobile = matchMedia('(pointer:coarse)').matches, quality = mobile ? .5 : 1;
-const S = { t: .5, playing: false, started: false, free: false, muted: false, ended: false, kind: 'peony', color: 'gold', scale: 1, level: 0 };
+const mobile = matchMedia('(pointer:coarse)').matches, quality = mobile ? .6 : 1;
+const S = { t: .5, playing: false, started: false, free: false, muted: false, ended: false, kind: 'peony', color: 'gold', scale: 1, level: 0, hq: false };
 let eng, score = null, ac = null, src = null, gain = null, kit = null, lastTouch = 0;
 
 /* ---------- 聲音 ---------- */
@@ -80,6 +80,7 @@ function pick(box, map, key) { box.innerHTML = Object.entries(map).map(([k, v]) 
 function bind() {
   pick($('kinds'), KINDS, 'kind'); pick($('colors'), COLORS, 'color'); icons();
   $('start').onclick = () => { unlockAudio(); S.started = true; S.t = 0; $('intro').classList.add('go'); $('intro').inert = true; $('ui').hidden = false; setPlaying(true); wake(); canvas.tabIndex = 0; };
+  $('quality').onclick = e => { const b = e.target.closest('button'); if (b) setHQ(b.dataset.q === 'high'); };
   $('play').onclick = toggle; $('mode').onclick = () => S.free ? leaveFree() : enterFree();
   $('sound').onclick = () => { S.muted = !S.muted; if (gain) gain.gain.value = S.muted ? 0 : 1; icons(); };
   $('full').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.() ?? Promise.reject()).catch(() => hint('此瀏覽器不支援全螢幕')); };
@@ -99,11 +100,17 @@ function bind() {
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) setPlaying(false); });
 }
-function resize() { const d = Math.min(devicePixelRatio || 1, 1.5) * S.scale; eng.resize(Math.max(2, Math.round(innerWidth * d)), Math.max(2, Math.round(innerHeight * d))); }
+function resize() { const d = (S.hq ? Math.min(Math.max(devicePixelRatio || 1, 1.5), 2.5) : Math.min(devicePixelRatio || 1, 2)) * S.scale; eng.resize(Math.max(2, Math.round(innerWidth * d)), Math.max(2, Math.round(innerHeight * d))); }
 
 // [解析度倍率, 火花與煙霧比例]
-const LEVELS_ = [[1, 1], [.82, 1], [.68, .85], [.56, .7], [.46, .55], [.38, .42]];
-function setLevel(i) { S.level = i; S.scale = LEVELS_[i][0]; eng.detail(LEVELS_[i][1]); resize(); }
+const LEVELS_ = [[1, 1], [.85, .9], [.72, .8], [.6, .65], [.5, .5], [.4, .4]];
+function setLevel(i) { S.level = i; S.scale = LEVELS_[i][0]; eng.fogDiv = i < 2 ? 2 : 3; eng.detail(LEVELS_[i][1]); resize(); }
+/** 高畫質：完整火花、超取樣解析度，且不自動降載 */
+function setHQ(on) {
+  S.hq = on; if (on) { S.auto = S.level; setLevel(0); } else setLevel(S.auto ?? 0);
+  for (const b of $('quality').children) b.setAttribute('aria-pressed', (b.dataset.q === 'high') === on);
+  try { localStorage.setItem('t101-hq', on ? '1' : ''); } catch {}
+}
 /** 載入時以最重的終場實測繪圖速度，直接選定合適等級 */
 function calibrate() {
   const gl = eng.renderer.getContext(), px = new Uint8Array(4), cost = () => { const a = performance.now(); for (let i = 0; i < 3; i++) eng.renderAt(43.6 + i * .016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / 3; };
@@ -115,7 +122,7 @@ let prev = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const raw = (ms - prev) / 1000, dt = Math.min(raw, .25); prev = ms; if (document.hidden) return;
   // 持續跟不上時逐級降載：先降解析度，再減少火花；只降不升，避免來回切換造成停頓
-  if (S.started && S.playing) { slow = raw > .024 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && S.level < LEVELS_.length - 1) { setLevel(S.level + 1); slow = -10; } }
+  if (S.started && S.playing && !S.hq) { slow = raw > .024 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && S.level < LEVELS_.length - 1) { setLevel(S.level + 1); slow = -10; } }
   if (!S.started) S.t = .6 + .5 * Math.sin(ms / 2600);
   else if (S.playing) {
     S.t += dt; if (src) { const a = ac.currentTime - src.t0; if (Math.abs(a - S.t) > .25) S.t = a; else S.t += (a - S.t) * .03; }
@@ -132,8 +139,8 @@ function frame(ms) {
   const step = async p => { $('bar').style.width = p * 100 + '%'; await new Promise(r => setTimeout(r)); };
   try {
     await Promise.race([Promise.all([document.fonts.load('900 88px "Noto Sans TC"', '新年快樂臺北一〇0123456789')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
-    eng = await createEngine(canvas, quality, step); eng.liveClock = { value: 0 };
-    bind(); resize(); $('startText').textContent = '正在裝填煙火'; await step(.92); eng.warm(); calibrate(); window.show = { eng, S }; requestAnimationFrame(frame);
+    eng = await createEngine(canvas, 1, step); eng.liveClock = { value: 0 };
+    bind(); resize(); $('startText').textContent = '正在裝填煙火'; await step(.92); eng.warm(); calibrate(); let hq = false; try { hq = !!localStorage.getItem('t101-hq'); } catch {} setHQ(hq); window.show = { eng, S }; requestAnimationFrame(frame);
     $('startText').textContent = '正在載入配樂'; await step(.95);
     try { score = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await (await fetch('audio/score.mp3')).arrayBuffer()); } catch (e) { console.warn('配樂無法載入', e); $('intro').querySelector('small').textContent = '配樂載入失敗，將以無聲播放'; }
     await step(1); $('startText').textContent = '開始倒數'; $('start').disabled = false;

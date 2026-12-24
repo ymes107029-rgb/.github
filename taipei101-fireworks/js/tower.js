@@ -230,15 +230,23 @@ void main(){
     c=lc*(vI.y>8.5?.55:vI.y>7.5?.8:.58)*(.55+.45*abs(n.y<.5?1.:.3));
     c+=fireOnTower(vP,n,v,.5)*.42;
   }else if(ty==2){
-    // 金色塔冠：水平百葉
-    float q=(vU.y-vI.z)/1.75,w=fwidth(q);float lou=pulse(q,.62,w);
-    float grad=.55+.6*exp(-loc*2.2)+.25*loc;
-    vec3 gold=vec3(1.,.56,.17);
-    c=gold*(lou*.80+.03)*grad*(.55+.45*max(n.x*.35+n.z*.9,.15));
-    c*=.72+.28*pulse(vU.x/2.4+.5,.86,fwidth(vU.x/2.4));
-    c+=fireOnTower(vP,n,v,.4)*(.10+.24*lou);
+    // 金色塔冠：每片百葉由下方燈帶照亮，中間露出深色縫隙與直立柱
+    float q=(vU.y-vI.z)/1.75,w=fwidth(q),f=fract(q),near=1.-smoothstep(.12,.5,w);
+    float lou=pulse(q,.62,w);
+    float roll=mix(.62,exp(-f*3.4)*1.25+.16*smoothstep(.45,.62,f),near);
+    float cx=vU.x/2.4+.5,cw=fwidth(cx),col=pulse(cx,.90,cw),fin=pulse(cx*4.,.80,cw*4.);
+    float lamp=mix(1.,.62+.62*exp(-pow((fract(cx)-.45)*3.2,2.)),1.-smoothstep(.1,.5,cw));
+    float grad=.50+.75*exp(-loc*2.4)+.30*loc*loc;
+    float edge=smoothstep(.52,.40,abs(vU.x)/max(vL,.01));
+    vec3 gold=mix(vec3(1.,.44,.10),vec3(1.,.70,.32),roll*.9);
+    c=gold*lou*roll*lamp*grad*(.35+.65*col)*(.86+.14*fin)*(.62+.38*edge)*1.55*(.62+.38*max(n.x*.35+n.z*.9,0.));
+    c+=vec3(1.,.42,.12)*(1.-lou)*.035*grad+env*.10*fr;
+    c+=fireOnTower(vP,n,v,.5)*(.05+.26*lou*(.5+.5*roll));
   }else if(ty==4){
-    c=mix(vec3(1.,.82,.58),vec3(1.,.96,.90),smoothstep(445.,480.,vP.y))*(.12+.55*pow(max(dot(n,-v),0.),1.3))*(.7+.5*fract((vP.y-440.)/5.6));
+    float fc=pow(max(dot(n,-v),0.),1.4),seg=fract((vP.y-440.)/1.4),sw=fwidth((vP.y-440.)/1.4);
+    float up=exp(-loc*2.2);
+    c=mix(vec3(1.,.74,.44),vec3(1.,.93,.84),smoothstep(445.,490.,vP.y))*(.05+.42*fc)*(.38+.95*up);
+    c*=.78+.22*pulse((vP.y-440.)/1.4,.86,sw);c+=env*.8*(1.-fc)*.4;
     c+=fireOnTower(vP,n,v,.3)*.4;
   }else if(ty==5){
     c=vec3(.10,.15,.16)*(.40+.5*fr)+env*.5+vec3(.30,.50,.54)*(vI.y<-.5?.02:.16);
@@ -248,6 +256,11 @@ void main(){
     c=vec3(.020,.026,.030)+vec3(.45,.75,.80)*(vI.y<-.5?.010:.05)*up+env*.12;
     c+=fireOnTower(vP,n,v,.1)*.22;
     c+=fireLight(vP,n)*.03*up;
+    // 平台鋪面：分格、磨損與邊緣地燈
+    vec2 g=vP.xz/2.2,gw=fwidth(g);float seam=pulse(g.x,.95,gw.x)*pulse(g.y,.95,gw.y);
+    c*=mix(1.,(.45+.55*seam)*(.65+.7*vn(vP.xz*.9)*vn(vP.xz*3.1+7.)+.3*h21(floor(g))),up);
+    vec2 dg=abs(fract(vP.xz/4.4)-.5);float r=max(abs(vP.x),abs(vP.z));
+    if(vI.y>-.5&&vI.y<7.5)c+=vec3(.75,.95,1.)*up*smoothstep(.10,.02,length(dg))*smoothstep(23.6,24.2,r)*smoothstep(26.4,25.8,r)*.9;
   }
   gl_FragColor=vec4(haze(c,vP),1);
 }`,

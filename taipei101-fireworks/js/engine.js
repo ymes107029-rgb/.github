@@ -24,15 +24,15 @@ export async function createEngine(canvas, quality, onStep = async () => {}) {
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: fogRT.texture } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0,1);}', fragmentShader: 'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}' }));
   veil.frustumCulled = false; veil.renderOrder = 4; scene.add(veil);
-  const post = createPost(renderer, quality < 1 ? 2 : 4); let W = 1, H = 1; const live = new Set();
+  const post = createPost(renderer, 4); let W = 1, H = 1; const live = new Set();
   const fire = G.uFire.value, dir = new THREE.Vector3();
   const api = {
-    renderer, scene, fogScene, camera, tower, choreo, live, stats: { sparks: show.count, buildings: city.count },
+    fogDiv: 2, renderer, scene, fogScene, camera, tower, choreo, live, stats: { sparks: show.count, buildings: city.count },
     /** 載入時先把所有煙火上傳並編譯，避免播放中才停頓 */
     warm() { const u = show.update; show.update = () => show.warm(); for (const t of [43.5, 6]) api.renderAt(t); show.update = u; },
     /** 細節 0–1：依比例減少火花與煙霧 */
     detail(d) { show.detail(d); },
-    resize(w, h) { W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); const k = quality < 1 ? 3 : 2; fogRT.setSize(Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))); G.uRes.value.set(w, h); camera.aspect = w / h; },
+    resize(w, h) { W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); const k = api.fogDiv; fogRT.setSize(Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))); G.uRes.value.set(w, h); camera.aspect = w / h; },
     /** t：演出秒數；free：自由視角時由外部控制相機 */
     renderAt(t, { free = false, now = 0, fade = 1 } = {}) {
       clock.value = t; G.uTime.value = t; show.update(t);

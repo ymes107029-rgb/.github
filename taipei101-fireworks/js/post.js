@@ -20,13 +20,16 @@ vec3 tone(vec3 x){ // ACES 擬合（含色域壓縮，亮部自然趨白）
   const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
   x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-void main(){vec2 c=v-.5;float r2=dot(c,c);vec2 ca=c*r2*.0032;
+void main(){vec2 c=v-.5;float r2=dot(c,c);vec2 ca=c*r2*.0016;
   vec3 x=vec3(texture2D(t,v+ca).r,texture2D(t,v).g,texture2D(t,v-ca).b);
-  x+=texture2D(b,v).rgb*.055;x*=exp_*1.55;x*=1.-r2*.62;
+  // 輕度銳化：限制幅度，避免亮線出現黑邊
+  vec2 px=1./res;vec3 av=(texture2D(t,v+vec2(px.x,0)).rgb+texture2D(t,v-vec2(px.x,0)).rgb+texture2D(t,v+vec2(0,px.y)).rgb+texture2D(t,v-vec2(0,px.y)).rgb)*.25;
+  x+=clamp((x-av)*.55,-x*.28,x*.35);
+  x+=texture2D(b,v).rgb*.050;x*=exp_*1.55;x*=1.-r2*.62;
   x=tone(x);
   x=mix(vec3(dot(x,vec3(.2126,.7152,.0722))),x,1.10);
   x=pow(x,vec3(1./2.2));
-  x+=(h(gl_FragCoord.xy+fract(time*7.13)*517.)-.5)*(.030-.018*dot(x,vec3(.33)));
+  x+=(h(gl_FragCoord.xy+fract(time*7.13)*517.)-.5)*(.014-.006*dot(x,vec3(.33)));
   gl_FragColor=vec4(x*fade,1);}`);
   const pass = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); renderer.render(sc, cam); };
   return {
