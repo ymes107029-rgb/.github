@@ -78,9 +78,11 @@ export class Sparks { // 一批星火的暫存
   }
   get n() { return this.d.aP.length / 4; }
   mesh(mat) {
+    // 打亂順序：降低細節時只取前段，仍均勻分布在四面
+    const n = this.n, r = rng(n + 1), ord = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
     const g = new THREE.InstancedBufferGeometry(); g.setIndex(strip.ix); g.setAttribute('position', strip.p);
-    for (const k in KEYS) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(this.d[k]), KEYS[k]));
-    g.instanceCount = this.n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 6; m.userData = { t0: this.t0, t1: this.t1 }; return m;
+    for (const k in KEYS) g.setAttribute(k, new THREE.InstancedBufferAttribute(Float32Array.from(ord.flatMap(i => this.d[k].slice(i * 4, i * 4 + 4))), KEYS[k]));
+    g.instanceCount = n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 6; m.userData = { t0: this.t0, t1: this.t1, n }; return m;
   }
 }
 
@@ -202,10 +204,11 @@ export class Choreo {
   build(clock) {
     const grp = new THREE.Group(), mat = material(clock), ms = [...this.buckets.values()].filter(b => b.n).map(b => b.mesh(mat));
     ms.forEach(m => grp.add(m));
-    if (this.smoke.length) grp.add(puffs(this.smoke, clock, true)); if (this.flash.length) grp.add(puffs(this.flash, clock, false));
+    const sr = rng(3), smoke = this.smoke.map(e => [sr(), e]).sort((a, b) => a[0] - b[0]).map(e => e[1]), fog = smoke.length ? puffs(smoke, clock, true) : null;
+    if (this.flash.length) grp.add(puffs(this.flash, clock, false));
     this.lights.sort((a, b) => a.t - b.t);
-    return { group: grp, count: ms.reduce((s, m) => s + m.geometry.instanceCount, 0), update: t => { for (const m of ms) m.visible = t >= m.userData.t0 && t <= m.userData.t1; }, lights: this.lights,
-      dispose() { grp.traverse(o => { if (o.geometry) { o.geometry.dispose(); } if (o.material) o.material.dispose(); }); } };
+    return { group: grp, fog, warm() { for (const m of ms) m.visible = true; }, detail(d) { for (const m of ms) m.geometry.instanceCount = Math.ceil(m.userData.n * d); if (fog) fog.geometry.instanceCount = Math.ceil(smoke.length * d); }, count: ms.reduce((s, m) => s + m.geometry.instanceCount, 0), update: t => { for (const m of ms) m.visible = t >= m.userData.t0 && t <= m.userData.t1; }, lights: this.lights,
+      dispose() { if (fog) { fog.geometry.dispose(); fog.material.dispose(); } grp.traverse(o => { if (o.geometry) { o.geometry.dispose(); } if (o.material) o.material.dispose(); }); } };
   }
 }
 

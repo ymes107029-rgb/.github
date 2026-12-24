@@ -1,9 +1,9 @@
 // HDR 後製：MSAA → 多層泛光 → 自動曝光 → 電影色調 → 暗角與底片顆粒
 import * as THREE from 'three';
 const VS = `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0,1);}`;
-export function createPost(renderer) {
+export function createPost(renderer, samples = 4) {
   const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, colorSpace: THREE.NoColorSpace };
-  const main = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, samples: 4 }), N = 7;
+  const main = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, samples }), N = 7;
   const dn = Array.from({ length: N }, () => new THREE.WebGLRenderTarget(4, 4, o)), up = Array.from({ length: N }, () => new THREE.WebGLRenderTarget(4, 4, o));
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), cam = new THREE.Camera(), sc = new THREE.Scene(); quad.frustumCulled = false; sc.add(quad);
   const mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false });

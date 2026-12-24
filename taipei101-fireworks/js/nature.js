@@ -6,7 +6,7 @@ import { hillH } from './city.js';
 export function createSky() {
   const g = new THREE.SphereGeometry(28000, 48, 32);
   const m = new THREE.ShaderMaterial({ uniforms: G, side: THREE.BackSide, depthWrite: false,
-    vertexShader: LIB + `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1);gl_Position=p;}`,
+    vertexShader: LIB + `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1);gl_Position=p;gl_Position.z=p.w*.999999;}`,
     fragmentShader: LIB + `varying vec3 vD;void main(){
   vec3 d=normalize(vD);float y=max(d.y,0.);
   vec3 c=mix(vec3(.0105,.0165,.036),vec3(.0030,.0058,.0165),smoothstep(0.,.6,y));
@@ -22,7 +22,7 @@ export function createSky() {
   vec2 s=vec2(atan(d.z,d.x)*190.,d.y*230.);vec2 id=floor(s);float h=h21(id);
   c+=vec3(.7,.8,1.)*step(.9935,h)*smoothstep(.32,.0,length(fract(s)-.5))*(1.-cl)*smoothstep(.10,.45,y)*.32*(.6+.4*sin(uTime*2.+h*900.));
   gl_FragColor=vec4(c,1);}` });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = -10; return o;
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; return o;
 }
 
 function leafTexture() {
@@ -87,16 +87,16 @@ export function createHill(quality) {
   ig.instanceCount = b - a; return ig; };
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...G, uLeaf: { value: leafTexture() } }, side: THREE.DoubleSide,
-    vertexShader: LIB + `attribute vec4 iP,iN,iS;varying vec2 vU;varying vec3 vP,vN;varying vec2 vR;
+    vertexShader: LIB + `attribute vec4 iP,iN,iS;varying vec2 vU;varying vec3 vP,vN,vF;varying vec2 vR;
 void main(){vec3 n=normalize(iN.xyz);
   vec3 cam=normalize(cameraPosition-iP.xyz);vec3 f=normalize(mix(n,cam,.55));
   vec3 t=normalize(cross(vec3(.02,1,.03),f)),b=cross(f,t);
   float sw=sin(uTime*1.3+iP.x*.11+iP.z*.07)*.045+sin(uTime*3.1+iP.y+iS.x)*.02;
   float a=iS.x+sw,c=cos(a),s=sin(a);vec2 q=vec2(position.x*c-position.y*s,position.x*s+position.y*c)*iP.w;
   vP=iP.xyz+t*q.x+b*q.y+vec3(sw*3.,0,sw*2.);vN=n;vR=vec2(iN.w,iS.y);
-  vec2 cell=vec2(mod(iS.z,2.),floor(iS.z/2.));vU=(position.xy*.5+.5+cell)*.5;
+  vec2 cell=vec2(mod(iS.z,2.),floor(iS.z/2.));vU=(position.xy*.5+.5+cell)*.5;vF=fireLight(vP,n);
   gl_Position=projectionMatrix*viewMatrix*vec4(vP,1);}`,
-    fragmentShader: LIB + `uniform sampler2D uLeaf;varying vec2 vU;varying vec3 vP,vN;varying vec2 vR;
+    fragmentShader: LIB + `uniform sampler2D uLeaf;varying vec2 vU;varying vec3 vP,vN,vF;varying vec2 vR;
 void main(){vec4 t=texture2D(uLeaf,vU);if(t.a<.42)discard;
   vec3 n=normalize(vN),toC=normalize(vec3(-.64,.10,-.768));
   float lum=t.r*t.r;
@@ -109,9 +109,9 @@ void main(){vec4 t=texture2D(uLeaf,vU);if(t.a<.42)discard;
   vec3 c=leaf*vec3(.22,.34,.52)*(.12+.42*top);      // 夜空藍光
   c+=leaf*vec3(1.,.50,.20)*(wrap*1.5+back*rim*4.5*(.4+t.b))*.75*(.25+.75*top);
   c*=.35+.65*vR.x;
-  c+=leaf*fireLight(vP,n)*1.5*(.4+back);
+  c+=leaf*vF*1.5*(.4+back);
   gl_FragColor=vec4(haze(c,vP),1);}` });
   const leaves = new THREE.Mesh(geo(0, split), mat), slope = new THREE.Mesh(geo(split, P.length / 4), mat);
   for (const m of [leaves, slope]) { m.frustumCulled = false; grp.add(m); }
-  return { group: grp, leaves };
+  return { group: grp, leaves, slope };
 }

@@ -17,11 +17,22 @@ export async function createEngine(canvas, quality, onStep = async () => {}) {
   const city = createCity(quality); scene.add(city.group); await onStep(.5);
   const hill = createHill(quality); scene.add(hill.group); await onStep(.72);
   const choreo = compose(quality), show = choreo.build(clock); scene.add(show.group); await onStep(.9);
-  const post = createPost(renderer); let W = 1, H = 1; const live = new Set();
-  const fire = G.uFire.value;
+  // 煙霧在低解析度緩衝繪製（塔身只寫入深度負責遮擋），再以全螢幕四邊形疊回，順序仍在火花之前
+  const fogScene = new THREE.Scene(), fogRT = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
+  const mask = new THREE.Mesh(tower.mesh.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); mask.frustumCulled = false; mask.renderOrder = -1;
+  fogScene.add(mask, show.fog);
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: fogRT.texture } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0,1);}', fragmentShader: 'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,v);}' }));
+  veil.frustumCulled = false; veil.renderOrder = 4; scene.add(veil);
+  const post = createPost(renderer, quality < 1 ? 2 : 4); let W = 1, H = 1; const live = new Set();
+  const fire = G.uFire.value, dir = new THREE.Vector3();
   const api = {
-    renderer, scene, camera, tower, choreo, live, stats: { sparks: show.count, buildings: city.count },
-    resize(w, h) { W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); G.uRes.value.set(w, h); camera.aspect = w / h; },
+    renderer, scene, fogScene, camera, tower, choreo, live, stats: { sparks: show.count, buildings: city.count },
+    /** 載入時先把所有煙火上傳並編譯，避免播放中才停頓 */
+    warm() { const u = show.update; show.update = () => show.warm(); for (const t of [43.5, 6]) api.renderAt(t); show.update = u; },
+    /** 細節 0–1：依比例減少火花與煙霧 */
+    detail(d) { show.detail(d); },
+    resize(w, h) { W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); const k = quality < 1 ? 3 : 2; fogRT.setSize(Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))); G.uRes.value.set(w, h); camera.aspect = w / h; },
     /** t：演出秒數；free：自由視角時由外部控制相機 */
     renderAt(t, { free = false, now = 0, fade = 1 } = {}) {
       clock.value = t; G.uTime.value = t; show.update(t);
@@ -32,8 +43,10 @@ export async function createEngine(canvas, quality, onStep = async () => {}) {
       const shake = t > MIDNIGHT ? Math.min(e / 14, 1) : 0;
       if (!free) cameraAt(t, camera, W / H, shake);
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      camera.getWorldDirection(dir); // 背對象山時不送出樹冠
+      hill.slope.visible = dir.x * (640 - camera.position.x) + dir.z * (768 - camera.position.z) > -900;
       hill.leaves.visible = camera.position.x * .64 + camera.position.z * .768 > 250;
-      renderer.info.reset(); post.render(scene, camera, 1.28 / (1 + e * .062), t, fade);
+      renderer.info.reset(); renderer.setRenderTarget(fogRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(fogScene, camera); renderer.setClearColor(0, 1); post.render(scene, camera, 1.28 / (1 + e * .062), t, fade);
     },
   };
   return api;

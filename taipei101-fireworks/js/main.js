@@ -13,7 +13,7 @@ const I = {
   full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
 };
 const mobile = matchMedia('(pointer:coarse)').matches, quality = mobile ? .5 : 1;
-const S = { t: .5, playing: false, started: false, free: false, muted: false, ended: false, kind: 'peony', color: 'gold', scale: 1 };
+const S = { t: .5, playing: false, started: false, free: false, muted: false, ended: false, kind: 'peony', color: 'gold', scale: 1, level: 0 };
 let eng, score = null, ac = null, src = null, gain = null, kit = null, lastTouch = 0;
 
 /* ---------- 聲音 ---------- */
@@ -45,9 +45,10 @@ function freeCamera(dt) {
 /* ---------- 自己放煙火 ---------- */
 const COLORS = { gold: ['#ffb64d', C.gold, C.amber], red: ['#ff4a3a', C.red, C.pink], pink: ['#ff5c9e', C.pink, C.violet], blue: ['#5a86ff', C.blue, C.cyan], green: ['#5cf08a', C.green, C.cyan], white: ['#fff3dc', C.white, C.gold] };
 const KINDS = { peony: '菊花', willow: '金柳', ring: '光環', salvo: '齊射' };
+const drop = l => { eng.scene.remove(l.show.group); if (l.show.fog) eng.fogScene.remove(l.show.fog); l.show.dispose(); eng.live.delete(l); };
 let seed = 1; const now = () => performance.now() / 1000;
 function launch(x, y) {
-  const live = [...eng.live]; if (live.length > (mobile ? 5 : 9)) { live[0].show.dispose(); eng.scene.remove(live[0].show.group); eng.live.delete(live[0]); }
+  const live = [...eng.live]; if (live.length > (mobile ? 5 : 9)) { drop(live[0]); }
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), eng.camera);
   const n = eng.camera.position.clone().setY(0).normalize(), P = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(n, -35), P)) return;
   P.y = Math.min(Math.max(P.y, 60), 760); const lat = Math.hypot(P.x, P.z); if (lat > 420) { P.x *= 420 / lat; P.z *= 420 / lat; }
@@ -62,7 +63,7 @@ function launch(x, y) {
     c.burst(P.toArray(), t + T, S.kind === 'willow' ? { ...base, speed: 66, life: 3.8, trail: 1.3, k: 1, grav: 6, flick: .7 } : S.kind === 'ring' ? { ...base, n: 90, ring: true, core: C.white } : { ...base, core: C.white });
     thump(0, .25); thump(T, .75);
   }
-  const show = c.build(eng.liveClock); eng.scene.add(show.group); eng.live.add({ show, end: t + 13 });
+  const show = c.build(eng.liveClock); eng.scene.add(show.group); if (show.fog) eng.fogScene.add(show.fog); eng.live.add({ show, end: t + 13 });
 }
 function thump(dt, g) { if (ac && gain) boom(ac, gain, kit.nb, ac.currentTime + dt + .02, g, 1.2, Math.random() - .5); }
 
@@ -98,21 +99,30 @@ function bind() {
   addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.playing) setPlaying(false); });
 }
-function resize() { const d = Math.min(devicePixelRatio || 1, mobile ? 1.6 : 1.5) * S.scale; eng.resize(Math.max(2, Math.round(innerWidth * d)), Math.max(2, Math.round(innerHeight * d))); }
+function resize() { const d = Math.min(devicePixelRatio || 1, 1.5) * S.scale; eng.resize(Math.max(2, Math.round(innerWidth * d)), Math.max(2, Math.round(innerHeight * d))); }
+
+// [解析度倍率, 火花與煙霧比例]
+const LEVELS_ = [[1, 1], [.82, 1], [.68, .85], [.56, .7], [.46, .55], [.38, .42]];
+function setLevel(i) { S.level = i; S.scale = LEVELS_[i][0]; eng.detail(LEVELS_[i][1]); resize(); }
+/** 載入時以最重的終場實測繪圖速度，直接選定合適等級 */
+function calibrate() {
+  const gl = eng.renderer.getContext(), px = new Uint8Array(4), cost = () => { const a = performance.now(); for (let i = 0; i < 3; i++) eng.renderAt(43.6 + i * .016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / 3; };
+  cost(); for (let i = 0; i < LEVELS_.length; i++) { setLevel(i); if (i) cost(); if (cost() < 13) break; }
+}
 
 /* ---------- 主迴圈 ---------- */
-let prev = 0, slow = 0, fast = 0;
+let prev = 0, slow = 0;
 function frame(ms) {
-  requestAnimationFrame(frame); const dt = Math.min((ms - prev) / 1000, .1); prev = ms; if (document.hidden) return;
-  // 依實際幀率調整解析度，維持流暢
-  if (S.started) { if (dt > 1 / 38) { slow++; fast = 0; } else { fast++; slow = Math.max(0, slow - .5); } if (slow > 28 && S.scale > .5) { S.scale = Math.max(.5, S.scale * .84); slow = 0; resize(); } else if (fast > 900 && S.scale < 1) { S.scale = Math.min(1, S.scale * 1.1); fast = 0; resize(); } }
+  requestAnimationFrame(frame); const raw = (ms - prev) / 1000, dt = Math.min(raw, .25); prev = ms; if (document.hidden) return;
+  // 持續跟不上時逐級降載：先降解析度，再減少火花；只降不升，避免來回切換造成停頓
+  if (S.started && S.playing) { slow = raw > .024 ? slow + 1 : Math.max(0, slow - .34); if (slow > 14 && S.level < LEVELS_.length - 1) { setLevel(S.level + 1); slow = -10; } }
   if (!S.started) S.t = .6 + .5 * Math.sin(ms / 2600);
   else if (S.playing) {
-    S.t += dt; if (src) { const a = ac.currentTime - src.t0; if (Math.abs(a - S.t) > .12) S.t = a; else S.t += (a - S.t) * .05; }
+    S.t += dt; if (src) { const a = ac.currentTime - src.t0; if (Math.abs(a - S.t) > .25) S.t = a; else S.t += (a - S.t) * .03; }
     if (S.t >= DURATION && !S.ended) { S.ended = true; stopAudio(); icons(); wake(); enterFree(); hint('新年快樂！點一下夜空，放你自己的煙火'); }
   }
   if (S.free) freeCamera(dt);
-  const n = now(); eng.liveClock.value = n; for (const l of eng.live) if (n > l.end) { eng.scene.remove(l.show.group); l.show.dispose(); eng.live.delete(l); }
+  const n = now(); eng.liveClock.value = n; for (const l of eng.live) if (n > l.end) { drop(l); }
   eng.renderAt(S.t, { free: S.free, now: n });
   const s = Math.min(S.t, DURATION), k = $('seek'); if (document.activeElement !== k || S.playing) k.value = s; k.style.setProperty('--p', s / DURATION * 100 + '%'); $('clock').textContent = '0:' + String(Math.floor(s)).padStart(2, '0');
   if (S.playing && !S.free && performance.now() - lastTouch > 2600) $('ui').classList.add('idle');
@@ -123,7 +133,7 @@ function frame(ms) {
   try {
     await Promise.race([Promise.all([document.fonts.load('900 88px "Noto Sans TC"', '新年快樂臺北一〇0123456789')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
     eng = await createEngine(canvas, quality, step); eng.liveClock = { value: 0 };
-    bind(); resize(); window.show = { eng, S }; requestAnimationFrame(frame);
+    bind(); resize(); $('startText').textContent = '正在裝填煙火'; await step(.92); eng.warm(); calibrate(); window.show = { eng, S }; requestAnimationFrame(frame);
     $('startText').textContent = '正在載入配樂'; await step(.95);
     try { score = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await (await fetch('audio/score.mp3')).arrayBuffer()); } catch (e) { console.warn('配樂無法載入', e); $('intro').querySelector('small').textContent = '配樂載入失敗，將以無聲播放'; }
     await step(1); $('startText').textContent = '開始倒數'; $('start').disabled = false;

@@ -23,11 +23,11 @@ function lines(r) {
 }
 
 const FACADE = LIB + `
-varying vec3 vP,vN;varying vec2 vU;flat varying vec4 vS;flat varying vec3 vD;
+varying vec3 vP,vN,vF;varying vec2 vU;flat varying vec4 vS;flat varying vec3 vD;
 void main(){
   vec3 n=normalize(vN),v=normalize(vP-cameraPosition);
   float sd=vS.x,st=vS.y,H=vD.y;vec3 c;
-  vec3 fl=fireLight(vP,n);
+  vec3 fl=vF;
   if(n.y>.5){
     float g=vn(vU*.23+sd*40.),b=step(.80,h21(floor(vU/3.4)+sd*77.))*smoothstep(9.,2.,fwidth(vU.x)*4.);
     c=vec3(.016,.017,.020)*(.6+.9*g)+vec3(.05,.045,.04)*b*.5+vec3(.05,.028,.014)*.35;
@@ -127,21 +127,26 @@ function buildings(X, Z, quality) {
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   // 去掉底面
   const idx = Array.from(box.index.array).filter((_, k) => { const f = Math.floor(k / 6); return f !== 3; });
-  const g = new THREE.InstancedBufferGeometry(); g.setIndex(idx);
-  g.setAttribute('position', box.attributes.position); g.setAttribute('normal', box.attributes.normal);
-  g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(pos), 4));
-  g.setAttribute('iD', new THREE.InstancedBufferAttribute(new Float32Array(dim), 4));
-  g.setAttribute('iS', new THREE.InstancedBufferAttribute(new Float32Array(sty), 4));
-  g.instanceCount = pos.length / 4;
   const m = new THREE.ShaderMaterial({
     uniforms: G, fragmentShader: FACADE, vertexShader: LIB + `
-attribute vec4 iP,iD,iS;varying vec3 vP,vN;varying vec2 vU;flat varying vec4 vS;flat varying vec3 vD;
+attribute vec4 iP,iD,iS;varying vec3 vP,vN,vF;varying vec2 vU;flat varying vec4 vS;flat varying vec3 vD;
 void main(){float t=mix(1.,iD.z,position.y);
   vec3 p=vec3(position.x*iD.x*t+iP.x,position.y*iP.w+iP.z,position.z*iD.y*t+iP.y);
-  bool sx=abs(normal.x)>.5;vN=normal;vP=p;vS=iS;vD=vec3((sx?iD.y:iD.x)*t,iP.w,t);
+  bool sx=abs(normal.x)>.5;vN=normal;vP=p;vS=iS;vF=fireLight(p,normal);vD=vec3((sx?iD.y:iD.x)*t,iP.w,t);
   vU=normal.y>.5?position.xz*iD.xy:vec2(sx?position.z*iD.y*t:position.x*iD.x*t,position.y*iP.w);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1);}` });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false;
+  // 依區塊分批：畫面外的整塊略過，近的先畫以遮擋後方
+  const cells = new Map(), CELL = 1000;
+  for (let i = 0; i < pos.length / 4; i++) { const k = Math.floor(pos[i * 4] / CELL) + ',' + Math.floor(pos[i * 4 + 1] / CELL); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+  const mesh = new THREE.Group();
+  for (const [k, list] of cells) {
+    list.sort((a, b) => pos[b * 4 + 3] - pos[a * 4 + 3]);
+    const g = new THREE.InstancedBufferGeometry(), take = src => new THREE.InstancedBufferAttribute(Float32Array.from(list.flatMap(i => src.slice(i * 4, i * 4 + 4))), 4);
+    g.setIndex(idx); g.setAttribute('position', box.attributes.position); g.setAttribute('normal', box.attributes.normal);
+    g.setAttribute('iP', take(pos)); g.setAttribute('iD', take(dim)); g.setAttribute('iS', take(sty)); g.instanceCount = list.length;
+    const [cx, cz] = k.split(',').map(v => (+v + .5) * CELL); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, 100, cz), CELL * .72 + 130);
+    mesh.add(new THREE.Mesh(g, m));
+  }
   const beacons = [];
   for (let i = 0; i < pos.length / 4; i++) if (pos[i * 4 + 3] > 95 && sty[i * 4 + 2] > .06) beacons.push([pos[i * 4], pos[i * 4 + 2] + pos[i * 4 + 3] + 3, pos[i * 4 + 1]]);
   return { mesh, parks, beacons, count: pos.length / 4 };

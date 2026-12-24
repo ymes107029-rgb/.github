@@ -75,10 +75,10 @@ export function cameraAt(t, cam, aspect, shake = 0) {
   t = Math.min(Math.max(t, 0), DURATION);
   const p = [0, 1, 2].map(j => hermite(k => k[1][j], t)), g = [0, 1, 2].map(j => hermite(k => k[2][j], t));
   const n = (f, s) => Math.sin(t * f + s) * .6 + Math.sin(t * f * 2.3 + s * 2) * .4;
-  const a = .35 + shake * 1.1;
+  const a = .35;
   cam.position.set(p[0] + n(1.1, 0) * .8, p[1] + n(.9, 2) * .7, p[2] + n(1.0, 4) * .8);
   cam.up.set(Math.sin(t * .4) * .012, 1, 0);
-  cam.lookAt(g[0] + n(1.7, 1) * a + n(23, 1) * shake * .5, g[1] + n(1.4, 3) * a + n(27, 5) * shake * .6, g[2]);
+  cam.lookAt(g[0] + n(1.7, 1) * a + n(9, 1) * shake * .22, g[1] + n(1.4, 3) * a + n(11, 5) * shake * .25, g[2]);
   cam.fov = fit(hermite(k => k[3], t), aspect);
 }
 // 直式螢幕放寬垂直視角，讓塔身仍完整入鏡
