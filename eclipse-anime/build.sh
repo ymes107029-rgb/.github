@@ -8,5 +8,5 @@ for i in 0 1 2 3; do e=$(((i+1)*C)); [ $e -gt $F ] && e=$F; node render.js $((i*
 $PY audio/mix.py
 for p in "${pids[@]}"; do wait $p; done
 for i in 0 1 2 3; do echo "file 'p$i.mp4'"; done > out/list.txt
-ffmpeg -v error -y -f concat -safe 0 -i out/list.txt -i out/mix.wav -c:v libx264 -preset medium -crf 21 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -profile:v high -c:a aac -b:a 256k -af loudnorm=I=-14:TP=-1.2:LRA=14 -ar 48000 -movflags +faststart -shortest out/eclipse.mp4
+ffmpeg -v error -y -f concat -safe 0 -i out/list.txt -i out/mix.wav -c:v libx264 -preset medium -vf hqdn3d=2:1.5:4:3 -crf 25 -maxrate 6M -bufsize 12M -pix_fmt yuv420p -profile:v high -c:a aac -b:a 256k -af loudnorm=I=-14:TP=-1.2:LRA=14,aresample=48000,alimiter=limit=0.84:level=false -ar 48000 -movflags +faststart -shortest out/eclipse.mp4
 ls -la out/eclipse.mp4
