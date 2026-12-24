@@ -32,24 +32,48 @@ export function compose(q) {
   for (let b = 0; b < 8; b++) { const t = M + 23 + b * .5; for (const i of all) { const c = b % 4 < 2 ? [C.white, C.gold] : [C.lemon, C.red]; s.fan(t + (b % 2 ? i : 7 - i) * .035, i, { c0: c[0], c1: c[1], n: 22, speed: 82, elev: .35 + (b % 3) * .3, life: 1.7, power: 4.4, light: .8 }); }
     for (let j = 0; j < 3; j++) { const p = [C.red, C.pink, C.lemon, C.cyan, C.violet, C.green][(b + j * 2) % 6]; s.shell(t, (b * 5 + j * 3) % 8, (b + j) % 4, ((b * 29 + j * 47) % 100) / 62 - .8, { c0: p, c1: C.white, n: 90, speed: 58 }, 96, .8); }
     s.spire(t, { n: 60, c0: b % 2 ? C.lemon : C.white, c1: C.red, cone: .7 }); }
-  for (let b = 0; b < 14; b++) { const t = M + 27 + b * .25; for (const i of all) if ((i + b) % 2 === 0) s.fan(t, i, { c0: C.white, c1: C.gold, n: 24, speed: 100, elev: .2 + (b % 5) * .24, spread: .4, life: 1.9, trail: .65, power: 4.6, tip: .07, light: .8 }); if (b % 2 === 0) s.spire(t, { n: 80, c0: C.white, cone: .55, speed: 84, life: 2.2 }); }
+  for (let b = 0; b < 14; b++) { const t = M + 27 + b * .25; for (const i of all) if ((i + b) % 2 === 0) s.fan(t, i, { ...(([a, z]) => ({ c0: a, c1: z }))([[C.white, C.gold], [C.gold, C.red], [C.pink, C.magenta], [C.silver, C.blue]][(b >> 1) % 4]), n: 22, speed: 100, elev: .2 + (b % 5) * .24, spread: .4, life: 1.8, trail: .6, power: 4.0, tip: .07, light: .7 }); if (b % 2 === 0) s.spire(t, { n: 80, c0: C.white, cone: .55, speed: 84, life: 2.2 }); }
   // 最後一擊：金冠大柳
-  const E = M + 31; for (const i of all) s.fan(E, i, { c0: C.white, c1: C.gold, n: 44, speed: 112, elev: .8, spread: .6, life: 3.6, trail: 1.3, k: .95, power: 5, flick: .8, light: 1.3 });
+  const E = M + 31; for (const i of all) s.fan(E, i, { c0: i % 2 ? C.gold : [1, .74, .42], c1: i % 2 ? C.red : C.amber, n: 40, speed: 112, elev: .8, spread: .6, life: 3.6, trail: 1.3, k: .95, power: 3.6, flick: .8, light: 1.0 });
   for (let j = 0; j < 8; j++) s.shell(E - .9 + (j % 2) * .1, 7 - (j >> 1), j % 4, j % 2 ? .6 : -.6, { c0: C.gold, c1: C.amber, n: 120, speed: 62, life: 3.4, trail: 1.1, k: 1.0, grav: 6, flick: .7 }, 104, 1.0);
   s.spire(E, { n: 220, c0: C.white, c1: C.gold, cone: 1.0, speed: 92, life: 3.4, power: 7 });
+  cityShow(s);
   return s;
+}
+
+// 兩側城市上空的大型花：依當下鏡頭方位左右對稱排開，填滿橫式畫面
+function cityShow(s) {
+  const pair = (t, lat, y, depth, o, odd = 0) => {
+    const T = Math.min(t + .5, DURATION), x = hermite(k => k[1][0], T), z = hermite(k => k[1][2], T), l = Math.hypot(x, z), f = [-x / l, -z / l], n = [-f[1], f[0]];
+    for (const q of [-1, 1]) { // 兩側的高低、遠近與大小各自不同，避免鏡像感
+      const j = s.r(), L = lat * q + (s.r() - .5) * 90, D = depth + (s.r() - .5) * 160, g = .95 + j * .55, sp = o.speed || 112;
+      s.city(t + (q > 0 ? odd : 0) + s.r() * .08, [n[0] * L + f[0] * D, y + (s.r() - .4) * 90, n[1] * L + f[1] * D], { ...o, speed: sp * g, n: Math.round((o.n || 120) * (.75 + j * .6)) });
+    }
+  };
+  const P = [[C.pink, C.violet], [C.cyan, C.blue], [C.lemon, C.green], [C.red, C.amber], [C.violet, C.cyan], [C.green, C.lemon], [C.magenta, C.pink], [C.blue, C.silver]];
+  const willow = { c0: C.gold, c1: C.amber, life: 3.5, trail: 1.3, k: 1.05, grav: 7, flick: .7, power: 4.4, n: 120, speed: 104 };
+  // 歸零：由內而外依序綻放
+  [[190, 330], [360, 390], [540, 320]].forEach(([l, y], i) => pair(M + .35 + i * .3, l, y, 160 + i * 60, { c0: [C.gold, C.red, C.gold][i], c1: [C.amber, C.gold, C.amber][i], core: C.white, speed: 118 }));
+  for (let b = 0; b < 3; b++) pair(M + 2 + b * .75, 250 + (b % 2) * 210, 300 + b * 35, 260, { c0: [C.silver, C.lemon, C.red][b], c1: [C.blue, C.amber, C.gold][b], flick: b === 0 ? .9 : 0 }, .12);
+  for (let b = 0; b < 4; b++) pair(M + 4.5 + b, 330 + (b % 2) * 170, 340 + (b % 3) * 45, 360, { c0: b % 2 ? C.red : C.silver, c1: b % 2 ? C.gold : C.cyan, ring: b === 2, core: b % 2 ? C.lemon : null }, .2);
+  for (let b = 0; b < 5; b++) pair(M + 8 + b, 270 + (b % 2) * 200, 370 + (b % 3) * 30, 300, willow, .3);
+  for (let b = 0; b < 9; b++) { const p = P[[0, 4, 6, 7][b % 4]]; pair(M + 13.25 + b * .5, 210 + (b * 2 % 3) * 130, 250 + (b % 3) * 40, 60 + (b % 2) * 160, { c0: p[0], c1: p[1], speed: 100, ring: b % 4 === 3 }, .12); }
+  for (let b = 0; b < 6; b++) { const p = P[(b * 3 + 1) % 8]; pair(M + 17.75 + b * .85, 240 + (b % 3) * 130, 300 + (b % 2) * 70, 240, { c0: p[0], c1: p[1], core: b % 2 ? C.white : null, flick: b % 3 === 0 ? .8 : 0 }, .2); }
+  // 終場：滿天花海，色彩逐拍輪替
+  for (let b = 0; b < 16; b++) { const p = P[(b * 5 + 3) % 8]; pair(M + 23.25 + b * .5, 200 + (b * 2 % 5) * 95, 330 + (b * 3 % 4) * 42, 180 + (b % 3) * 120, { c0: p[0], c1: b % 3 ? p[1] : C.gold, core: b % 4 === 0 ? C.white : null, ring: b % 6 === 5, n: 110, sat: 1.3 }, .14); }
+  [[230, 420], [430, 380], [640, 420]].forEach(([l, y], i) => pair(M + 31 + i * .22, l, y, 200 + i * 60, { ...willow, n: 160, speed: 128, life: 4 }));
 }
 
 // 運鏡關鍵格：[秒, 相機位置, 注視點, 視角]
 const K = [
   [0.0, [678, 190, 817], [0, 300, 0], 31],
-  [2.2, [662, 200, 797], [0, 292, 0], 33],
-  [4.6, [590, 262, 700], [0, 262, 0], 38],
-  [7.6, [420, 285, 500], [0, 262, 0], 40],
-  [10.4, [262, 262, 318], [0, 275, 0], 44],
-  [12.0, [222, 236, 268], [0, 288, 0], 47],
-  [14.2, [196, 208, 222], [0, 302, 0], 50],
-  [16.4, [126, 186, 156], [0, 296, 0], 54],
+  [2.2, [645, 204, 803], [0, 292, 0], 33],
+  [4.6, [490, 262, 760], [0, 266, 0], 37],
+  [7.6, [270, 285, 610], [0, 264, 0], 39],
+  [10.4, [142, 262, 398], [0, 275, 0], 44],
+  [12.0, [116, 236, 332], [0, 288, 0], 47],
+  [14.2, [100, 208, 280], [0, 302, 0], 50],
+  [16.4, [78, 186, 188], [0, 296, 0], 54],
   [18.4, [44, 172, 172], [0, 306, 0], 58],
   [20.2, [-62, 178, 188], [0, 314, 0], 56],
   [22.6, [-176, 190, 270], [0, 318, 0], 52],

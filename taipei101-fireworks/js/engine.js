@@ -5,7 +5,8 @@ import { createTower } from './tower.js';
 import { createCity } from './city.js';
 import { createSky, createHill } from './nature.js';
 import { compose, cameraAt, ledAt } from './show.js';
-import { sumLights } from './fireworks.js';
+import { createBeams } from './beams.js';
+import { sumLights, pickSats } from './fireworks.js';
 import { createPost } from './post.js';
 
 export async function createEngine(canvas, quality, onStep = async () => {}) {
@@ -15,6 +16,7 @@ export async function createEngine(canvas, quality, onStep = async () => {}) {
   scene.add(createSky()); await onStep(.12);
   const tower = createTower(); scene.add(tower.mesh); await onStep(.25);
   const city = createCity(quality); scene.add(city.group); await onStep(.5);
+  const beams = createBeams(); scene.add(beams.mesh);
   const hill = createHill(quality); scene.add(hill.group); await onStep(.72);
   const choreo = compose(quality), show = choreo.build(clock); scene.add(show.group); await onStep(.9);
   // 煙霧在低解析度緩衝繪製（塔身只寫入深度負責遮擋），再以全螢幕四邊形疊回，順序仍在火花之前
@@ -35,10 +37,11 @@ export async function createEngine(canvas, quality, onStep = async () => {}) {
     resize(w, h) { W = w; H = h; renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.size(w, h); const k = api.fogDiv; fogRT.setSize(Math.max(2, Math.ceil(w / k)), Math.max(2, Math.ceil(h / k))); G.uRes.value.set(w, h); camera.aspect = w / h; },
     /** t：演出秒數；free：自由視角時由外部控制相機 */
     renderAt(t, { free = false, now = 0, fade = 1 } = {}) {
-      clock.value = t; G.uTime.value = t; show.update(t);
+      clock.value = t; G.uTime.value = t; show.update(t); beams.update(t); pickSats(show.sats, t, G);
       for (const v of fire) v.set(0, 0, 0); sumLights(show.lights, t, fire);
       for (const l of live) { l.show.update(now); sumLights(l.show.lights, now, fire); }
       let e = 0; G.uGlow.value.set(0, 0, 0); for (let i = 0; i < LEVELS; i++) { G.uGlow.value.addScaledVector(fire[i], 1 / 3); e += fire[i].x * .3 + fire[i].y * .5 + fire[i].z * .2; }
+      for (const c of G.uSatC.value) G.uGlow.value.addScaledVector(c, .16);
       const led = ledAt(t); tower.setLed(led.lines); tower.u.uLedAmt.value = led.amt; tower.u.uSweep.value = led.sweep; if (led.col) tower.u.uLedCol.value.set(...led.col);
       const shake = t > MIDNIGHT ? Math.min(e / 14, 1) : 0;
       if (!free) cameraAt(t, camera, W / H, shake);

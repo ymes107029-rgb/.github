@@ -28,6 +28,8 @@ export const G = {
   uTime: { value: 0 },
   uFire: { value: Array.from({ length: LEVELS }, () => new THREE.Vector3()) },
   uFireY: { value: Array.from({ length: LEVELS }, (_, i) => ledgeY(i)) },
+  uSat: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, -9999, 0)) }, // 城市上空煙火的光源
+  uSatC: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) },
   uGlow: { value: new THREE.Vector3() },
   uRes: { value: new THREE.Vector2(1, 1) },
 };
@@ -38,6 +40,7 @@ uniform float uTime;
 uniform vec3 uFire[LV];
 uniform float uFireY[LV];
 uniform vec3 uGlow;
+uniform vec3 uSat[6],uSatC[6];
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -53,6 +56,7 @@ vec3 fireLight(vec3 p,vec3 n){
   vec3 s=vec3(0);
   for(int i=0;i<LV;i++){vec3 d=vec3(0,uFireY[i]+12.,0)-p;float q=dot(d,d);
     s+=uFire[i]*(.22+.78*max(dot(n,d)/sqrt(q),0.))*9000./(q+12000.);}
+  for(int i=0;i<6;i++){vec3 d=uSat[i]-p;float q=dot(d,d);s+=uSatC[i]*(.18+.82*max(dot(n,d)/sqrt(q+1.),0.))*9000./(q+9000.);}
   return s;}
 vec3 haze(vec3 c,vec3 p){
   vec3 v=p-cameraPosition;float d=length(v);

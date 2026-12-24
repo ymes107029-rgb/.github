@@ -140,7 +140,7 @@ let _n; function noiseTex() {
 
 // 編排器：提供各種效果，並同步記錄光源、煙霧與音效事件
 export class Choreo {
-  constructor(quality = 1, seed = 88) { this.r = rng(seed); this.q = quality; this.buckets = new Map(); this.lights = []; this.smoke = []; this.flash = []; this.sounds = []; }
+  constructor(quality = 1, seed = 88) { this.r = rng(seed); this.q = quality; this.buckets = new Map(); this.lights = []; this.smoke = []; this.flash = []; this.sounds = []; this.sats = []; }
   bucket(t) { const k = Math.floor(t * 2); if (!this.buckets.has(k)) this.buckets.set(k, new Sparks()); return this.buckets.get(k); }
   spark(p, t, ...a) { this.bucket(t).add(p, t, ...a); }
   light(t, lv, c, e, decay = .5) { this.lights.push({ t, lv, c, e, d: decay }); }
@@ -174,7 +174,7 @@ export class Choreo {
   puff(p, t, n, e = 1) { const r = this.r; if (r() > .95 * this.q) return; this.smoke.push({ p: [p[0] + n[0] * 6, p[1] + 3, p[2] + n[2] * 6], t: t + .05, v: [n[0] * (12 + r() * 26) + (r() - .5) * 10, 3 + r() * 9, n[2] * (12 + r() * 26) + (r() - .5) * 10], size: (18 + r() * 20) * e, c: [0, 0, 0], life: 8 + r() * 6 }); }
   /** 球形花：菊、牡丹、柳、環 */
   burst(p, t, o = {}) {
-    const { n = 90, speed = 46, c0 = [1, .3, .3], c1 = c0, life = 1.7, trail = .5, k = 1.45, grav = 7, power = 6.5, width = .28, flick = 0, ring = false, lv = 7, light = 1, core = null } = o, tail = ring ? Math.min(trail, .16) : trail;
+    const { n = 90, speed = 46, c0 = [1, .3, .3], c1 = c0, life = 1.7, trail = .5, k = 1.45, grav = 7, power = 6.5, width = .28, flick = 0, ring = false, lv = 7, light = 1, core = null, sat = 0, fl = 22 } = o, tail = ring ? Math.min(trail, .16) : trail;
     const r = this.r, N = Math.round(n * (ring ? .7 : 1.5) * this.q), tilt = r() * 3;
     for (let i = 0; i < N; i++) {
       let d; const a = i * 2.39996 + tilt, u = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - u * u);
@@ -182,8 +182,9 @@ export class Choreo {
       const s = speed * (.92 + r() * .14); this.spark(p, t, [d[0] * s, d[1] * s, d[2] * s], k, life * (.82 + r() * .3), tail, width, flick, c0, power * (.8 + r() * .4), c1, grav);
       if (core && i % 3 === 0) this.spark(p, t, [d[0] * s * .45, d[1] * s * .45, d[2] * s * .45], k, life * .7, trail * .7, width, flick, core, power, core, grav);
     }
-    this.flash.push({ p, t, v: [0, 0, 0], size: 22, c: c0.map(x => x * 2.4 + .8), life: .7 });
-    this.light(t, lv, c0, light * 1.5, life * .45); this.sounds.push({ t, y: p[1], g: .9 * light, k: 'burst' });
+    this.flash.push({ p, t, v: [0, 0, 0], size: fl, c: c0.map(x => x * 2.4 + .8), life: .7 });
+    if (sat) this.sats.push({ t, p, c: c0, e: sat, d: life * .42 }); else this.light(t, lv, c0, light * 1.5, life * .45);
+    this.sounds.push({ t, y: p[1], g: (sat ? .42 : .9) * light, k: 'burst' });
     for (let i = 0; i < 2; i++) this.smoke.push({ p, t: t + .05, v: [(r() - .5) * 16, (r() - .5) * 10, (r() - .5) * 16], size: 28, c: [0, 0, 0], life: 11 });
   }
   /** 由樓層射出彗星，頂點爆開 */
@@ -192,6 +193,13 @@ export class Choreo {
     this.spark(p, t, v, .75, 1.05, .5, .5, 0, [1, .8, .5], 5, [1, .6, .3], 9.8);
     this.sounds.push({ t, y: p[1], g: .4, k: 'mortar' }); this.light(t, lv, [1, .8, .5], .3, .2);
     this.burst(at(p, v, .75, 9.8, 1), t + 1, { lv, ...o });
+  }
+  /** 城市屋頂升空、在塔身兩側綻放的大型花：t 為爆開時刻，to 為爆點 */
+  city(t, to, o = {}) {
+    const T = 1.25, k = .6, g = 9.8, r = this.r, from = [to[0] + (r() - .5) * 50, 46, to[2] + (r() - .5) * 50], e = (1 - Math.exp(-k * T)) / k, w = (T - e) * .9;
+    const v = [(to[0] - from[0] - WIND[0] * w) / e, (to[1] - from[1] + g / k * (T - e)) / e, (to[2] - from[2] - WIND[2] * w) / e];
+    this.spark(from, t - T, v, k, T, .55, .75, 0, [1, .78, .48], 4.2, [1, .55, .25], g);
+    this.burst(to, t, { n: 120, speed: 112, k: 1.25, grav: 9, life: 2.1, trail: .6, width: .62, power: 5.4, fl: 40, sat: 1.7, ...o });
   }
   /** 塔尖噴泉 */
   spire(t, o = {}) {
@@ -207,11 +215,18 @@ export class Choreo {
     const sr = rng(3), smoke = this.smoke.map(e => [sr(), e]).sort((a, b) => a[0] - b[0]).map(e => e[1]), fog = smoke.length ? puffs(smoke, clock, true) : null;
     if (this.flash.length) grp.add(puffs(this.flash, clock, false));
     this.lights.sort((a, b) => a.t - b.t);
-    return { group: grp, fog, warm() { for (const m of ms) m.visible = true; }, detail(d) { for (const m of ms) m.geometry.instanceCount = Math.ceil(m.userData.n * d); if (fog) fog.geometry.instanceCount = Math.ceil(smoke.length * d); }, count: ms.reduce((s, m) => s + m.geometry.instanceCount, 0), update: t => { for (const m of ms) m.visible = t >= m.userData.t0 && t <= m.userData.t1; }, lights: this.lights,
+    return { group: grp, fog, warm() { for (const m of ms) m.visible = true; }, detail(d) { for (const m of ms) m.geometry.instanceCount = Math.ceil(m.userData.n * d); if (fog) fog.geometry.instanceCount = Math.ceil(smoke.length * d); }, count: ms.reduce((s, m) => s + m.geometry.instanceCount, 0), update: t => { for (const m of ms) m.visible = t >= m.userData.t0 && t <= m.userData.t1; }, lights: this.lights, sats: this.sats.sort((a, b) => a.t - b.t),
       dispose() { if (fog) { fog.geometry.dispose(); fog.material.dispose(); } grp.traverse(o => { if (o.geometry) { o.geometry.dispose(); } if (o.material) o.material.dispose(); }); } };
   }
 }
 
 export function sumLights(list, t, out) {
   for (const l of list) { const a = t - l.t; if (a < 0) break; if (a > l.d * 7) continue; const k = l.e * Math.min(a / .05, 1) * Math.exp(-a / l.d); out[l.lv].x += l.c[0] * k; out[l.lv].y += l.c[1] * k; out[l.lv].z += l.c[2] * k; }
+}
+
+const cand = [];
+export function pickSats(list, t, G) { // 取當下最亮的六朵作為城市的局部光源
+  cand.length = 0; for (const l of list) { const a = t - l.t; if (a < 0) break; if (a < l.d * 7) cand.push([l.e * Math.min(a / .05, 1) * Math.exp(-a / l.d), l]); }
+  cand.sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < 6; i++) { const c = cand[i]; if (c) { G.uSat.value[i].set(...c[1].p); G.uSatC.value[i].set(...c[1].c).multiplyScalar(c[0]); } else G.uSatC.value[i].set(0, 0, 0); }
 }

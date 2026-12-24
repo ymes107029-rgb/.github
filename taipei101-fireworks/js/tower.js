@@ -219,7 +219,9 @@ void main(){
       vec2 tuv=vec2(.5-sn.x/42.,(sn.y-${BASE_TOP.toFixed(1)})/${(8 * MOD_H).toFixed(1)});
       float led=textureLod(uLed,clamp(tuv,0.,1.),log2(max(fwidth(vU.x)/42.*96.,1.))).r*step(abs(sn.x),20.8);
       float dots=pulse(g.x,.62,gw.x)*pulse(g.y,.62,gw.y)*2.2;
-      c*=1.-.45*min(uLedAmt,1.);
+      // 字幕只亮在最正對鏡頭的那一面，避免轉角處兩面並排成重複字
+      vec2 cd=normalize(cameraPosition.xz);float one=smoothstep(-.10,-.02,dot(normalize(n.xz),cd)-max(abs(cd.x),abs(cd.y)));
+      led*=one;c*=1.-.45*min(uLedAmt,1.)*one;
       c+=uLedCol*led*dots*uLedAmt*1.5;
       float sd2=uSweep-vU.y;float sw=smoothstep(-4.,2.,sd2)*exp(-max(sd2,0.)*.10)*step(0.,uSweep);
       c+=vec3(.6,.85,1.)*sw*dots*.35;

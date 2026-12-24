@@ -54,9 +54,15 @@ void main(){
     float cl=h21(floor(vU/vec2(17.,13.))+k);
     vec3 em=mix(warm*on*(.45+.9*h21(id+k+9.)),avg*lit*(.15+2.4*cl*cl*cl),far);
     vec3 wall=mix(vec3(.050,.045,.042),vec3(.030,.040,.050),step(1.,st))*(.6+.6*h11(sd*91.));
-    c=wall*(.16+.12*max(n.x*.4-n.z*.5,0.));
+    // 夜空與城市環境光：各面明暗不同，樓板線與窗框在近處浮現
+    float nr=1.-smoothstep(.10,.55,max(w.x,w.y));
+    c=wall*(.30+.34*max(n.x*.75+n.z*.25,0.)+.16*max(-n.z,0.))*mix(vec3(1.,.80,.66),vec3(.62,.80,1.15),clamp(vU.y/max(H,1.),0.,1.));
+    c*=1.+nr*(1.1*pulse(q.y,.07,w.y)-.45*win+.35*(vn(vU*vec2(.9,.12)+sd*30.)-.5));
     // 街道暖光向上洗到低樓層
-    float base=exp(-vP.y/16.);c+=wall*vec3(1.,.55,.24)*(base*2.6+.10);
+    float base=exp(-vP.y/16.);c+=wall*vec3(1.,.55,.24)*(base*2.6+.42*exp(-vP.y/70.)+.10);
+    // 室內：靠天花板較亮，部分拉上窗簾
+    vec2 iq=fract(q);float cur=step(.62,h21(id+k+31.));
+    em*=mix(1.,(.62+.75*smoothstep(.30,.80,iq.y))*mix(1.,.50+.32*step(.5,fract(iq.x*5.)),cur)*(.72+.5*vn(vU*2.3+id)),nr);
     c+=em*win*(st<1.?1.15:.95);
     // 一樓店面
     float shop=step(vP.y,4.6)*step(.3,h11(floor(vU.x/7.)+k));
