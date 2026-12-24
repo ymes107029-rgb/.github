@@ -1,7 +1,8 @@
 // 特效管理中心介面
 import { CATEGORIES, EFFECTS, byId } from './catalog.js';
-import { THEMES, COMBOS, ULTIMATE } from './presets.js';
+import { THEMES, COMBOS, ULTIMATE, PEAK, CINEMA } from './presets.js';
 
+const CINEMA_KEY = 'sakura-dream-3d.cinema.v1';
 const MINE_KEY = 'sakura-dream-3d.vfx.mine.v1';
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -9,7 +10,7 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }) {
+export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast, onPeak = () => {} }) {
   let category = CATEGORIES[0].id;
   let auto = null;
   let mine = [];
@@ -118,6 +119,39 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
       button('✕', () => { mine.splice(i, 1); saveMine(); renderMine(); }, { className: 'small', ariaLabel: `刪除 ${combo.name}` }))));
   }
 
+  /* 光影引擎與巔峰模式 */
+  const { world } = vfx;
+  let beforePeak = null;
+  const cinemaBox = el('div', { className: 'chips', id: 'cinema' }, ...CINEMA.map(([key, name]) => button(name, () => setCinema({ [key]: !world.cinema[key] }), { id: `cinema-${key}` })));
+  const peakButton = button('', () => (peakOn() ? endPeak() : startPeak()), { className: 'wide peak', id: 'peak' });
+  const peakOn = () => CINEMA.every(([key]) => world.cinema[key]);
+  function setCinema(changes) {
+    for (const [key, on] of Object.entries(changes)) world.setCinema(key, on);
+    CINEMA.forEach(([key], i) => cinemaBox.children[i].setAttribute('aria-pressed', world.cinema[key]));
+    peakButton.textContent = peakOn() ? '⏹ 結束巔峰模式' : '👑 巔峰模式';
+    document.body.classList.toggle('cinema', world.cinema.camera);
+    try { storage?.setItem(CINEMA_KEY, JSON.stringify(world.cinema)); } catch { /* 略過 */ }
+  }
+  const allCinema = (on) => Object.fromEntries(CINEMA.map(([key]) => [key, on]));
+  function startPeak() {
+    stopAuto();
+    const pick = (key) => Object.fromEntries([...vfx.active].map((id) => [id, vfx.get(id)[key]]));
+    beforePeak = { ids: [...vfx.active], colors: pick('color'), levels: pick('intensity') };
+    usePreset(PEAK);
+    setCinema(allCinema(true));
+    if (!world.state.paused) world.state.growth = Math.min(world.state.growth, 0.55); // 從開花瞬間開場
+    onPeak();
+  }
+  function endPeak() {
+    setCinema(allCinema(false));
+    if (beforePeak) vfx.setActive(beforePeak.ids, beforePeak.colors, beforePeak.levels);
+    else vfx.disableAll();
+    beforePeak = null;
+  }
+  let savedCinema = {};
+  try { savedCinema = JSON.parse(storage?.getItem(CINEMA_KEY)) ?? {}; } catch { /* 略過 */ }
+  setCinema(Object.fromEntries(CINEMA.map(([key]) => [key, savedCinema[key] === true])));
+
   /* 自動播放 */
   const seconds = el('input', { type: 'range', min: 4, max: 40, value: 12, id: 'auto-seconds' });
   const secondsLabel = el('span', { textContent: '12 秒' });
@@ -161,7 +195,8 @@ export function mountVfx(root, vfx, { applyPreset, currentView, storage, toast }
 
   root.replaceChildren(
     el('h1', { textContent: '特效管理中心' }), count, banner,
-    button('⛔ 關閉全部特效', () => { stopAuto(); vfx.disableAll(); }, { className: 'wide', id: 'vfx-off' }),
+    button('⛔ 關閉全部特效', () => { stopAuto(); beforePeak = null; setCinema(allCinema(false)); vfx.disableAll(); }, { className: 'wide', id: 'vfx-off' }),
+    peakButton, el('h2', { textContent: '光影引擎（可單獨開關）' }), cinemaBox,
     button('✨ 極致華麗（特效全開）', () => usePreset(ULTIMATE), { className: 'wide ultimate', id: 'ultimate' }),
     el('h2', { textContent: '五大主題（一鍵切換，含背景與音樂）' }),
     el('div', { className: 'chips', id: 'themes' }, ...THEMES.map((t) => button(t.name, () => usePreset(t)))),

@@ -46,3 +46,7 @@ ES 模組無法直接雙擊 `index.html` 開啟，需透過上面的伺服器或
 - `src/vfx/objects.js`：幾何與著色器特效
 - `src/vfx/screen.js`：全畫面後製特效
 - `src/vfx/manager.js`：啟用、預覽、粒子上限、資源釋放
+
+## 光影引擎（👑 巔峰模式）
+
+水面倒影、體積光束、電影運鏡、音樂律動，可單獨開關，實作在 `src/scene/cinema.js`。畫面連續偏慢時會自動降低解析度。

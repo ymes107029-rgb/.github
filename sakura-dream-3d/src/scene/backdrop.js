@@ -5,18 +5,23 @@ import { LANDMARKS } from './landmarks.js';
 
 export const BACKDROPS = [
   { id: 'stars', name: '星夜' },
-  { id: 'moon', name: '明月', top: 0x010208, low: 0x0b1430, ground: 0x070912 },
-  { id: 'fuji', name: '日本和風', top: 0x0a0820, low: 0x7a3448, ground: 0x0c070d },
-  { id: 'china', name: '中國古風', top: 0x04090c, low: 0x3a5054, ground: 0x070b0c },
-  { id: 'taiwan', name: '台灣風情', top: 0x030814, low: 0x2a4468, ground: 0x06090f },
-  { id: 'castle', name: '歐洲童話', top: 0x07041a, low: 0x3c2868, ground: 0x0a0716 },
-  { id: 'island', name: '熱帶海島', top: 0x0b0a28, low: 0x9a4a30, ground: 0x3a2808 },
-  { id: 'desert', name: '沙漠星夜', top: 0x04051a, low: 0x5a3420, ground: 0x4a2804 },
-  { id: 'city', name: '未來城市', top: 0x030210, low: 0x2a1450, ground: 0x07060f },
-  { id: 'forest', name: '螢火森林', top: 0x000302, low: 0x082018, ground: 0x040a07 },
+  { id: 'moon', name: '明月', top: 0x010208, low: 0x0b1430, ground: 0x070912, ray: 0xb8c8ff },
+  { id: 'fuji', name: '日本和風', top: 0x0a0820, low: 0x7a3448, ground: 0x0c070d, ray: 0xff9a86 },
+  { id: 'china', name: '中國古風', top: 0x04090c, low: 0x3a5054, ground: 0x070b0c, ray: 0xe0e4c0 },
+  { id: 'taiwan', name: '台灣風情', top: 0x030814, low: 0x2a4468, ground: 0x06090f, ray: 0xa8c8ff },
+  { id: 'castle', name: '歐洲童話', top: 0x07041a, low: 0x3c2868, ground: 0x0a0716, ray: 0xd8b8ff },
+  { id: 'island', name: '熱帶海島', top: 0x0b0a28, low: 0x9a4a30, ground: 0x3a2808, ray: 0xffa860 },
+  { id: 'desert', name: '沙漠星夜', top: 0x04051a, low: 0x5a3420, ground: 0x4a2804, ray: 0xffd090 },
+  { id: 'city', name: '未來城市', top: 0x030210, low: 0x2a1450, ground: 0x07060f, ray: 0xa880ff },
+  { id: 'forest', name: '螢火森林', top: 0x000302, low: 0x082018, ground: 0x040a07, ray: 0xa0ffc0 },
   { id: 'torii', name: '鳥居庭園', top: 0x05020a, low: 0x240c1e, ground: 0x0b060a },
   { id: 'aurora', name: '極光', top: 0x000207, low: 0x061022, ground: 0x090e18, aurora: 1 },
 ];
+
+// 各背景的光源位置（遠景群組座標），供體積光使用
+const SUNS = { moon: [-9, 15, -45], fuji: [-19, 25, -72], china: [15, 24, -74], taiwan: [-22, 26, -74], castle: [-12, 24, -74], island: [19, 11, -76],
+  desert: [-16, 23, -76], city: [18, 26, -76], torii: [14, 17, -50] };
+const UP = new THREE.Vector3(0, 1, 0);
 
 const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, fog: false, ...extra });
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
@@ -110,9 +115,10 @@ export function createBackdrop() {
 
   const animated = {};
   for (const [id, build] of Object.entries(LANDMARKS)) {
-    const { group, update } = build();
+    const { group, update, sun } = build();
     scenery[id] = group;
     animated[id] = update;
+    if (update && sun) update.sun = () => sun.position.toArray();
   }
 
   // 螢火蟲
@@ -143,6 +149,8 @@ export function createBackdrop() {
       }
       return current;
     },
+    /** 光源的世界座標 */
+    sun(out, yaw) { return out.fromArray(animated[current.id]?.sun?.() ?? SUNS[current.id] ?? [-13, 27, -60]).applyAxisAngle(UP, yaw); },
     update(time, yaw, camera) {
       far.rotation.y = yaw;
       sky.position.copy(camera.position);

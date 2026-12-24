@@ -65,7 +65,8 @@ export function blossomMaterial(uniforms) {
     vertexShader: `
       attribute float aBirth; attribute float aTone; attribute float aSize;
       uniform float uBloom; uniform float uTime; uniform float uWind; uniform float uScale; uniform float uPoint;
-      uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uColorC;
+      uniform vec3 uColorA; uniform vec3 uColorB; uniform vec3 uColorC; uniform vec3 uRim;
+      uniform float uTop; uniform float uRadius; uniform float uBeat;
       varying vec3 vColor; varying float vSpin;
       void main() {
         float open = clamp((uBloom - aBirth * 0.85) / 0.15, 0.0, 1.0);
@@ -75,10 +76,18 @@ export function blossomMaterial(uniforms) {
         p.y += sin(uTime * 2.2 + aTone * 40.0) * 0.012 * (0.3 + uWind);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = open * aSize * uPoint * uScale / -mv.z;
+        gl_PointSize = open * aSize * uPoint * (1.0 + uBeat * 0.14) * uScale / -mv.z;
         // 點大小最小為 1 像素，未綻放的花必須移到畫面外
         if (open <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         vColor = aTone < 0.6 ? mix(uColorA, uColorB, aTone / 0.6) : mix(uColorB, uColorC, (aTone - 0.6) / 0.4);
+        // 立體光影：以樹冠外形估算法線，受光面偏暖亮、背光面偏冷暗，加一圈逆光
+        vec3 n = normalize((position - vec3(0.0, uTop * 0.68, 0.0)) / vec3(uRadius, uTop * 0.36, uRadius));
+        n = normalize(n + 0.45 * vec3(sin(position.x * 2.6 + position.y), sin(position.y * 3.1 + position.z), sin(position.z * 2.6 + position.x)));
+        vec3 nv = normalize((viewMatrix * vec4(n, 0.0)).xyz);
+        float lit = smoothstep(-0.55, 0.85, dot(nv, normalize(vec3(-0.45, 0.8, 0.4))));
+        vColor *= mix(vec3(0.46, 0.4, 0.62), vec3(1.2, 1.14, 1.1), lit);
+        vColor += (uRim * 0.35 + 0.06) * pow(1.0 - abs(nv.z), 2.5) * max(n.y, 0.0);
+        vColor *= 1.0 + uBeat * 0.28;
         vSpin = aTone * 31.0;
       }`,
     fragmentShader: `

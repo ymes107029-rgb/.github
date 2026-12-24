@@ -76,15 +76,14 @@ audio.on(syncWeather);
 /* ---------- 特效 ---------- */
 let spectrum = null;
 if (world) {
-  vfx = new VfxManager(world, {
-    storage,
-    spectrum: () => {
-      if (!audio.analyser) return null;
-      spectrum ??= new Uint8Array(audio.analyser.frequencyBinCount);
-      audio.analyser.getByteFrequencyData(spectrum);
-      return spectrum;
-    },
-  });
+  const readSpectrum = () => {
+    if (!audio.analyser) return null;
+    spectrum ??= new Uint8Array(audio.analyser.frequencyBinCount);
+    audio.analyser.getByteFrequencyData(spectrum);
+    return spectrum;
+  };
+  vfx = new VfxManager(world, { storage, spectrum: readSpectrum });
+  world.setSpectrum(readSpectrum);
 }
 
 /** 套用主題／組合的場景、背景與音樂 */
@@ -195,7 +194,21 @@ $('freeze').onclick = () => {
   $('freeze').setAttribute('aria-pressed', paused);
 };
 
-if (vfx) vfxUi = mountVfx($('vfx'), vfx, { applyPreset, storage, toast, currentView: () => ({ ...view }) });
+if (vfx) vfxUi = mountVfx($('vfx'), vfx, { applyPreset, storage, toast, currentView: () => ({ ...view }), onPeak: closePanels });
+
+function closePanels() {
+  for (const t of document.querySelectorAll('[data-panel]')) { $(t.dataset.panel).classList.remove('open'); t.setAttribute('aria-expanded', false); }
+  world?.setInset(0);
+}
+// 電影運鏡時，幾秒沒操作就淡出介面；任何操作立刻恢復
+let idleTimer;
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!document.querySelector('.panel.open')) document.body.classList.add('idle'); }, 4000);
+}
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) window.addEventListener(type, wake);
+wake();
 
 for (const toggle of document.querySelectorAll('[data-panel]')) {
   toggle.onclick = () => {

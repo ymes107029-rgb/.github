@@ -69,3 +69,8 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--pink); }
 .fx-controls input[type="color"] { width: 48px; height: 32px; border: 0; background: none; }
 .preview-bar { position: sticky; top: -16px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; padding: 10px; border-radius: 12px; background: #fff; border: 2px solid var(--pink); }
 .mine { display: inline-flex; gap: 2px; margin-top: 6px; }
+
+.peak { background: linear-gradient(100deg, #1b1030, #7a2f8f 45%, #ff7aa8 80%, #ffd27a); border: 0; color: #fff; font-weight: 700; font-size: 16px; min-height: 54px; }
+.tabs, #stages { transition: opacity .8s; }
+body.cinema.idle .tabs, body.cinema.idle #stages { opacity: 0; }
+body.cinema.idle .tabs button { pointer-events: none; }

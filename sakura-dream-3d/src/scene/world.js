@@ -8,6 +8,7 @@ import { GROW_SECONDS, crossed, span } from './growth.js';
 import { createBackdrop } from './backdrop.js';
 import { buildSkeleton, buildGeometry, buildBlossoms, FORM_PLANTS } from './tree.js';
 import { woodMaterial, wireMaterial, blossomMaterial, petalMaterial } from './materials.js';
+import { createWater, createRays, createBeat, shotAt } from './cinema.js';
 import { FOLIAGE, LEAF_SHAPE, SKY, STYLES } from './palette.js';
 
 const TREE_TOP = 9;
@@ -58,7 +59,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
   const fx = { bloom: 0, dolly: 0, lift: 0, tilt: 0, calm: 0 }; // 由特效系統控制的鏡頭與光暈偏移
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  const ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
+  let ratio = Math.min(window.devicePixelRatio, small ? 1.5 : 2);
   renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
@@ -116,13 +117,22 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
 
   const u = {
     uGrow: { value: 0 }, uWood: { value: -1 }, uBloom: { value: 0 }, uFall: { value: 0 }, uTime: { value: 0 },
-    uWind: { value: 0.3 }, uDrift: { value: 0.1 }, uScale: { value: 600 }, uPoint: { value: 0.085 }, uShape: { value: 0 },
+    uWind: { value: 0.3 }, uDrift: { value: 0.1 }, uScale: { value: 600 }, uPoint: { value: 0.085 }, uShape: { value: 0 }, uTop: { value: 6 }, uRadius: { value: 4 }, uBeat: { value: 0 },
     uGlow: { value: 0.84 }, uBark: { value: new THREE.Color(0x38241f) }, uRim: { value: new THREE.Color() },
     uWire: { value: new THREE.Color() }, uColorA: { value: new THREE.Color() }, uColorB: { value: new THREE.Color() }, uColorC: { value: new THREE.Color() },
   };
   const materials = { wood: woodMaterial(u), wire: wireMaterial(u), blossom: blossomMaterial(u), petal: petalMaterial(u) };
 
   const state = { kind: 'sakura', form: 'round', style: 'natural', backdrop: 'stars', season: 'spring', night: false, growth: 0, wind: 0.3, paused: false, rain: false, snow: false, time: 0 };
+  const water = createWater({ renderer, scene, camera, small, pointScale: u.uScale });
+  const rays = createRays({ renderer, scene, camera, small, pointScale: u.uScale });
+  const readBeat = createBeat();
+  const cinema = { mirror: false, rays: false, camera: false, beat: false };
+  let cineTime = 0;
+  let cineBlend = 0;
+  let cineHold = 0; // 使用者操作鏡頭後，暫停運鏡的秒數
+  let lookY = 3;
+  let spectrum = () => null;
   let plant = null;
   let top = 6;
   let radius = 4; // 樹冠半徑，用來讓窄螢幕也能完整入鏡
@@ -178,6 +188,8 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     const span1 = path.reduce((m, v, i) => (i % 4 === 3 ? Math.max(m, v) : m), 0.001);
     for (let i = 3; i < path.length; i += 4) path[i] /= span1; // 生長順序正規化成 0~1
     plant = { group, flowers, count, info: { tips, path: new Float32Array(path), wire, top, radius } };
+    u.uTop.value = top;
+    u.uRadius.value = radius;
     u.uShape.value = LEAF_SHAPE[kind];
     u.uBark.value.setHex(kind === 'bamboo' ? 0x4f7a34 : 0x38241f);
     for (const hook of plantHooks) hook();
@@ -189,6 +201,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     const style = STYLES.find((s) => s.id === state.style) ?? STYLES[0];
     scene.background.setHex(mood.sky);
     ground.material.color.setHex(setting.ground ?? mood.ground);
+    water.uniforms.uDeep.value.setHex(setting.low ?? 0x0a0a18).multiplyScalar(0.12);
+    water.uniforms.uSky.value.setHex(setting.low ?? 0x5a4a78);
+    rays.pass.uniforms.uColor.value.setHex(setting.ray ?? style.ray ?? 0xffc4d8);
     fallen.material.color.copy(new THREE.Color((style.colors ?? foliage.colors)[2]));
     u.uRim.value.setHex(style.rim ?? mood.rim);
     u.uWire.value.setHex(style.wire);
@@ -223,7 +238,9 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     u.uFall.value = span(g, 0.8, 0.95);
     const solid = span(g, 0.42, 0.52);
     ground.material.opacity = solid;
-    ground.visible = solid > 0;
+    ground.visible = solid > 0 && !cinema.mirror;
+    water.mesh.visible = solid > 0 && cinema.mirror;
+    water.uniforms.uOpacity.value = solid;
     rocks.solidMat.opacity = solid;
     rocks.lineMat.opacity = (1 - solid) * span(g, 0, 0.04);
     stars.visible = state.night || g > 0.5 || state.backdrop !== 'stars';
@@ -269,13 +286,26 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     // 讓整個樹冠寬度放得進畫面所需的距離
     const fit = (radius * 1.2) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
     const full = Math.max(12.5, top * 2.3, Math.min(fit, 27));
-    const dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom * (1 + fx.dolly);
-    const target = 0.9 + ease(open) * (top * 0.39);
+    let dist = (6 + (full - 6) * ease(open) - 1.4 * ease(push)) * orbit.zoom * (1 + fx.dolly);
+    let target = 0.9 + ease(open) * (top * 0.39);
     tilt += (fx.tilt - tilt) * (dt ? Math.min(1, dt * 2.5) : 1);
-    const pitch = Math.min(1.2, orbit.pitch + tilt);
+    let pitch = Math.min(1.2, orbit.pitch + tilt);
+    // 電影運鏡：樹長成後淡入，使用者一碰就讓出控制權
+    if (!state.paused) cineHold = Math.max(0, cineHold - dt);
+    const wantCine = cinema.camera && !cineHold && !drag && g > 0.5 ? 1 : 0;
+    cineBlend += (wantCine - cineBlend) * Math.min(1, dt * (wantCine ? 0.7 : 4));
+    if (cineBlend > 0.001) {
+      if (!state.paused) { cineTime += dt; orbit.yaw += dt * 0.07 * cineBlend; }
+      const shot = shotAt(cineTime);
+      const k = cineBlend;
+      dist *= 1 + (shot.dist - 1) * k;
+      target += (top * shot.look - target) * k;
+      pitch += (shot.pitch - pitch) * k;
+    }
+    lookY = target;
     camera.position.set(
       Math.sin(orbit.yaw) * Math.cos(pitch) * dist,
-      target * 0.7 + Math.sin(pitch) * dist + fx.lift,
+      Math.max(0.45, target * 0.7 + Math.sin(pitch) * dist + fx.lift),
       Math.cos(orbit.yaw) * Math.cos(pitch) * dist,
     );
     camera.lookAt(0, target, 0);
@@ -294,16 +324,58 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     u.uScale.value = (h * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    water.resize(w * ratio, h * ratio);
+    rays.resize(w * ratio, h * ratio);
+  }
+
+  // 自動降載：連續偏慢就降低解析度（最多三級），不讓畫面卡住
+  const load = { auto: true, level: 0, time: 0, frames: 0, base: ratio };
+  function watchLoad(ms) {
+    if (!load.auto || load.level >= 3 || ms > 1000 || document.hidden) return;
+    load.time += ms;
+    load.frames++;
+    if (load.time < 2500) return;
+    if (load.time / load.frames > 38) {
+      load.level++;
+      ratio = Math.max(0.6, load.base * [1, 0.8, 0.62, 0.5][load.level]);
+      renderer.setPixelRatio(ratio);
+      composer.setPixelRatio(ratio);
+      resize();
+    }
+    load.time = load.frames = 0;
+  }
+
+  const sunPoint = new THREE.Vector3();
+  /** 倒影、體積光與律動，在主畫面之前更新 */
+  function light(dt) {
+    const beat = cinema.beat ? readBeat(spectrum(), dt, state.time) : { level: 0, hit: false };
+    u.uBeat.value = beat.level;
+    const bufferHeight = canvas.height;
+    water.uniforms.uTime.value = state.time;
+    water.uniforms.uBeat.value = beat.level;
+    if (beat.hit && cinema.mirror) water.ring(0, 0);
+    if (cinema.rays) {
+      backdrop.sun(sunPoint, orbit.yaw).project(camera);
+      const r = rays.pass.uniforms;
+      // 光源在畫面外時夾在邊緣附近，光束仍從該方向射入
+      r.uSun.value.set(Math.max(-0.1, Math.min(1.1, sunPoint.x * 0.5 + 0.5)), Math.max(0.35, Math.min(1.12, sunPoint.y * 0.5 + 0.5)));
+      r.uPower.value = (0.8 + beat.level * 0.6) * span(state.growth, 0.4, 0.6);
+      r.uTime.value = state.time;
+      rays.render(plant.group, bufferHeight);
+    }
+    if (water.mesh.visible) water.render(lookY, bufferHeight, [fallen]);
   }
 
   let last = performance.now();
   function frame(now) {
+    watchLoad(now - last);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!state.paused) step(dt);
     applyGrowth();
     placeCamera(dt);
     for (const hook of frameHooks) hook(state.paused ? 0 : dt);
+    light(state.paused ? 0 : dt);
     composer.render();
     requestAnimationFrame(frame);
   }
@@ -313,6 +385,7 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
   canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    cineHold = 5;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -338,12 +411,12 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
       const point = new THREE.Vector3();
       if (state.growth > 0.6 && ray.ray.intersectSphere(canopy, point)) onClick({ kind: 'flower', point });
       else if (ray.ray.intersectBox(trunk, point)) onClick({ kind: 'plant', point });
-      else if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point) && point.length() < 9) onClick({ kind: 'ground', point });
+      else if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point) && point.length() < 9) { water.ring(point.x, point.z); onClick({ kind: 'ground', point }); }
     }
     drag = null;
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.zoom = Math.max(0.6, Math.min(1.6, orbit.zoom + e.deltaY * 0.001)); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); cineHold = 5; orbit.zoom = Math.max(0.6, Math.min(1.6, orbit.zoom + e.deltaY * 0.001)); }, { passive: false });
 
   buildPlant(state.kind);
   applyLook();
@@ -386,6 +459,17 @@ export function createWorld(canvas, { onMilestone, onPetal, onClick, onDrag }) {
       return target;
     },
     passList: () => passes.map((i) => i.pass),
+    cinema,
+    load,
+    /** 開關光影引擎的單一項目：mirror / rays / camera / beat */
+    setCinema(key, on) {
+      if (!(key in cinema) || cinema[key] === !!on) return;
+      cinema[key] = !!on;
+      if (key === 'rays') on ? addPass(rays.pass, -2) : removePass(rays.pass);
+      if (key === 'camera') { cineTime = 0; cineHold = 0; }
+    },
+    setSpectrum(read) { spectrum = read; },
+    seekShot(t) { cineTime = t; cineBlend = cinema.camera ? 1 : 0; },
     setPlant(kind) { state.kind = kind; buildPlant(kind); state.growth = 0; applyLook(); },
     setForm(form) { state.form = form; buildPlant(state.kind); state.growth = 0; applyLook(); },
     setStyle(style) { state.style = style; applyLook(); },

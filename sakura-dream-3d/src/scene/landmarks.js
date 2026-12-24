@@ -128,7 +128,7 @@ function japan() {
       for (const part of [tower, gate, sun]) part.scale.setScalar(1);
     }
   };
-  return { group: g, update: layout };
+  return { group: g, update: layout, sun };
 }
 
 function china() {

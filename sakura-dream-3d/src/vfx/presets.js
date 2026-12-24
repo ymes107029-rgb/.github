@@ -19,6 +19,16 @@ export const COMBOS = [
   { id: 'c-ice', name: '冰雪樹', view: { plant: 'sakura', season: 'winter', style: 'snow' }, effects: ['snow', 'crystals', 'halo', 'fog'], colors: { halo: '#70b8ff', fog: '#8098c0' } },
 ];
 
+// 巔峰模式搭配的特效：為倒影與體積光留出空間，只留最有層次的幾種
+export const PEAK = {
+  id: 'peak', name: '巔峰模式',
+  effects: ['bloom', 'stardust', 'pixies', 'orbits', 'butterflies', 'petalRain', 'magicCircle', 'dew', 'buds', 'meteors', 'fireworks', 'lanterns', 'vignette'],
+  levels: { bloom: 1.3, stardust: 0.9, pixies: 0.7, orbits: 0.7, butterflies: 0.7, petalRain: 0.5, magicCircle: 0.5, dew: 0.5, buds: 0.4, lanterns: 0.8, vignette: 0.55 },
+  colors: { pixies: '#ffe6b0', orbits: '#d0b8ff', butterflies: '#b8e4ff', magicCircle: '#e090ff' },
+  skipOnSmall: ['fireworks'],
+};
+export const CINEMA = [['mirror', '🌊 水面倒影'], ['rays', '🌤 體積光束'], ['camera', '🎬 電影運鏡'], ['beat', '🎵 音樂律動']];
+
 // 極致華麗：只開特效，不更換目前的植物、背景和音樂。強度逐一調過，層次分明不搶主角。
 export const ULTIMATE = {
   id: 'ultimate', name: '極致華麗',
