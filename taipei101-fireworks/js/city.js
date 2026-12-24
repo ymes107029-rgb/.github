@@ -1,6 +1,6 @@
 // 台北盆地：街廓、三萬多棟建築、地標、車流、路燈與遠山
 import * as THREE from 'three';
-import { G, LIB, rng } from './shared.js';
+import { G, LIB, rng, riverD, RIVER_W, WHEEL } from './shared.js';
 
 // 象山：第一幕的前景山稜，位於塔的東南側
 const DX = 0.64, DZ = 0.768;
@@ -73,31 +73,43 @@ void main(){
     if(vS.w>.5){
       float e=smoothstep(1.2,.3,vD.x*.5-abs(vU.x))+smoothstep(2.4,.8,H-vU.y);
       vec3 a=vS.w<1.5?vec3(1.,.78,.48):vS.w<2.5?vec3(.62,.82,1.):vec3(1.,.66,.52);
-      c+=a*min(e,1.)*.22;
+      // 燈光秀：依大樓各自的花樣隨拍點流動
+      float ph=uShow.w*.5,md=fract(sd*7.31),hy=vU.y/max(H,1.),pt;
+      if(md<.34)pt=pow(.5+.5*sin(6.283*(hy*1.6-ph+sd*3.)),4.);
+      else if(md<.67)pt=pow(.5+.5*sin(6.283*(vU.x/max(vD.x,1.)*.8+hy*1.2-ph)),3.);
+      else pt=step(.62,h21(floor(vec2(vU.x/5.,vU.y/7.))+floor(uShow.w)*3.7+sd*50.))*exp(-fract(uShow.w)*1.8)*1.3;
+      vec3 sc=mix(uShowA,uShowB,smoothstep(.2,.8,fract(sd*3.7+hy*.35+ph*.25)));
+      vec2 lg=vec2(vU.x/1.5,vU.y/2.);float ld=pulse(lg.x,.55,fwidth(lg.x))*pulse(lg.y,.45,fwidth(lg.y));
+      c=mix(c,c*.6,uShow.z*.6);c+=sc*pt*(ld*1.15+.05)*uShow.z*.85;
+      a=mix(a,sc*1.5,uShow.z*.85);
+      c+=a*min(e,1.)*(.20+.13*uShow.z);
       c+=a*pulse(vU.x/(vD.x*.25)+.03,.05,fwidth(vU.x/(vD.x*.25)))*.10;
-      c+=a*exp(-(H-vU.y)*.10)*.30;
+      c+=a*exp(-(H-vU.y)*.10)*.24;
     }
+    float wv=cityWave(vP.xz);
+    c+=mix(uShowA,uShowB,.5+.5*sin(length(vP.xz)*.006))*wv*(win*(.35+.9*h21(id+k+3.))*1.1+.035+shop*.3);
     c+=fl*(wall*1.4+vec3(.16,.17,.19)*win*step(1.,st)*(.5+2.*fr));
   }
   gl_FragColor=vec4(haze(c,vP),1);
 }`;
 
+// 信義計畫區地標（近似位置與高度）
+export const LM = [
+  // x, z, 高, 寬, 深, 收分, 樣式, 輪廓燈
+  [-255, -330, 272, 56, 44, .62, 2, 1], [300, -300, 212, 48, 44, .92, 2, 2], [-330, 60, 154, 46, 46, 1, 1, 1],
+  [300, -520, 235, 42, 42, .85, 2, 1], [-450, -250, 188, 40, 52, 1, 1, 0], [-300, -620, 176, 46, 40, .9, 2, 2],
+  [460, -140, 168, 40, 40, 1, 1, 3], [90, -480, 142, 60, 40, 1, 1, 0], [-60, -330, 118, 70, 46, 1, 1, 1],
+  [-560, 90, 198, 38, 38, .8, 2, 1], [480, 150, 126, 44, 36, 1, 1, 0], [-720, -520, 266, 50, 46, .75, 2, 2],
+  [700, -640, 186, 44, 44, 1, 2, 1], [-200, -900, 164, 54, 40, 1, 1, 0], [-960, 220, 172, 44, 44, .9, 2, 3],
+  [340, 330, 96, 50, 44, 1, 1, 0], [-420, 420, 108, 48, 40, 1, 1, 1], [-1280, -560, 244, 46, 46, .8, 2, 1],
+  // 塔前街廓：世貿展館、會議中心、市集
+  [-96, 62, 34, 62, 96, 1, 1, 0], [-98, -78, 46, 54, 58, 1, 1, 0], [30, 112, 26, 120, 44, 1, 1, 0], [128, 96, 58, 40, 44, 1, 1, 0], [66, -104, 40, 92, 40, 1, 1, 0],
+];
+
 function buildings(X, Z, quality) {
   const r = rng(101), pos = [], dim = [], sty = [];
   const add = (x, z, y, h, w, d, taper, style, lit, crown, seed = r()) => { pos.push(x, z, y, h); dim.push(w, d, taper, 0); sty.push(seed, style, lit, crown); };
 
-  // 信義計畫區地標（近似位置與高度）
-  const LM = [
-    // x, z, 高, 寬, 深, 收分, 樣式, 輪廓燈
-    [-255, -330, 272, 56, 44, .62, 2, 1], [300, -300, 212, 48, 44, .92, 2, 2], [-330, 60, 154, 46, 46, 1, 1, 1],
-    [300, -520, 235, 42, 42, .85, 2, 1], [-450, -250, 188, 40, 52, 1, 1, 0], [-300, -620, 176, 46, 40, .9, 2, 2],
-    [460, -140, 168, 40, 40, 1, 1, 3], [90, -480, 142, 60, 40, 1, 1, 0], [-60, -330, 118, 70, 46, 1, 1, 1],
-    [-560, 90, 198, 38, 38, .8, 2, 1], [480, 150, 126, 44, 36, 1, 1, 0], [-720, -520, 266, 50, 46, .75, 2, 2],
-    [700, -640, 186, 44, 44, 1, 2, 1], [-200, -900, 164, 54, 40, 1, 1, 0], [-960, 220, 172, 44, 44, .9, 2, 3],
-    [340, 330, 96, 50, 44, 1, 1, 0], [-420, 420, 108, 48, 40, 1, 1, 1], [-1500, -900, 244, 46, 46, .8, 2, 1],
-    // 塔前街廓：世貿展館、會議中心、市集
-    [-96, 62, 34, 62, 96, 1, 1, 0], [-98, -78, 46, 54, 58, 1, 1, 0], [30, 112, 26, 120, 44, 1, 1, 0], [128, 96, 58, 40, 44, 1, 1, 0], [66, -104, 40, 92, 40, 1, 1, 0],
-  ];
   for (const [x, z, h, w, d, t, s, c] of LM) {
     if (h > 90) { add(x, z, 0, 18, w * 1.5, d * 1.5, 1, 1, .55, 0); add(x, z, 18, h - 18, w, d, t, s, .42, c); }
     else { add(x, z, 0, h, w, d, 1, s, .5, 0); add(x + w * .15, z, h, 5, w * .5, d * .6, 1, 1, .3, 0); for (let i = 0; i < 6; i++) add(x + (r() - .5) * w * .8, z + (r() - .5) * d * .8, h, 2.5, 5, 6, 1, 0, 0, 0); continue; }
@@ -119,14 +131,17 @@ function buildings(X, Z, quality) {
       if (quality < 1 && !near && r() > .72) continue;
       const x = x0 + (a + .5) * cw, z = z0 + (b + .5) * cd, w = cw * (.76 + r() * .2), d = cd * (.76 + r() * .2);
       if (hillH(x, z) > 5 || clash(x, z, Math.max(w, d) / 2)) continue;
+      const wet = Math.abs(riverD(x, z)) < RIVER_W + 45 + Math.max(w, d) / 2 || Math.hypot(x - WHEEL.x, z - WHEEL.z) < 120, put = wet ? (a, b, c, d, e, f, g, h, i, j, k = r()) => {} : add;
       const e = r(); let h = 13 + r() * 20;
       if (e < .10 + xinyi * .34 + hub * .3) h = 38 + r() * r() * (70 + 70 * xinyi + 80 * hub);
+      if (z < 0 && Math.abs(riverD(x, z)) < 520) h = Math.min(h, 14 + (h % 9)); // 河岸限高，留出水面視野
       const s = h > 70 ? (r() < .5 ? 2 : 1) : h > 36 ? (r() < .55 ? 1 : 0) : (r() < .16 ? 1 : 0);
       const lit = s === 0 ? .16 + r() * .28 : .10 + r() * r() * .6;
-      add(x, z, 0, h, w, d, 1, s, lit, h > 95 && r() < .32 ? 1 + Math.floor(r() * 3) : 0);
+      const pick = Math.abs(Math.sin(x * 12.99 + z * 78.23) * 437.58) % 1;
+      put(x, z, 0, h, w, d, 1, s, lit, h > 95 && r() < .32 ? 1 + Math.floor(r() * 3) : h > 48 && pick < .27 ? 1 + Math.floor(pick * 11) : 0);
       if (near) { // 屋突、水塔、裙樓
-        if (h > 36) add(x, z, h, 4 + r() * 5, w * .5, d * .45, 1, 0, .05, 0);
-        else if (r() < .75) add(x + (r() - .5) * w * .5, z + (r() - .5) * d * .5, h, 2.6 + r() * 2.4, w * .3, d * .3, 1, 0, .12, 0);
+        if (h > 36) put(x, z, h, 4 + r() * 5, w * .5, d * .45, 1, 0, .05, 0);
+        else if (r() < .75) put(x + (r() - .5) * w * .5, z + (r() - .5) * d * .5, h, 2.6 + r() * 2.4, w * .3, d * .3, 1, 0, .12, 0);
       }
     }
   }
@@ -192,6 +207,26 @@ function ground(X, Z, parks) {
   vec2 g=vP.xz/1.6;float crowd=step(.80,h21(floor(g)))*smoothstep(.45,.1,length(fract(g)-.5));
   c+=pz*crowd*vec3(.6,.66,.8)*.28*step(.55,h21(floor(g)+floor(uTime*3.+h21(floor(g))*9.)));
   c+=fireLight(vP,vec3(0,1,0))*(.035+.05*t.r);
+  c+=mix(uShowA,uShowB,.5+.5*sin(r*.006))*cityWave(vP.xz)*(.05+.5*road*pool);
+  // 河面：對岸燈火拉成倒影，並映出空中的煙火
+  float rd=riverD(vP.xz),wm=smoothstep(${RIVER_W}.,${RIVER_W - 6}.,abs(rd))*(1.-smoothstep(.010,.016,texture2D(uMap,u).b*texture2D(uMap,u).b));
+  float path=smoothstep(${RIVER_W + 22}.,${RIVER_W + 16}.,abs(rd))*smoothstep(${RIVER_W - 2}.,${RIVER_W + 4}.,abs(rd));
+  c=mix(c,vec3(.10,.062,.036),path*.8);
+  if(wm>.003){
+    vec3 vv=vP-cameraPosition;float L=length(vv);vec2 dir=normalize(vv.xz);
+    float e=4.;vec2 gr=normalize(vec2(riverD(vP.xz+vec2(e,0))-rd,riverD(vP.xz+vec2(0,e))-rd)+1e-5);
+    float gd=dot(gr,dir),far2=clamp((gd>0.?${RIVER_W}.-rd:${RIVER_W}.+rd)/max(abs(gd),.12),0.,700.);
+    float wob=vn(vP.xz*vec2(.10,.10)+uTime*.5)-.5,rip=vn(vP.xz*.55+vec2(uTime*1.3,-uTime*.9));
+    vec2 bank=vP.xz+dir*far2+vec2(-gr.y,gr.x)*wob*16.;
+    float s1=vn(bank*.085),s2=vn(bank*.031+40.);vec3 hue=mix(vec3(1.,.58,.26),mix(uShowA,uShowB,s2),.25+.6*uShow.z*smoothstep(.45,.7,s2));
+    float fres=.25+.75*pow(1.-clamp(-vv.y/L,0.,1.),3.);
+    vec3 w=vec3(.007,.010,.019)+vec3(.075,.040,.022)*fres;
+    w+=hue*pow(s1,3.2)*5.0*exp(-far2/210.)*(.35+1.1*rip)*fres;
+    vec3 rr=normalize(vec3(vv.x,-vv.y,vv.z));
+    for(int i=0;i<6;i++){vec3 q=uSat[i]-vP;vec2 h=normalize(q.xz);float az=dot(vec2(-h.y,h.x),rr.xz/max(length(rr.xz),1e-3)),el=q.y/length(q)-rr.y;
+      w+=uSatC[i]*exp(-az*az*90.-el*el*9.)*step(0.,dot(h,rr.xz))*(.25+1.2*rip)*.42;}
+    vec2 th=normalize(-vP.xz);float ta=dot(vec2(-th.y,th.x),dir);w+=uGlow*exp(-ta*ta*220.)*step(0.,dot(th,dir))*(.2+rip)*.05;
+    c=mix(c,w,wm);}
   gl_FragColor=vec4(haze(c,vP),1);}` });
   const mesh = new THREE.Mesh(g, mat); mesh.position.y = 0; mesh.frustumCulled = false; return mesh;
 }
@@ -207,7 +242,7 @@ function points(X, Z, beacons, quality) {
     const step = l.av ? 34 : quality < 1 ? 90 : 52;
     for (let q = -lim; q < lim; q += step) for (const s of l.av ? [-1, 1] : [1]) {
       const o = l.p + s * l.w * .42, x = vert ? o : q, z = vert ? q : o;
-      if (hillH(x, z) > 4 || Math.hypot(x, z) < 60) continue;
+      if (hillH(x, z) > 4 || Math.hypot(x, z) < 60 || (!l.av && Math.abs(riverD(x, z)) < RIVER_W + 8)) continue;
       add(x, 8.5, z, 0, 0, 0, r() < .85 ? amber : white, l.av ? 5 : 2.6, l.av ? .95 : .8);
     }
     // 車流：右側通行，去程白燈、回程紅燈由視角決定
@@ -217,13 +252,22 @@ function points(X, Z, beacons, quality) {
       const q = (r() - .5) * span, o = l.p + lane;
       if (hillH(vert ? o : q, vert ? q : o) > 4) continue;
       for (const [off, col, k] of [[2.2, white, 11], [-2.2, red, 9]])
-        add(vert ? o : q + off * dir, 1.1, vert ? q + off * dir : o, vert ? 0 : sp, vert ? sp : 0, span, col, k, .85), c[c.length - 1] = off > 0 ? 1 : 2;
+        add(vert ? o : q + off * dir, 1.1, vert ? q + off * dir : o, vert ? 0 : sp, vert ? sp : 0, span, col, k, l.av ? .85 : .75), c[c.length - 1] = off > 0 ? 1 : 2;
+    }
+  }
+  // 河岸步道燈：沿河心線等距前進，兩岸各一排
+  for (const start of [[3400, -1080], [-1900, 2600]]) {
+    let [x, z] = start; const sgn = start[1] < 0 ? -1 : 1;
+    for (let i = 0; i < 260; i++) {
+      const e = 3; let d = riverD(x, z), gx = riverD(x + e, z) - d, gz = riverD(x, z + e) - d; const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; x -= gx * d; z -= gz * d;
+      for (const s of [-1, 1]) { add(x + gx * s * (RIVER_W + 9), 7, z + gz * s * (RIVER_W + 9), 0, 0, 0, i % 3 ? amber : [.45, .8, 1], 5.5, 1); }
+      x += -gz * 24 * sgn * -1; z += gx * 24 * sgn * -1; if (Math.min(-x / 1900, -z / 1080) > .8 && Math.abs(x / 1900 - z / 1080) < .02) break;
     }
   }
   const nf = quality < 1 ? 9000 : 24000;
   for (let i = 0; i < nf; i++) {
     const a = r() * 6.2832, d = 4600 + Math.pow(r(), 1.3) * 11000, t = r();
-    const den = Math.sin(a * 5 + d * .0008) + Math.sin(a * 13 - d * .0013); if (den < -.5 && r() < .75) continue;
+    const den = Math.sin(a * 5 + d * .0008) + Math.sin(a * 13 - d * .0013); if (den < -.5 && r() < .75 || Math.abs(riverD(Math.cos(a) * d, Math.sin(a) * d)) < RIVER_W) continue;
     add(Math.cos(a) * d, 4 + r() * r() * 60, Math.sin(a) * d, 0, 0, 0, t < .7 ? amber : t < .93 ? white : [.6, .8, 1], 5 + 9 * r() * r(), 2.6);
   }
   for (const b of beacons) { add(b[0], b[1], b[2], 0, 0, 0, red, 9, 1.6); c[c.length - 1] = 3; }
@@ -241,6 +285,8 @@ void main(){vec3 p=position;
   vec3 c=aC.rgb;vec3 vd=normalize(p-cameraPosition);
   if(aC.w>.5&&aC.w<2.5){float f=dot(normalize(vec3(aV.x,0,aV.y)),-vd);c*=aC.w<1.5?smoothstep(-.1,.6,f)+.04:smoothstep(-.1,.5,-f)+.06;}
   if(aC.w>2.5)c*=.25+1.4*pow(.5+.5*sin(uTime*2.6+p.x),4.);
+  if(aC.w>.5&&aV.w<.8&&abs(riverD(p.xz))<${RIVER_W + 6}.)c*=0.;
+  c+=mix(uShowA,uShowB,.5+.5*sin(length(p.xz)*.006))*cityWave(p.xz)*7.;
   c*=min(1.,px*px/(s*s)+.02);
   float tw=.82+.18*sin(uTime*(2.+3.*h21(position.xz))+position.x);
   float d=length(p-cameraPosition);

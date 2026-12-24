@@ -13,6 +13,15 @@ export const MOD_W1 = 26.4;      // 斗頂半寬
 export const ledgeY = i => i < 8 ? BASE_TOP + (i + 1) * MOD_H + 1.2 : i === 8 ? 441 : 507;
 export const ledgeR = i => i < 8 ? MOD_W1 + 0.6 : i === 8 ? 9 : 0.5;
 
+// 河道：自東向西流經塔的北側，再轉向南。回傳到河心線的帶號距離（與 GLSL 的 riverD 相同）
+export const RIVER_W = 170;
+export function riverD(x, z) {
+  const a = Math.max(-(x + 90 * Math.sin(z * .0021)) / 1900, 0), b = Math.max(-(z + 95 * Math.sin(x * .0019 + .8)) / 1080, 0);
+  const f = Math.pow(a ** 4 + b ** 4, .25); if (f < .05) return -1000;
+  return (f - 1) / Math.hypot((a / f) ** 3 / 1900, (b / f) ** 3 / 1080);
+}
+export const WHEEL = { x: 230, y: 92, z: -1290, r: 76 };
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -30,6 +39,8 @@ export const G = {
   uFireY: { value: Array.from({ length: LEVELS }, (_, i) => ledgeY(i)) },
   uSat: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, -9999, 0)) }, // 城市上空煙火的光源
   uSatC: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) },
+  uShow: { value: new THREE.Vector4(0, 0, 0, 0) }, // 城市燈光秀：光波半徑、光波強度、外牆燈光量、拍點
+  uShowA: { value: new THREE.Vector3(1, .7, .4) }, uShowB: { value: new THREE.Vector3(.4, .6, 1) },
   uGlow: { value: new THREE.Vector3() },
   uRes: { value: new THREE.Vector2(1, 1) },
 };
@@ -41,6 +52,12 @@ uniform vec3 uFire[LV];
 uniform float uFireY[LV];
 uniform vec3 uGlow;
 uniform vec3 uSat[6],uSatC[6];
+uniform vec4 uShow;uniform vec3 uShowA,uShowB;
+float riverD(vec2 p){float a=max(-(p.x+90.*sin(p.y*.0021))/1900.,0.),b=max(-(p.y+95.*sin(p.x*.0019+.8))/1080.,0.);
+  a*=1.;float f=pow(a*a*a*a+b*b*b*b,.25);if(f<.05)return -1000.;
+  float u=a/f,v=b/f;return (f-1.)/length(vec2(u*u*u/1900.,v*v*v/1080.));}
+// 由塔向外擴散的光波：前緣銳利、後方拖出餘光
+float cityWave(vec2 p){float d=uShow.x-length(p);return uShow.y*(d<0.?exp(d*.022):exp(-d*.0034));}
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}

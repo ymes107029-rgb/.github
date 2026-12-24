@@ -1,6 +1,7 @@
 // 50 秒的編排：所有波次都落在 120 BPM 的拍點上（每拍 0.5 秒）
 import * as THREE from 'three';
 import { Choreo } from './fireworks.js';
+import { LM } from './city.js';
 import { MIDNIGHT as M, DURATION, ledgeY } from './shared.js';
 
 export const C = {
@@ -37,7 +38,7 @@ export function compose(q) {
   const E = M + 31; for (const i of all) s.fan(E, i, { c0: i % 2 ? C.gold : [1, .74, .42], c1: i % 2 ? C.red : C.amber, n: 40, speed: 112, elev: .8, spread: .6, life: 3.6, trail: 1.3, k: .95, power: 3.6, flick: .8, light: 1.0 });
   for (let j = 0; j < 8; j++) s.shell(E - .9 + (j % 2) * .1, 7 - (j >> 1), j % 4, j % 2 ? .6 : -.6, { c0: C.gold, c1: C.amber, n: 120, speed: 62, life: 3.4, trail: 1.1, k: 1.0, grav: 6, flick: .7 }, 104, 1.0);
   s.spire(E, { n: 220, c0: C.white, c1: C.gold, cone: 1.0, speed: 92, life: 3.4, power: 7 });
-  cityShow(s);
+  cityShow(s); roofShow(s);
   return s;
 }
 
@@ -62,6 +63,31 @@ function cityShow(s) {
   // 終場：滿天花海，色彩逐拍輪替
   for (let b = 0; b < 16; b++) { const p = P[(b * 5 + 3) % 8]; pair(M + 23.25 + b * .5, 200 + (b * 2 % 5) * 95, 330 + (b * 3 % 4) * 42, 180 + (b % 3) * 120, { c0: p[0], c1: b % 3 ? p[1] : C.gold, core: b % 4 === 0 ? C.white : null, ring: b % 6 === 5, n: 110, sat: 1.3 }, .14); }
   [[230, 420], [430, 380], [640, 420]].forEach(([l, y], i) => pair(M + 31 + i * .22, l, y, 200 + i * 60, { ...willow, n: 160, speed: 128, life: 4 }));
+}
+
+// 地標屋頂的小型噴花，與主秀同拍
+function roofShow(s) {
+  const roofs = LM.filter(l => l[2] > 105 && !(l[0] > 400 && l[1] > -200)), r = s.r;
+  const cues = [[0, C.white, C.gold], [.5, C.gold, C.amber], [2, C.gold, C.red], [4, C.silver, C.blue], [5, C.white, C.cyan], [6, C.silver, C.blue], [8, C.gold, C.amber], [10, C.gold, C.amber], [13, C.pink, C.violet], [14, C.magenta, C.blue], [15, C.pink, C.violet], [16, C.violet, C.cyan], [17.5, C.cyan, C.green], [19, C.green, C.lemon], [20.5, C.cyan, C.blue], [23, C.red, C.gold], [24, C.lemon, C.red], [25, C.pink, C.gold], [26, C.cyan, C.violet], [27, C.white, C.gold], [28, C.gold, C.red], [29, C.pink, C.magenta], [30, C.white, C.gold], [31, C.gold, C.amber]];
+  cues.forEach(([a, c0, c1], j) => roofs.forEach(([x, z, h, w], i) => {
+    if ((i + j) % 2 || (a > 20 && x === 300)) return; const t = M + a + (i % 4) * .06, N = 30;
+    for (let k = 0; k < N; k++) { const u = k / (N - 1) * 2 - 1, an = u * .8 + (r() - .5) * .3, sp = 30 + r() * 30, d = i * 1.3; s.spark([x + u * w * .22 * Math.cos(d), h + 17, z + u * w * .22 * Math.sin(d)], t + r() * .08, [Math.sin(an) * sp * Math.cos(d), Math.cos(an) * sp, Math.sin(an) * sp * Math.sin(d)], .9, 1.2 + r() * .7, .55, .22 + r() * .12, .3, c0, 4, c1, 9.8); }
+    s.flash.push({ p: [x, h + 18, z], t, v: [0, 0, 0], size: 16, c: c0.map(v => v * 1.8), life: .6 });
+  }));
+}
+
+// 城市燈光秀的狀態：光波、外牆燈光量與每段主色
+const WAVES = [[M, 1.5], [M + 4, .7], [M + 8, .9], [M + 13, 1], [M + 17.5, 1], [M + 23, 1.1], [M + 27, 1.2], [M + 31, 1.5]];
+const TONES = [[0, C.amber, C.gold], [M, C.gold, C.white], [M + 4, C.silver, C.blue], [M + 8, C.gold, C.red], [M + 13, C.magenta, C.violet], [M + 17.5, C.cyan, C.green], [M + 23, C.red, C.lemon], [M + 27, C.pink, C.cyan], [M + 31, C.gold, C.red]];
+export function cityAt(t, G) {
+  const ss = (a, b) => { const u = Math.min(Math.max((t - a) / (b - a), 0), 1); return u * u * (3 - 2 * u); };
+  let w = null; for (const e of WAVES) if (t >= e[0]) w = e;
+  if (w) { const a = t - w[0]; G.uShow.value.set(a * 850, w[1] * Math.exp(-a * .42) * Math.min(a / .15, 1) * (1 - ss(w[0] + 3.2, w[0] + 4)), 0, 0); }
+  else { const a = t % 1; G.uShow.value.set(a * 1500, t < 2 ? 0 : .5 * Math.exp(-a * 3.2) * Math.min(a / .08, 1), 0, 0); } // 倒數：每秒一圈
+  G.uShow.value.z = .45 * ss(2, 4) + .55 * ss(M, M + .5) - .35 * ss(46, 50); G.uShow.value.w = t * 2;
+  let i = 0; while (i < TONES.length - 1 && t >= TONES[i + 1][0]) i++;
+  const p = TONES[Math.max(i - 1, 0)], c = TONES[i], k = i ? ss(c[0], c[0] + .5) : 1;
+  for (let j = 0; j < 3; j++) { G.uShowA.value.setComponent(j, p[1][j] + (c[1][j] - p[1][j]) * k); G.uShowB.value.setComponent(j, p[2][j] + (c[2][j] - p[2][j]) * k); }
 }
 
 // 運鏡關鍵格：[秒, 相機位置, 注視點, 視角]
