@@ -61,19 +61,30 @@ export async function renderScore(sounds, sampleRate = 44100) {
   for (const o of [0, 1]) for (const [b, m, d] of MEL) { // 旋律每拍 0.5 秒，奏兩遍，第二遍加高八度
     const t = M + o * 16 + b * .5, L = d * .5 + .10; for (const s of [-1, 1]) { tone('sawtooth', m, t, L, .068, { a: .03, det: s * 8, cut: 2600, cut2: 3400, pan: s * .3 }); if (o) tone('sawtooth', m - 12, t, L, .042, { a: .03, det: s * 11, cut: 2400, pan: s * .45 }); } bell(m, t, .13, 1.3); if (o) bell(m + 12, t, .05, 1);
   }
-  // 尾聲
-  pad([38, 50, 57, 62, 66, 69, 74], M + 32, 5.5, .034, 3200, 300); tone('sine', 26, M + 32, 5, .3, { rel: 3 }); hiss(M + 32, .34, 3, 3500); drum(M + 32, .9, .8);
-  [74, 78, 81, 86, 90, 93].forEach((m, i) => bell(m, M + 32 + i * .5, .12, 3, (i % 2 - .5) * .8));
+  // 尾聲（44–50 秒）：主題收束，G – A – D，鼓點與琴音一路維持到最後的定音
+  const E = M + 32; hiss(E, .34, 2.4, 3500); drum(E, .9, .8);
+  [[31, [59, 62, 67, 71, 74]], [33, [61, 64, 69, 73, 76]]].forEach(([root, ch], b) => {
+    const t = E + b * 2; pad(ch, t, 2, .040, 3000, 3800);
+    for (const [q, d] of [[0, .9], [1, .45], [1.5, .45]]) { tone('sawtooth', root, t + q, d, .16, { cut: 620, cut2: 300 }); tone('sine', root, t + q, d, .12); }
+    for (let i = 0; i < 16; i++) bell(ch[[0, 1, 2, 3, 4, 3, 2, 1][i % 8]] + 12, t + i * .125, i % 4 ? .05 : .085, 1, Math.sin(i * 1.3) * .7);
+    for (let q = 0; q < 4; q++) { drum(t + q * .5, .48); hiss(t + q * .5 + .25, .07, .07, 7000); if (q % 2) hiss(t + q * .5, .2, .2, 1500); }
+  });
+  for (let i = 0; i < 8; i++) { drum(E + 3 + i * .125, .26 + i * .05, 1.5 - i * .08); hiss(E + 3 + i * .125, .05 + i * .02, .09, 1800); }
+  for (const [b, m, d] of [[0, 83, 1.5], [1.5, 81, .5], [2, 79, 1], [3, 78, 1], [4, 76, 1], [5, 78, .5], [5.5, 79, .5], [6, 81, 2], [8, 86, 4]]) {
+    const t = E + b * .5, L = d * .5 + .12; for (const v of [-1, 1]) { tone('sawtooth', m, t, L, .075, { a: .03, det: v * 8, cut: 3000, cut2: 3600, pan: v * .3 }); tone('sawtooth', m - 12, t, L, .046, { a: .03, det: v * 11, cut: 2400, pan: v * .45 }); } bell(m, t, .15, 1.8); bell(m + 12, t, .06, 1.2);
+  }
+  { const t = E + 4; pad([50, 57, 62, 66, 69, 74, 78], t, 3.2, .052, 3800, 2600); for (const m of [26, 38]) tone('sawtooth', m, t, 3, .13, { rel: 1.2, cut: 600, cut2: 260 }); tone('sine', 38, t, 3, .16, { rel: 1.2 }); // 定音
+    drum(t, 1, .8); hiss(t, .42, 2.6, 3500); for (let i = 0; i < 14; i++) bell([74, 78, 81, 86, 90, 93, 98][i % 7], t + i * .125, .13 - i * .004, 2.4, (i % 2 - .5) * .8); }
 
   // 爆炸：合併 70 毫秒內的事件，避免上千個音源
   const ev = [...sounds].sort((a, b) => a.t - b.t), grp = []; for (const s of ev) { const l = grp[grp.length - 1]; if (l && s.t - l.t < .07) l.e += s.g * s.g; else grp.push({ t: s.t, e: s.g * s.g, k: s.k }); }
   for (const s of grp) boom(ctx, fx, nb, s.t + .05, Math.min(.16 + Math.sqrt(s.e) * .17, .55), s.k === 'burst' ? 1.25 : .85, (r() - .5) * 1.2);
   boom(ctx, fx, nb, M, .9, 1.8); boom(ctx, fx, nb, M + 31, .95, 2); boom(ctx, fx, nb, M + 31.12, .7, 1.6, .5);
-  for (const [t, g] of [[13, .16], [15.2, .2], [18.5, .26], [21, .34], [23, .34], [30.5, .28], [33, .32], [36, .26], [40, .3], [42, .34], [44, .5], [45.6, .42]]) { const n = ctx.createBufferSource(), a = ctx.createGain(); n.buffer = cr; a.gain.value = g; n.connect(a).connect(fx); n.start(t); }
+  for (const [t, g] of [[13, .16], [15.2, .2], [18.5, .26], [21, .34], [23, .34], [30.5, .28], [33, .32], [36, .26], [40, .3], [42, .34], [44, .5], [45.6, .42], [47.4, .3]]) { const n = ctx.createBufferSource(), a = ctx.createGain(); n.buffer = cr; a.gain.value = g; n.connect(a).connect(fx); n.start(t); }
 
   // 城市底噪與人群歡呼（歸零與終場各一波）
   { const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), e = ctx.createGain(); n.buffer = nb; n.loop = true; f.type = 'lowpass'; f.frequency.value = 260; e.gain.setValueAtTime(0, 0); e.gain.linearRampToValueAtTime(.13, 1.5); e.gain.setValueAtTime(.13, 48); e.gain.linearRampToValueAtTime(0, 51.5); n.connect(f).connect(e).connect(amb); n.start(0); n.stop(52); }
-  for (const [t0, len, g] of [[M - .1, 6.5, .30], [M + 31.2, 6.4, .34]]) {
+  for (const [t0, len, g] of [[M - .1, 6.5, .30], [M + 31.2, 6.4, .34], [M + 35.6, 5, .36]]) {
     for (const fc of [900, 1500, 2600]) { const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), e = ctx.createGain(); n.buffer = nb; n.loop = true; f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = 1.1; e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(g * 500 / fc, t0 + .5); e.gain.linearRampToValueAtTime(0, t0 + len); n.connect(f).connect(e).connect(amb); n.start(t0, r()); n.stop(t0 + len); }
     for (let i = 0; i < 46; i++) { const t = t0 + r() * r() * 3.4, d = .7 + r() * 1.7, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), e = ctx.createGain(), p = ctx.createStereoPanner(), b = 230 + r() * 420; o.type = 'sawtooth'; o.frequency.setValueAtTime(b * .8, t); o.frequency.linearRampToValueAtTime(b * 1.3, t + d * .3); o.frequency.linearRampToValueAtTime(b * .85, t + d); f.type = 'bandpass'; f.Q.value = 3.5; f.frequency.value = 700 + r() * 1100; p.pan.value = r() * 2 - 1; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g * .075, t + .12); e.gain.linearRampToValueAtTime(0, t + d); o.connect(f).connect(e).connect(p).connect(amb); o.start(t); o.stop(t + d + .02); }
   }
