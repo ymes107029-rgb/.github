@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>遊戲開發台</title>
+<meta name="claude:search" content="個人遊戲與程式開發工作台，繁體中文，手機優先。使用者把試玩時發現的問題記成修改項目，一鍵產生給 Claude 的精準指令，並追蹤待辦、進行中、待試玩、完成。另有專注計時、可拖曳且後續工作會連動的排程、作品庫、擊殺時間與跳躍與升級曲線計算、上線前檢查、程式片段庫和完成報表。黑白灰膠囊風格，可切換深色。類似看板、待辦清單、開發日誌。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="開發台"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<header id="top">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg><b>開發台</b></div>
+  <nav id="nav" aria-label="主選單"></nav>
+  <div class="tools">
+    <button class="ic" data-a="search" aria-label="搜尋"></button>
+    <button class="ic" data-a="theme" aria-label="切換深淺色"></button>
+    <button class="ic dark" data-a="bell" aria-label="提醒"></button>
+    <button class="pill dark" data-a="new" aria-label="新增修改項目"></button>
+  </div>
+</header>
+<main id="main"><p class="empty">正在讀取你的資料…</p></main>
+<dialog id="dlg" aria-label="編輯"></dialog>
+<div id="toast" role="status"></div>
+<script src="data.js"></script><script src="app.js"></script>
+</body></html>
